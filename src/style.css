@@ -29,5 +29,52 @@ body {
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   touch-action: none;
+}
+
+/* 触屏竖屏提示：只有触屏设备且竖屏（body.portrait-touch）才显示 */
+#rotate-tip {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(6, 7, 11, 0.96);
+  color: #fff;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  box-sizing: border-box;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Heiti SC", sans-serif;
+}
+
+body.portrait-touch #rotate-tip {
+  display: flex;
+}
+
+.rt-icon {
+  font-size: 64px;
+  line-height: 1;
+  color: #ffb347;
+  margin-bottom: 18px;
+  animation: rt-spin 2.2s ease-in-out infinite;
+}
+
+.rt-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+
+.rt-sub {
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+@keyframes rt-spin {
+  0%, 20% { transform: rotate(0deg); }
+  60%, 100% { transform: rotate(90deg); }
 }

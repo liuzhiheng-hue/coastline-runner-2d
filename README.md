@@ -10,7 +10,7 @@
 
 ## 冒险版（2D 横版动作冒险）
 
-直接双击 **`海岸疾跑冒险版.html`**（单文件离线，300 个素材全内联，约 2.9 MB）。
+直接双击 **`海岸疾跑冒险版.html`**（单文件离线，只内联实际用到的 150 个素材，约 2.2 MB；素材数据 `window.__ASSET_DATA__` 与游戏代码分成两个 `<script>` 块）。
 
 | 选人 / 选图 | 关卡战斗（普攻 + 小怪） |
 | --- | --- |
@@ -19,15 +19,45 @@
 | ![普攻](docs/preview/08_adv_attack.png) | ![熔岩巨灵](docs/preview/09_adv_boss_magma.png) |
 | **虚空吞噬者 · 紫弧斩** | **通关结算** |
 | ![虚空吞噬者](docs/preview/10_adv_boss_void.png) | ![结算](docs/preview/11_adv_victory.png) |
+| **新版菜单（技能范围标注 + 静音按钮）** | **开局 2s 保护 + HUD 静音按钮** |
+| ![新版菜单](docs/preview/12_adv_menu_v2.png) | ![开局保护](docs/preview/13_adv_guard.png) |
+| **Boss 出场镜头右推演出** | **Boss 战：立绘与弹幕全在屏内** |
+| ![Boss 出场演出](docs/preview/14_adv_boss_cine.png) | ![Boss 战](docs/preview/15_adv_boss_fight.png) |
+| **通关结算（金币 ×50 换分）** | **失败结算** |
+| ![通关结算](docs/preview/17_adv_victory.png) | ![失败结算](docs/preview/18_adv_defeat.png) |
+| **手机横屏：虚拟摇杆 + 按键** | **手机竖屏：请横屏游玩提示** |
+| ![手机横屏](docs/preview/22_adv_mobile_landscape.png) | ![手机竖屏](docs/preview/21_adv_mobile_portrait.png) |
+| **暂停界面（P/Enter 继续 · Esc 回菜单）** | **主循环出错提示（只报一次）** |
+| ![暂停](docs/preview/16_adv_pause.png) | ![出错提示](docs/preview/19_adv_error_banner.png) |
+| **素材加载失败 >8 项的加载页** | **手机摇杆右推移动** |
+| ![加载失败](docs/preview/20_adv_load_fail.png) | ![手机摇杆](docs/preview/23_adv_mobile_joystick.png) |
 
 ### 和跑酷版有什么不同
 
-- **不自动跑**：关卡是固定地图（宽 2620px），角色站着不动，按住 `A/D` 才走、松手就停；镜头跟着人走，地面不自己卷。
-- **横版冒险流程**：一路清掉 5 只小怪（机械蜂 / 冲锋铁狼 / 咒符浮士 / 岩甲投掷兵）→ 走到右侧 `BOSS →` 提示区唤醒 Boss → 打掉 Boss 通关（+800 分，加上 Boss 500）。
+- **不自动跑**：关卡是固定地图（宽 2400px），角色站着不动，按住 `A/D` 才走、松手就停；镜头跟着人走，地面不自己卷。
+- **横版冒险流程**：一路清掉 4～5 只小怪（机械蜂 / 冲锋铁狼 / 咒符浮士 / 岩甲投掷兵）→ 走到右侧 `BOSS →` 提示区唤醒 Boss → 打掉 Boss 通关（+800 分 + 通关 500 + 金币结算）。
+- **开局保护 2 秒**：出生自带 2.0s 无敌（HUD 显示「开局保护中 X.Xs」），第一只小怪固定为飞行怪且离出生点 320px，静止 2 秒不会掉血。
+- **Boss 出场演出 1.2 秒**：唤醒 Boss 时镜头从当前位置右推到 `BOSS_CAM=1100`（期间锁玩家输入、冻结世界），Boss 站屏幕 x≈1020，大字帧中心 950/970、弹幕点 936、冲击波点 924 全部在 1280 画布内；Boss 战玩家左边界锁在 1136。
 - **贴图朝向修复**：英雄所有帧原型都朝左，冒险版做了镜像——往右走 / 往右跳脸朝右，往左走 / 往左跳脸朝左；Boss 出招大字帧按玩家方位翻转，弹幕 / 挥砍方向跟着走。
 - **新增普通攻击**：`J` 近战挥砍（身前 124×100 判定，10 伤，能砍掉水平弹幕，命中回能 +5）。
 - **翻滚无敌帧**：`S` 翻滚 0.4s，期间**水平伤害全免**（弹幕、熔岩冲击波、紫弧斩、近战碰撞）；陨石 / 抛石这类垂直伤害翻滚躲不掉，要跑开或跳起来。
-- **血量 5 心**；技能 `K`（6～7s CD，11～14 伤）、大招 `L`（能量 100，28～30 伤 + 清弹幕 + 控制 1.6～1.8s）沿用跑酷版四位英雄的设定，新增命中回能。
+- **血量 5 心**；技能 `K`（6～7s CD，11～14 伤）、大招 `L`（能量 100，28～30 伤 + 清弹幕 + 清 Boss 延迟出手定时器 + 控制 1.6～1.8s）。
+- **护盾不能刷能量**：`damageBoss()` 返回是否真正造成伤害，护盾挡住时普攻 / 技能都不计命中、不回能、不加连击。
+- **连击加分**：2.2s 内连续命中不断连，连击 1～10 层每层 +2 分（单次最高 +20），HUD 右上显示「连击 ×N  +M 分/击」。
+- **金币有用处**：通关时每枚金币 ×50 换分（结算面板单列）；失败局也会更新最高分 `best`。
+- **触屏可玩**：触屏设备自动显示左下虚拟摇杆（上推跳）+ 右下 跳 / 攻 / 滚 / 技 / 大 按钮 + 右上「Ⅱ」暂停；竖屏时提示「请横屏游玩」，横屏 canvas 按 16:9 等比铺满。桌面端键鼠逻辑不变。
+- **素材容错**：单张图加载失败不再静默；失败超过 8 项时停在加载页显示「素材加载失败 N 项」并提供「重试加载 / 继续游玩」。主循环抛错只记一次 console.error，并在画布上显示错误页（不再静默）。
+
+### 冒险版英雄技能范围
+
+| 英雄 | 技能 | `reach`（从角色中心到前方 px） | 技能特效宽 | 对 Boss 伤害 / 对小怪伤害 |
+| --- | --- | --- | --- | --- |
+| 赤霄 | 焰刃突进（dash 150） | 240 | 300 | 12 / 20 |
+| 凛晶 | 冰盾格挡（护盾 1.6s） | 170 | 212.5 | 11 / 19 |
+| 夜织 | 钩索摆荡（高跃+清弹幕） | 170 | 212.5 | 13 / 21 |
+| 量子·跃 | 光子瞬移（dash 190） | 280 | 350 | 14 / 22 |
+
+判定框 = 身前 `reach`（后沿 -24px），特效宽 = `reach×1.25` 画在身前 `reach×0.5`，菜单英雄卡标注「技能范围：前方 Npx」，三处用同一个字段。
 
 ### 冒险版操作
 
@@ -39,10 +69,12 @@
 | `J` / `Z` | 普通攻击（近战挥砍，可砍弹幕） |
 | `K` / `X` | 技能（各英雄不同，冷却 6～7s） |
 | `L` / `C` | 大招（能量满 100% 才能放） |
-| `P` / `Esc` | 暂停 / 菜单里返回 |
-| `R` | 重新开始 |
-| `M` | 静音 / 取消静音 |
+| `P` | 暂停；暂停态再按 `P` 或 `Enter` 继续 |
+| `Esc` | 暂停态：返回主菜单；菜单 / 结算态：返回主菜单 |
+| `R` | 重新开始（游玩 / 暂停 / 结算都生效） |
+| `M` / 界面「音效:开/关」按钮 | 静音 / 取消静音（主菜单右上角与 HUD 左上角都有可点按钮） |
 | `Enter` | 菜单开始 / 结算再来一局 |
+| 触屏 | 左下虚拟摇杆移动（上推起跳，回中再推二段跳）；右下「跳 / 攻 / 滚 / 技 / 大」；右上「Ⅱ」暂停 |
 
 ### 冒险版 Boss / 小怪数值
 
@@ -53,10 +85,17 @@
 
 小怪：机械蜂 18 血（空中丢弹）、冲锋铁狼 28 血（地面冲锋/爪击）、咒符浮士 20 血（空中符弹）、岩甲投掷兵 44 血（抛物线抛石）。
 
+补充修正：
+- Boss 身体接触判定阈值 44 → **64**（玩家最右 1988 距 Boss 判定中心 b.x-82=2038 恒为 50px，原阈值永远打不到；现在 x≥1974 贴身掉血，x≈1950 挥砍安全位不碰）。
+- 陨石：预警圈 `t=0.95` 收缩，`t≤0.642`（`METEOR_FALL`）时生成落石（y=-60, vy=1000），预警圈持续到落石砸地同一帧才消失（原圈消失后还要空等 0.64s）。
+- 狂暴 barrage / wave 的延迟弹与二连波由 tag `'b'` 定时器排队，大招清场时一并 `clearTimers('b')`。
+
 ### 冒险版构建与调试
 
 - 开发入口 `adventure.html`（引用 `src/adventure.js`）；打包：`python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`。
-- 调试接口 `window.__adv`：`start(英雄, 地图)`、`setX(x)`、`toBoss()`、`god(true)`、`gauge(100)`、`hp(5)`、`hitBoss(50)`、`forceAttack('meteor'|'wave'|'summon'|'barrage'|'sweep'|'shield')`、`skip(秒, {autoplay:true, god:true})`、`setInput({right:true})`、`snapshot()`。自动演示 `skip(60,{autoplay:true})` 不开无敌能打通第一张图（实测 5 心剩 2 心通关）。
+- 打包脚本会用 `node` 在 vm 沙箱里跑一遍 `src/adventure.js`，取 `window.__adv.assetKeys()`（即 `collectKeys()` 的 150 个 key），只内联用到的素材（300 → 150，base64 约 2.88MB → 2.16MB）；`node` 不可用时自动回退为内联全部。输出的单文件里素材与代码是两个独立 `<script>`（`#asset-data` / `#game-code`）。
+- 自动验收脚本 `tools/adv_smoke_test.js`（Playwright + 本机 Chrome）：覆盖 P0～P2 共 35 项断言（开发页）/ 34 项（单文件版），含触屏 CDP 真实触摸事件；用法见脚本头部注释，退出码 0 表示全部通过且控制台零报错（脚本会重写 `docs/preview/12~23_adv_*.png`）。
+- 调试接口 `window.__adv`：`start(英雄, 地图)`、`menu()`、`enterMenu()`、`setX(x)`、`toBoss()`、`god(true)`、`gauge(100)`、`hp(5)`、`hitBoss(50)`、`forceAttack('meteor'|'wave'|'summon'|'barrage'|'sweep'|'shield')`、`skip(秒, {autoplay:true, god:true})`、`setInput({right:true})`、`assetKeys()`、`snapshot()`（新增 `combo / guard / touch / cine / coinBonus`）。自动演示 `skip(60,{autoplay:true})` 不开无敌能打通第一张图。
 
 ---
 
@@ -151,11 +190,11 @@ D:\战斗
 ├─ build.py               ← 跑酷版打包脚本：把 index + src + assets 合成单文件 HTML
 ├─ 海岸疾跑冒险版.html     ← 冒险版成品：单文件、素材已内联，双击即玩（新，推荐）
 ├─ adventure.html         ← 冒险版开发入口（引用 src/adventure.js）
-├─ build_adventure.py     ← 冒险版打包脚本 → 海岸疾跑冒险版.html
+├─ build_adventure.py     ← 冒险版打包脚本 → 海岸疾跑冒险版.html（自动裁剪未用素材，素材/代码分两个 script）
 ├─ src/
 │  ├─ game.js             ← 跑酷版全部逻辑
-│  ├─ adventure.js        ← 冒险版全部逻辑（固定关卡、镜头跟随、普攻、翻滚无敌帧、Boss 招式、朝向修正）
-│  └─ style.css           ← 画布自适应样式
+│  ├─ adventure.js        ← 冒险版全部逻辑（固定关卡、镜头跟随、普攻、翻滚无敌帧、Boss 招式、朝向修正、触屏、连击）
+│  └─ style.css           ← 画布自适应样式 + 触屏竖屏提示
 ├─ assets/
 │  ├─ sprites/            ← 像素风角色素材（本游戏实际使用）
 │  │  ├─ heroes/          ← 4 英雄：base / actions / cast / moves / jump / roll / turnaround
@@ -167,8 +206,9 @@ D:\战斗
 │  ├─ maps/               ← 3 张末世废墟地图（1600×900，webp）
 │  ├─ preview/            ← 素材总览图、跳跃 / 翻滚 GIF
 │  └─ _work/              ← 切图缓存与检查图（不入库）
-├─ docs/preview/          ← 成品画面截图（README 用的 5 张）
+├─ docs/preview/          ← 成品画面截图（跑酷版 01~05、冒险版 06~23）
 └─ tools/
+   ├─ adv_smoke_test.js   ← 冒险版自动验收脚本（Playwright + 本机 Chrome，35 项断言 + 截图）
    ├─ cut_sheets.py       ← 把原始设定图切成单姿态 PNG
    ├─ pixelize_all.py     ← 统一像素化（英雄 56px / Boss 96~104px / 小怪 / 武器）
    ├─ process_ai_frames.py← 处理 AI 生成的跳跃 / 翻滚 5 帧（去底、对齐、像素化）
@@ -183,7 +223,7 @@ D:\战斗
 - 改玩法 / 数值：编辑 `src/game.js` 顶部的 `HERO_LIST`（英雄）、`MAP_LIST`（地图）、`BOSS_DEFS`（Boss）、`MOB_DEFS`（小怪）。
 - 开发时用任意本地服务器打开 `index.html`（例如在项目根目录跑 `python -m http.server 8765`，访问 `http://127.0.0.1:8765/index.html`），改完刷新就生效。
 - 改完要出单文件：在项目根目录跑 `python build.py`，会覆盖 `海岸疾跑2D.html`（素材全部内联为 data URI，当前 300 个素材、约 2.9 MB）。
-- 冒险版同理：改 `src/adventure.js` → `python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`。
+- 冒险版同理：改 `src/adventure.js` → `python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`（只内联 150 个用到的素材，约 2.23 MB）；改完可跑 `node tools/adv_smoke_test.js` 回归。
 
 ## 素材管线（想换素材时照这个顺序）
 
@@ -208,6 +248,7 @@ __game.snapshot();               // 当前状态快照（血量、Boss 血量、
 
 ## 已知限制
 
-- 只做了键盘 + 鼠标，未做手机触控。
+- 跑酷版只做了键盘 + 鼠标；冒险版已支持手机触屏（虚拟摇杆 + 按钮）与竖屏提示。
+- 冒险版 `world 2400px`；`build.py`（跑酷版）仍内联全部 300 个素材，`build_adventure.py` 只内联冒险版用到的 150 个。
 - 音效是 WebAudio 现场合成的，没有独立音频文件；首次按键后才允许出声。
 - 素材来自 AI 生成后切图 + 像素化，少数帧（技能施法中间帧）是复用关键帧过渡，动作不是逐帧手绘。
