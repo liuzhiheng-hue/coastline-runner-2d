@@ -4,6 +4,12 @@
 
 纯前端单文件，无依赖，离线可玩：**直接双击 `海岸疾跑2D.html`** 就能进游戏。
 
+| 选人界面 | 跑酷段 |
+| --- | --- |
+| ![选人](docs/preview/01_menu.jpg) | ![跑酷](docs/preview/02_run.jpg) |
+| **Boss：熔岩巨灵 · 陨石落石** | **Boss：虚空吞噬者 · 虚空护盾** |
+| ![熔岩巨灵](docs/preview/03_boss_magma.jpg) | ![虚空吞噬者](docs/preview/04_boss_void.jpg) |
+
 ---
 
 ## 操作
@@ -99,6 +105,7 @@ D:\战斗
 │  ├─ maps/               ← 3 张末世废墟地图（1600×900，webp）
 │  ├─ preview/            ← 素材总览图、跳跃 / 翻滚 GIF
 │  └─ _work/              ← 切图缓存与检查图（不入库）
+├─ docs/preview/          ← 成品画面截图（README 用的 5 张）
 └─ tools/
    ├─ cut_sheets.py       ← 把原始设定图切成单姿态 PNG
    ├─ pixelize_all.py     ← 统一像素化（英雄 56px / Boss 96~104px / 小怪 / 武器）
