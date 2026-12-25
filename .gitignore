@@ -1,0 +1,11 @@
+# 切图缓存 / 中间检查图（体积大，不入库）
+assets/_work/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
