@@ -1,9 +1,9 @@
-// 海岸疾跑·冒险版 冒烟 / 验收脚本（Playwright + 本机 Chrome，不下载浏览器）
+﻿// 海岸疾跑·冒险版 冒烟 / 验收脚本（Playwright + 本机 Chrome，不下载浏览器）
 // 用法：项目根目录起本地服务 `python -m http.server 8765`，然后：
 //   PowerShell:  $env:NODE_PATH='<含 playwright 的 node_modules 目录>'; node tools/adv_smoke_test.js
 //   测单文件版：  $env:ADV_URL='http://127.0.0.1:8765/%E6%B5%B7%E5%B2%B8%E7%96%BE%E8%B7%91%E5%86%92%E9%99%A9%E7%89%88.html'; node tools/adv_smoke_test.js
-// 浏览器路径可用 CHROME_PATH 覆盖；截图输出到 docs/preview/12~23_adv_*.png
-// 开发页 35 项断言（含素材加载失败页），单文件版 34 项（data URI 无法用 route 拦截）；退出码 0 = 全过且控制台 0 报错
+// 浏览器路径可用 CHROME_PATH 覆盖；截图输出到 docs/preview/12~30_adv_*.png
+// 开发页 57 项断言（含素材加载失败页），单文件版 56 项（data URI 无法用 route 拦截）；退出码 0 = 全过且控制台 0 报错
 const { chromium } = require('playwright');
 const path = require('path');
 
@@ -145,9 +145,9 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     const noShield = { hp: G.boss.hp, gauge: +G.player.gauge.toFixed(2), combo: G.player.hitCombo, score: G.score };
     return { hp0, withShield, noShield };
   });
-  check('P1-6 护盾期间普攻：hp 不变、gauge 不涨；破盾后 hp-10、gauge≈+5',
+  check('P1-6 护盾期间普攻：hp 不变、gauge 不涨；破盾后连段第 2 段 hp-12、gauge≈+5',
     shield.withShield.hp === shield.hp0 && shield.withShield.gauge < 1 && shield.withShield.combo === 0 &&
-    shield.noShield.hp === shield.hp0 - 10 && shield.noShield.gauge >= 4.5 && shield.noShield.gauge <= 6.5 && shield.noShield.combo === 1, shield);
+    shield.noShield.hp === shield.hp0 - 12 && shield.noShield.gauge >= 4.5 && shield.noShield.gauge <= 6.5 && shield.noShield.combo === 1, shield);
 
   // 技能同样不能对护盾刷能量 + reach 与视觉一致
   const skillTest = await page.evaluate(() => {
@@ -163,20 +163,21 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     const ns = { hp: G.boss.hp, gauge: +G.player.gauge.toFixed(2), combo: G.player.hitCombo };
     return { sh, ns, reaches: a.HERO_LIST.map(h => h.id + ':' + h.reach), fxs: G.fx.filter(f => f.dur === 0.42).map(f => Math.round(f.w)) };
   });
-  check('P1-9 技能：护盾不回能；破盾命中 Boss（skillDmg=12）；reach 独立字段', skillTest.sh.hp === 170 && skillTest.sh.gauge < 1 && skillTest.ns.hp === 158 && skillTest.ns.gauge >= 4.5 && skillTest.ns.combo === 1 && skillTest.reaches.join(',') === 'chixiao:240,linjing:170,yezhi:170,liangzi:280', skillTest);
+  check('P1-9 技能：护盾不回能；破盾命中 Boss（skillDmg=12）；reach 独立字段', skillTest.sh.hp === 170 && skillTest.sh.gauge < 1 && skillTest.ns.hp === 158 && skillTest.ns.gauge >= 4.5 && skillTest.ns.combo === 1 && skillTest.reaches.join(',') === 'chixiao:240,linjing:170,yezhi:170,liangzi:280,ling:250', skillTest);
 
   const reachTest = await page.evaluate(() => {
     const a = window.__adv, G = a.G;
     a.start(0, 0); G.just = {}; a.god(true);
     const p = G.player, m = G.mobs[0];
-    // 清理其他小怪，只留一只
+    // 清理其他小怪，只留一只；禁用油桶（B3 油桶爆炸会对 150px 内小怪造成 26 伤害，干扰纯 reach 断言）
     for (let i = 1; i < G.mobs.length; i++) G.mobs[i].dead = true;
+    G.interactables.forEach(it => { if (it.kind === 'barrel') it.dead = true; });
     m.x = p.x + 255; m.hp = m.maxHp;            // chixiao reach 240：255 应打不到
     p.face = 1; p.skillCd = 0; G.just.skill = true; a.step(2);
     const far = { mhp: m.hp, reach: p.def.reach };
     p.skillCd = 0; p.skillT = 0; p.dashT = 0; p.dashVx = 0; p.x = 260; m.x = p.x + 255 - 16;   // dash 会前冲，重新摆位：放到冲后距离 225
     m.x = 260 + 150 + 88;                     // 冲 150 后距离 88 < 240
-    G.just.skill = true; a.step(2);
+    G.hitstop = 0; G.just.skill = true; a.step(2);
     const near = { mhp: m.hp };
     return { far, near };
   });
@@ -253,12 +254,12 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     G.just = {}; a.start(0, 0); G.just = {}; a.god(true);
     G.boss.awake = true; G.boss.state = 'idle'; G.boss.t = 99; G.boss.introT = 0; G.cine = null;
     a.setX(1800); G.score = 200; G.coinCount = 10; G.kills = 4; a.hitBoss(999);
-    a.step(100); a.render();
+    a.step(130); a.render();          // bossDie 自带 0.12s hitstop，endT=1.5s 需多等若干帧
     const s = a.snapshot();
-    return { state: s.state, score: s.score, coinBonus: s.coinBonus, best: G.best, coinCount: s.coins };
+    return { state: s.state, score: s.score, coinBonus: s.coinBonus, best: G.best, coinCount: s.coins, grade: s.grade, runT: +G.runT.toFixed(1) };
   });
   await page.screenshot({ path: OUT + '17_adv_victory.png' });
-  check('P2-16 通关：score=200+800(击杀)+500(通关)+10×50(金币)=2000，best 更新', victory.state === 'victory' && victory.coinBonus === 500 && victory.score === 2000 && victory.best === 2000, victory);
+  check('P2-16 通关：score=200+800(击杀)+500(通关)+10×50(金币)=2000，best 更新，评级 S', victory.state === 'victory' && victory.coinBonus === 500 && victory.score === 2000 && victory.best === 2000 && victory.grade === 'S', victory);
 
   // 通关面板 Enter → 再来一局
   await page.keyboard.press('Enter');
@@ -272,9 +273,9 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     G.boss.awake = true; G.boss.state = 'idle'; G.boss.t = 99; G.boss.introT = 0; G.cine = null; G.boss.shield = false;
     G.player.hp = 1; G.player.invuln = 0; G.player.guardT = 0; G.player.shieldT = 0; G.player.rolling = false;
     G.score = 17777; a.setX(1988); a.step(80);
-    const s = a.snapshot(); return { state: s.state, hp: s.hp, best: G.best, score: G.score, coinBonus: G.coinBonus };
+    const s = a.snapshot(); return { state: s.state, hp: s.hp, best: G.best, score: G.score, coinBonus: G.coinBonus, grade: s.grade };
   });
-  check('P2-16 失败局也更新 best（17777），coinBonus 不计入', defeat.state === 'defeat' && defeat.best === 17777 && defeat.score === 17777 && defeat.coinBonus === 0, defeat);
+  check('P2-16 失败局也更新 best（17777），coinBonus 不计入，评级 C', defeat.state === 'defeat' && defeat.best === 17777 && defeat.score === 17777 && defeat.coinBonus === 0 && defeat.grade === 'C', defeat);
   await page.evaluate(() => window.__adv.render());
   await page.screenshot({ path: OUT + '18_adv_defeat.png' });
 
@@ -335,6 +336,382 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   });
   check('翻滚（S）可穿水平弹幕不掉血；不翻滚会掉血', rollDodge.rolling === true && rollDodge.afterH.hp === 5 && rollDodge.standH.hp === 4, rollDodge);
 
+  // ================= 阶段 A：手感五件套 =================
+  // A1 命中停顿 hitstop + B5 破绽窗口伤害 + C5 分段血条白条延迟
+  const a1 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.start(0, 0); G.just = {}; a.god(true);
+    G.boss.awake = true; G.boss.state = 'idle'; G.boss.t = 99; G.boss.introT = 0; G.cine = null; G.boss.shield = false;
+    a.setX(1950); const p = G.player; p.face = 1; p.gauge = 0; p.attackCd = 0; p.attackT = 0; p.hitCombo = 0;
+    const hp0 = G.boss.hp;
+    G.just.attack = true; a.step(1);
+    let hitHs = 0;
+    for (let f = 0; f < 14; f++) { a.step(1); if (G.boss.hp < hp0) { hitHs = G.hitstop; break; } }
+    const dmgNormal = hp0 - G.boss.hp;
+    // B5：recovery 破绽窗口 10 → round(10×1.35)=14；普通 10
+    G.boss.state = 'recover'; G.boss.t = 0.5; G.boss.recoverT = 0.5; G.boss.hp = 170; G.boss.hpShown = 170; G.hitstop = 0;
+    a.hitBoss(10); const recDmg = 170 - G.boss.hp; const recHs = G.hitstop; const shownAfterHit = G.boss.hpShown;
+    a.step(14); const shownAfter3 = +G.boss.hpShown.toFixed(2);
+    G.boss.state = 'idle'; G.boss.t = 60; G.boss.hp = 170; G.hitstop = 0;
+    a.hitBoss(10); const normDmg = 170 - G.boss.hp;
+    return { dmgNormal, hitHs: +hitHs.toFixed(3), recDmg, normDmg, recHs: +recHs.toFixed(3), shownAfterHit, shownAfter3, hpNow: G.boss.hp, gradeUsesHpShown: typeof G.boss.hpShown };
+  });
+  check('A1 命中当帧 G.hitstop>0（0.05~0.10s）；B5 破绽窗口 +35% 伤害；C5 hpShown 白条延迟跟随',
+    a1.dmgNormal === 10 && a1.hitHs >= 0.05 && a1.hitHs <= 0.105 && a1.recDmg === 14 && a1.normDmg === 10 && a1.recHs > 0 &&
+    a1.shownAfterHit === 170 && a1.shownAfter3 < 170 && a1.shownAfter3 > a1.hpNow, a1);
+
+  // A4 三段连击（3 段不同判定：宽 124/142/166 · 伤害 10/12/18）+ 空中下劈 + 翻滚取消
+  const a4 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.start(0, 0); G.just = {}; a.god(true);
+    G.boss.awake = true; G.boss.state = 'idle'; G.boss.t = 99; G.boss.introT = 0; G.cine = null; G.boss.shield = false;
+    a.setX(1950); const p = G.player; p.face = 1; p.gauge = 0; G.boss.hp = 170; G.boss.maxHp = 170;
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+      p.attackCd = 0; p.attackT = 0; p.attackHit = false; p.comboT = 9; p.vx = 0; G.hitstop = 0;
+      const hpB = G.boss.hp;
+      G.just.attack = true; a.step(1);
+      const seg = { idx: p.attackIdx, w: p.attackSpec.w, dmg: p.attackSpec.dmg };
+      let hs = 0;
+      for (let f = 0; f < 14; f++) { a.step(1); if (G.boss.hp < hpB) { hs = G.hitstop; break; } }
+      seg.real = hpB - G.boss.hp; seg.hs = +hs.toFixed(3); out.push(seg);
+    }
+    // 空中下劈：滞空按 J → AIR_SLAM（w 168 / 15 伤害）
+    G.hitstop = 0; p.x = 1950; p.face = 1; p.vx = 0; p.onGround = false; p.onPlat = null; p.y = 480; p.vy = 0; p.attackCd = 0; p.attackT = 0; p.attackHit = false;
+    const hb2 = G.boss.hp;
+    G.just.attack = true; a.step(1);
+    const air = { airAtk: p.airAtk, w: p.attackSpec.w, dur: p.attackSpec.dur, h: p.attackSpec.h };
+    for (let f = 0; f < 30; f++) { a.step(1); if (G.boss.hp < hb2) break; }
+    air.real = hb2 - G.boss.hp;
+    // 翻滚取消普攻后摇
+    G.hitstop = 0; p.x = 1500; p.y = 606; p.vy = 0; p.vx = 0; p.onGround = true; p.onPlat = null; p.rolling = false; p.rollCd = 0;
+    p.attackT = 0.2; p.attackHit = false; p.airAtk = false; p.attackDur = 0.28; p.attackSpec = { dur: 0.28, w: 124, h: 96 };
+    G.just.down = true; a.step(1);
+    const rc = { rolling: p.rolling, attackT: p.attackT };
+    a.render();
+    return { out, air, rc, comboShown: p.chainIdx };
+  });
+  check('A4 三段连击：3 次 J 打出 3 段不同判定（w 124/142/166，伤害 10/12/18）；滞空 J 触发下劈（w168/15）；翻滚取消普攻后摇',
+    a4.out.map(o => o.idx).join(',') === '0,1,2' && a4.out.map(o => o.w).join(',') === '124,142,166' &&
+    a4.out.map(o => o.real).join(',') === '10,12,18' && a4.out.every(o => o.hs > 0) &&
+    a4.air.airAtk === true && a4.air.w === 168 && a4.air.real === 15 && a4.rc.rolling === true && a4.rc.attackT === 0, a4);
+
+  // A2 土狼时间 + 跳跃缓冲 / B1 单向平台（从下方穿过 → 落上站稳 → S+跳下穿）
+  const plat = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.start(0, 0); G.just = {}; a.god(true);
+    for (let i = 0; i < G.mobs.length; i++) G.mobs[i].dead = true;
+    const p = G.player, pl = G.platforms[0];
+    // 从平台正下方起跳（二段跳够到 y=456）：上升穿过平台不落地（按住跳：inp.up 与 just.up 同时置位，否则会被短跳截断）
+    p.x = pl.x + pl.w / 2; p.y = 606; p.vx = 0; p.vy = 0; p.onGround = true; p.onPlat = null; p.groundY = 606;
+    G.just = {}; G.inp.up = true; G.just.up = true; a.step(1);
+    let passedThrough = false, landedOn = false;
+    for (let f = 0; f < 80; f++) {
+      if (f === 12) G.just.up = true;
+      a.step(1);
+      if (p.y < pl.y && !p.onGround) passedThrough = true;
+      if (p.onGround && p.onPlat === pl) { landedOn = true; break; }
+    }
+    G.inp.up = false;
+    const stand = { y: p.y, groundY: p.groundY, onGround: p.onGround, platY: pl.y };
+    // S + 跳 下穿
+    G.just = {}; G.just.up = true; G.inp.down = true; a.step(1); G.inp.down = false;
+    const dropStarted = { onGround: p.onGround, onPlat: p.onPlat ? true : false, vy: Math.round(p.vy), dropT: +p.dropT.toFixed(2) };
+    for (let f = 0; f < 70; f++) { a.step(1); if (p.onGround && p.y === 606) break; }
+    const afterDrop = { y: p.y, onGround: p.onGround, onPlat: p.onPlat ? true : false };
+    // 土狼时间：站上平台 → 走出边缘 → 下落 0.1s 内按跳仍能起跳
+    p.x = pl.x + pl.w - 2; p.y = pl.y; p.vy = 0; p.onGround = true; p.onPlat = pl; p.groundY = pl.y; p.vx = 0; p.jumps = 1;
+    G.just = {}; G.inp.up = false; G.inp.left = false; G.inp.right = true;
+    let fell = false;
+    for (let f = 0; f < 20; f++) { a.step(1); if (!p.onGround) { fell = true; break; } }
+    G.inp.right = false; G.inp.up = true; G.just.up = true; a.step(1); G.inp.up = false;
+    const coyote = { fell, coyoteT: +p.coyoteT.toFixed(2), vy: Math.round(p.vy), onGround: p.onGround };
+    // 跳跃缓冲：下落中提前按跳（落地前 0.12s 内），落地当帧自动起跳（jumps=2：两次跳都已用完，排除空中二段跳干扰）
+    G.inp.up = false; p.x = 700; p.y = 606 - 30; p.vy = 200; p.onGround = false; p.onPlat = null; p.groundY = 606; p.vx = 0; p.jumps = 2; p.rolling = false;
+    G.just = {}; G.inp.up = true; G.just.up = true; a.step(1);
+    let buffered = false, landedSeen = false;
+    for (let f = 0; f < 20; f++) { a.step(1); if (p.onGround) landedSeen = true; if (p.vy < -300) { buffered = true; break; } }
+    G.inp.up = false;
+    const buf = { buffered, vy: Math.round(p.vy), y: Math.round(p.y) };
+    return { passedThrough, landedOn, stand, dropStarted, afterDrop, coyote, buf };
+  });
+  check('B1 单向平台：下方起跳可穿过、下落站稳平台顶面；S+跳可下穿并落回地面', plat.passedThrough && plat.landedOn && plat.stand.y === 456 && plat.stand.onGround === true && plat.dropStarted.onGround === false && plat.afterDrop.y === 606 && plat.afterDrop.onPlat === false, plat);
+  check('A2 土狼时间：离开平台边缘下落 0.1s 内按跳仍能起跳', plat.coyote.fell === true && plat.coyote.vy < -400 && plat.coyote.onGround === false, plat.coyote);
+  check('A2 跳跃缓冲：落地前 0.12s 内按跳，落地当帧自动起跳', plat.buf.buffered === true && plat.buf.vy < -300, plat.buf);
+
+  // A3 镜头前瞻（按朝向 +96px）
+  const camA3 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.start(0, 0); G.just = {}; a.god(true);
+    for (let i = 0; i < G.mobs.length; i++) G.mobs[i].dead = true;
+    const p = G.player; p.x = 700; p.vx = 0; p.face = 1; a.step(1);
+    const r = { x: p.x, face: p.face, target: +G.camTarget.toFixed(1), want: Math.min(1280, Math.max(0, p.x + 96 - 614.4)) };
+    p.face = -1; p.vx = 0; a.step(1);
+    const l = { face: p.face, target: +G.camTarget.toFixed(1), want: Math.min(1280, Math.max(0, p.x - 96 - 614.4)) };
+    return { r, l };
+  });
+  check('A3 镜头前瞻：朝右 camTarget = p.x+96-0.48W，朝左 −96', Math.abs(camA3.r.target - camA3.r.want) <= 1 && Math.abs(camA3.l.target - camA3.l.want) <= 1 && camA3.r.target - camA3.l.target > 150, camA3);
+
+  // A5 Boss 出场演出：区域名 + BOSS 大字（G.cine 携带 zoneName/sub/color，drawBanner 使用）
+  const a5 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.start(0, 0); G.just = {}; a.god(true); a.toBoss(); a.step(1);
+    const c = G.cine ? { zoneName: G.cine.zoneName, sub: G.cine.sub, dur: G.cine.dur, to: Math.round(G.cine.to) } : null;
+    a.step(30); a.render();
+    return { c, bossState: G.boss.state, bossT: +G.boss.t.toFixed(2) };
+  });
+  await page.screenshot({ path: OUT + '14b_adv_boss_banner.png' });
+  check('A5 Boss 出场演出：G.cine 携带区域名 + BOSS 大字，期间 Boss 不出招（t 暂停倒计时）', a5.c && a5.c.zoneName && a5.c.sub.indexOf('BOSS') === 0 && a5.c.dur === 1.2 && a5.c.to === 1100 && a5.bossState === 'idle' && a5.bossT > 1.5, a5);
+
+  // ================= 阶段 B：关卡结构与交互 =================
+  // B2 夜织钩点：站在第一块平台（距钩点 340,210 约 244px）按 K → 牵引摆荡 + 清弹幕；无钩点时回退高跃
+  const grapple = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.start(2, 0); G.just = {}; a.god(true);
+    for (let i = 0; i < G.mobs.length; i++) G.mobs[i].dead = true;
+    const p = G.player, g0 = G.grapples[0], pl = G.platforms[0];
+    p.x = pl.x + pl.w / 2; p.y = pl.y; p.onGround = true; p.onPlat = pl; p.groundY = pl.y; p.vy = 0; p.vx = 0; p.face = 1; p.skillCd = 0;
+    G.orbs.push({ x: p.x + 150, y: 520, vx: -300, r: 15, kind: 'void', t: 0 });
+    const dist = Math.round(Math.sqrt((g0.x - p.x) * (g0.x - p.x) + (g0.y - (p.y - 40)) * (g0.y - (p.y - 40))));
+    G.just.skill = true; a.step(1);
+    const gs = { dist, grapple: p.grapple ? { toX: Math.round(p.grapple.toX), dur: p.grapple.dur } : null, orbs: G.orbs.length, x0: Math.round(p.x), y0: Math.round(p.y) };
+    let maxX = p.x;
+    for (let f = 0; f < 40; f++) { a.step(1); if (p.x > maxX) maxX = p.x; }
+    return { gs, x1: Math.round(p.x), maxX: Math.round(maxX), grappleNow: p.grapple ? true : false, hero: p.def.id, mode: p.def.mode, g0: { x: g0.x, y: g0.y } };
+  });
+  check('B2 夜织钩点：260px 内按 K → 牵引到钩点另一侧（toX=490），沿途位移，弹幕被清空', grapple.hero === 'yezhi' && grapple.mode === 'leap' && grapple.gs.dist <= 260 && grapple.gs.grapple && grapple.gs.grapple.toX === 490 && grapple.gs.orbs === 0 && grapple.maxX > 470 && grapple.grappleNow === false, grapple);
+
+  const leapFallback = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    const p = G.player; p.x = 1100; p.y = 606; p.onGround = true; p.onPlat = null; p.groundY = 606; p.vy = 0; p.skillCd = 0; p.grapple = null; p.rolling = false;
+    G.orbs.push({ x: 1050, y: 520, vx: -300, r: 15, kind: 'void', t: 0 });
+    G.just.skill = true; a.step(2);
+    return { vy: Math.round(p.vy), grapple: p.grapple ? true : false, orbs: G.orbs.length, x: Math.round(p.x) };
+  });
+  check('B2 夜织无钩点区域按 K → 回退原高跃（vy≈-1040）且仍清弹幕', leapFallback.grapple === false && leapFallback.vy < -600 && leapFallback.orbs === 0, leapFallback);
+
+  // B3 可互动物：木箱 / 油桶 / 宝箱 / 拉杆+机关门 / 弹簧板
+  const inter = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.start(0, 0); G.just = {}; a.god(true);
+    for (let i = 0; i < G.mobs.length; i++) G.mobs[i].dead = true;
+    const p = G.player, out = {};
+    function first(kind) { return G.interactables.filter(it => it.kind === kind && !it.dead && !it.open && !it.pulled)[0]; }
+    function swingAt(it, dx) {
+      G.hitstop = 0; p.x = it.x + dx; p.y = it.y; p.groundY = it.y; p.face = 1; p.vx = 0; p.vy = 0; p.onGround = true; p.onPlat = null; p.rolling = false;
+      p.attackCd = 0; p.attackT = 0; p.attackHit = false; p.chainT = 0; p.chainIdx = 0;
+      G.just.attack = true; a.step(12); G.just = {};
+    }
+    const c0a = G.coinCount;
+    const cr = first('crate'); swingAt(cr, -50);
+    out.crate = { dead: cr.dead, coins: G.interactables.filter(it => it.kind === 'coin').length + (G.coinCount - c0a) };
+    const br = first('barrel');
+    const m = G.mobs[0]; m.dead = false; m.deadT = 0; m.state = 'idle'; m.stateT = 0; m.hp = 40; m.maxHp = 40; m.affix = null; m.shieldCharge = 0; m.flung = 0; m.x = br.x + 112; m.homeX = br.x + 112;   // 站在油桶右侧 112px：在爆炸半径 150 内，但在挥刀判定框（≤br.x+72）之外
+    swingAt(br, -60);
+    out.barrel = { dead: br.dead, mobHp: m.hp };
+    const ch = first('chest'); const g0 = p.gauge, c0 = G.coinCount;
+    swingAt(ch, -60);
+    out.chest = { open: ch.open, coins: G.coinCount - c0, gaugeUp: Math.round(p.gauge - g0) };
+    const lv = first('lever');
+    swingAt(lv, -50);
+    out.lever = { pulled: lv.pulled, gateOpen: lv.gateRef ? lv.gateRef.open : null };
+    const sp = G.interactables.filter(it => it.kind === 'spring')[0];
+    G.hitstop = 0; p.x = sp.x; p.y = 606; p.onGround = true; p.onPlat = null; p.groundY = 606; p.vy = 0; p.vx = 0; p.rolling = false; p.attackT = 0;
+    a.step(1);
+    out.spring = { vy: Math.round(p.vy), onGround: p.onGround };
+    return out;
+  });
+  check('B3 可互动物：木箱掉金币、油桶爆炸伤怪 26、宝箱开箱（金币+5 能量+25）、拉杆开机关门、弹簧板弹飞（vy≈-1080）',
+    inter.crate.dead === true && inter.crate.coins >= 2 && inter.barrel.dead === true && inter.barrel.mobHp === 14 &&
+    inter.chest.open === true && inter.chest.coins === 5 && inter.chest.gaugeUp === 25 && inter.lever.pulled === true && inter.lever.gateOpen === true &&
+    inter.spring.vy < -900 && inter.spring.onGround === false, inter);
+
+  // B4 分区 zone + B6 精英词缀 + 统一预警
+  const zoneT = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.setSeed(20261225); a.start(0, 0); G.just = {}; a.god(true);
+    const s0 = a.snapshot();
+    const z0 = { zone: s0.zone, name: s0.zoneName, banner: s0.banner, plats: s0.platforms, grapples: s0.grapples, inter: s0.inter };
+    const affs = G.mobs.map(m => m.affix).filter(Boolean);
+    const am = G.mobs.filter(m => m.affix)[0];
+    const ratio = am ? +(am.maxHp / am.def.hp).toFixed(2) : 0;
+    G.player.x = 400; G.just = {}; a.step(1);
+    const z1 = { zone: G.zoneIdx, name: G.map.zones[G.zoneIdx].name, banner: G.banner ? G.banner.title : null };
+    const totalZones = G.map.zones.length;
+    G.seedFixed = false;
+    return { z0, affs, ratio, z1, totalZones, mobCnt: G.mobs.length };
+  });
+  check('B4 区域 zone：入口区名牌 + 地图 5 个 zone + 6 平台 / 4 钩点 / ≥8 可互动物；走进下一区弹该区大字',
+    zoneT.z0.zone === 0 && zoneT.z0.name === '入口街区' && zoneT.z0.banner === '入口街区' && zoneT.totalZones === 5 && zoneT.z0.plats === 6 && zoneT.z0.grapples === 4 && zoneT.z0.inter >= 8 &&
+    zoneT.z1.zone === 1 && zoneT.z1.name === zoneT.z1.banner && zoneT.z1.banner !== '入口街区', zoneT);
+  check('B6 精英词缀：每局 1~2 只小怪带 shield/swift/volatile，满血 ×1.2', zoneT.affs.length >= 1 && zoneT.affs.length <= 2 && zoneT.affs.every(k => ['shield', 'swift', 'volatile'].indexOf(k) >= 0) && zoneT.ratio === 1.2, zoneT);
+
+  const b6 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.start(0, 0); G.just = {}; a.god(true);
+    const p = G.player;
+    let go = null; for (let i = 0; i < G.mobs.length; i++) if (G.mobs[i].kind === 'golem') go = G.mobs[i];
+    for (let i = 0; i < G.mobs.length; i++) if (G.mobs[i] !== go && G.mobs[i] !== G.mobs[0]) G.mobs[i].dead = true;
+    go.x = p.x + 200; go.homeX = go.x; go.affix = null; go.shieldCharge = 0; go.hp = go.maxHp; go.flung = 0; go.state = 'idle'; go.stateT = 0;
+    G.warnRings.length = 0; G.rocks.length = 0;
+    go.state = 'windup'; go.stateT = 0.02;
+    a.step(3);
+    const rockWarn = G.warnRings.filter(r => r.kind === 'rock' && r.tMax === 0.8).length;
+    // 自爆词缀：1 血怪被打倒 → boom 读条 + 紫红 blast 预警圈
+    const m = G.mobs[0]; m.dead = false; m.deadT = 0; m.hp = 1; m.maxHp = 18; m.affix = 'volatile'; m.shieldCharge = 0; m.state = 'idle'; m.stateT = 0; m.flung = 0; m.x = p.x + 80; m.homeX = m.x;
+    p.face = 1; p.attackCd = 0; p.attackT = 0; p.attackHit = false; p.chainT = 0; p.chainIdx = 0; p.vx = 0; p.rolling = false;
+    G.just.attack = true;
+    let boom = false, blastRing = 0;
+    for (let f = 0; f < 20; f++) { a.step(1); if (m.state === 'boom') { boom = true; blastRing = G.warnRings.filter(r => r.kind === 'blast').length; break; } }
+    return { rockWarn, boom, blastRing, mobHp: m.hp };
+  });
+  check('B6 预警语言统一：石魔像抛石生成 rock 预警圈（t 0.80s）；自爆精英倒下进入 boom 并生成 blast 预警圈', b6.rockWarn >= 1 && b6.boom === true && b6.blastRing >= 1, b6);
+
+  // B5 Boss 加权读招（不固定循环）+ 狂暴换整张招式表
+  const bossAI = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.setSeed(777); a.start(0, 0); G.just = {}; a.god(true);
+    G.boss.awake = true; G.cine = null; G.boss.shield = false; G.boss.stunT = 0;
+    a.setX(1500);
+    const seq = [];
+    for (let i = 0; i < 10; i++) { G.boss.state = 'idle'; G.boss.t = 0.001; G.boss.bigT = 0; a.step(1); seq.push(G.boss.action); }
+    let sameNext = 0, uniq = 0;
+    for (let i = 1; i < seq.length; i++) if (seq[i] === seq[i - 1]) sameNext++;
+    seq.forEach(x => { if (seq.indexOf(x) === seq.indexOf(x)) uniq++; });
+    G.seedFixed = false;
+    // 狂暴：void（map2）换 attacksEnraged 表（不含 shield）
+    G.just = {}; a.start(0, 1); G.just = {}; a.god(true);
+    G.boss.awake = true; G.cine = null; G.boss.shield = false; G.boss.stunT = 0; G.boss.hp = G.boss.maxHp * 0.3; G.boss.enraged = true; G.boss.shieldCd = 0;
+    a.setX(1600);
+    const seq2 = [];
+    for (let i = 0; i < 10; i++) { G.boss.state = 'idle'; G.boss.t = 0.001; G.boss.bigT = 0; a.step(1); seq2.push(G.boss.action); }
+    const table = a.BOSS_DEFS.void.attacksEnraged || [];
+    return { seq, sameNext, seq2, voidId: G.boss.id, table, allInEnr: seq2.every(x => table.indexOf(x) >= 0), shieldInEnr: seq2.filter(x => x === 'shield').length, normalHasShield: a.BOSS_DEFS.void.attacks.indexOf('shield') >= 0 };
+  });
+  check('B5 Boss 读招：连续 10 次选招不出现相邻重复（不死背同一招）；void 狂暴后按 attacksEnraged 出招（不出 shield）',
+    bossAI.sameNext === 0 && bossAI.voidId === 'void' && bossAI.allInEnr === true && bossAI.shieldInEnr === 0 && bossAI.normalHasShield === true && new Set(bossAI.seq).size >= 2, bossAI);
+
+  // ================= 阶段 C：系统与留存 =================
+  // C1 三选一
+  const c1a = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.start(0, 0); G.just = {}; a.god(true);
+    const p = G.player;
+    for (let i = 1; i < G.mobs.length; i++) G.mobs[i].dead = true;
+    G.kills = 3; G.boostCount = 0; G.choice = null; G.hitstop = 0;
+    const m = G.mobs[0]; m.dead = false; m.deadT = 0; m.hp = 1; m.maxHp = 18; m.affix = null; m.shieldCharge = 0; m.state = 'idle'; m.stateT = 0; m.flung = 0; m.x = p.x + 80; m.homeX = m.x;
+    p.face = 1; p.attackCd = 0; p.attackT = 0; p.attackHit = false; p.chainT = 0; p.chainIdx = 0; p.vx = 0; p.rolling = false;
+    G.just.attack = true;
+    for (let f = 0; f < 24 && !G.choice; f++) { a.step(1); }
+    a.render();
+    const s = a.snapshot();
+    return { choice: s.choice, kills: G.kills, boostCount: G.boostCount, hot: G.hotspots.map(h => h.id).filter(id => id.indexOf('pick') === 0), score: s.score, coins: s.coins };
+  });
+  await page.screenshot({ path: OUT + '28_adv_choice.png' });
+  check('C1 三选一：累计击杀达到 4 只 → 弹出 3 个强化（G.choice 3 项，热点 pick0/1/2 可点）', c1a.choice && c1a.choice.length === 3 && c1a.hot.join(',') === 'pick0,pick1,pick2' && c1a.kills >= 4 && c1a.boostCount === 1, c1a);
+  const c1b = await page.evaluate(() => { const a = window.__adv, G = a.G; const pick = G.choice ? G.choice.opts[0].id : null; a.pickUpgrade(0); const s = a.snapshot(); return { pick, choiceNow: G.choice ? true : false, mods: s.mods }; });
+  check('C1 选完强化：G.choice 关闭，本局 mods 记录所选强化', c1b.pick && c1b.choiceNow === false && c1b.mods.indexOf(c1b.pick) >= 0, c1b);
+
+  // C2 金币局外成长（localStorage 持久化）+ 第 5 英雄
+  const c2 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.choice = null; G.train = false; G.just = {}; a.enterMenu(); G.just = {};
+    G.meta = { coins: 600, hp: 0, atk: 0, gauge: 0, hero5: false };
+    a.buyMeta('hp'); const afterHp = { coins: G.meta.coins, hp: G.meta.hp };
+    a.buyMeta('hero5'); const afterH5 = { coins: G.meta.coins, hero5: G.meta.hero5 };
+    a.buyMeta('atk'); const poor = { coins: G.meta.coins, atk: G.meta.atk, msg: G.metaMsg };
+    a.setSeed(5); a.start(4, 0); G.just = {}; a.step(1);
+    const s = a.snapshot();
+    const saved = JSON.parse(localStorage.getItem('coast_adv_v1') || '{}');
+    return { afterHp, afterH5, poor, hero: s.hero, maxHp: s.maxHp, heroId: G.player ? G.player.def.id : null, savedMeta: saved.meta || null };
+  });
+  check('C2 局外成长：600 金币 → 买「生命上限+1」(-120) → 解锁第 5 英雄零·影(-400) → 金币不足提示；第 5 英雄开局 maxHp=6；meta 写入 localStorage',
+    c2.afterHp.coins === 480 && c2.afterHp.hp === 1 && c2.afterH5.coins === 80 && c2.afterH5.hero5 === true && c2.poor.atk === 0 && c2.poor.msg === '金币不足' &&
+    c2.hero === 4 && c2.heroId === 'ling' && c2.maxHp === 6 && c2.savedMeta && c2.savedMeta.hero5 === true && c2.savedMeta.hp === 1, c2);
+
+  // C3 固定种子复现
+  const c3 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.train = false; a.setSeed(424242);
+    a.start(0, 0); G.just = {};
+    const run1 = { seed: G.seed, aff: G.mobs.map(m => m.kind + ':' + (m.affix || '-')).join(','), mobs: G.mobs.length };
+    a.start(0, 0); G.just = {};
+    const run2 = { seed: G.seed, aff: G.mobs.map(m => m.kind + ':' + (m.affix || '-')).join(','), mobs: G.mobs.length };
+    G.seedFixed = false;
+    return { run1, run2 };
+  });
+  check('C3 固定种子：同 seed 两次开局 → 小怪词缀分配完全一致', c3.run1.seed === 424242 && c3.run2.seed === 424242 && c3.run1.aff === c3.run2.aff && c3.run1.mobs === c3.run2.mobs, c3);
+
+  // C4 招式练习
+  const c4 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.enterMenu(); G.just = {};
+    a.startTrain(0, 0); G.just = {};
+    a.step(3);
+    const s = a.snapshot();
+    const atStart = { state: s.state, train: s.train, bossAwake: s.boss.awake, x: s.x, cam: s.cam, zone: s.zone, banner: s.banner, zones: G.map.zones.length };
+    G.just = {}; a.trainAttack(0); a.step(1);
+    const act = { action: G.boss.action, state: G.boss.state };
+    a.hitBoss(999); const hpAfter = G.boss.hp;
+    G.player.hp = 1; G.player.gauge = 0; G.hitstop = 0; G.just = { heal: true }; a.step(1);
+    const healOk = { hp: G.player.hp, maxHp: G.player.maxHp, gauge: G.player.gauge };
+    a.render();
+    return { atStart, act, hpAfter, healOk };
+  });
+  await page.screenshot({ path: OUT + '30_adv_train.png' });
+  check('C4 招式练习：startTrain 直送 Boss 房（x=1156 cam=1100 Banner=招式练习）；1 键强制出招；Boss 锁 1 血；H 回满',
+    c4.atStart.state === 'play' && c4.atStart.train === true && c4.atStart.bossAwake === true && c4.atStart.x === 1156 && c4.atStart.cam === 1100 && c4.atStart.banner === '招式练习' && c4.atStart.zone === c4.atStart.zones - 1 &&
+    c4.act.action === 'meteor' && c4.act.state === 'windup' && c4.hpAfter === 1 && c4.healOk.hp === c4.healOk.maxHp && c4.healOk.gauge === 100, c4);
+
+  // C5 评级
+  const c5 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.train = false; G.just = {}; a.enterMenu(); G.just = {}; a.start(0, 0); G.just = {};
+    const p = G.player;
+    G.runT = 60; p.dmgTaken = 0; p.maxCombo = 16; G.coinCount = 9; const gS = a.computeGrade(true);
+    G.runT = 100; p.dmgTaken = 1; p.maxCombo = 15; G.coinCount = 8; const gA = a.computeGrade(true);
+    G.runT = 200; p.dmgTaken = 2; p.maxCombo = 3; G.coinCount = 1; const gB = a.computeGrade(true);
+    const gC = a.computeGrade(false);
+    return { gS, gA, gB, gC };
+  });
+  check('C5 评级：S（≤75s/无伤/连击≥15/金币≥8）、A（4 分）、B（0 分）、失败固定 C', c5.gS === 'S' && c5.gA === 'A' && c5.gB === 'B' && c5.gC === 'C', c5);
+
+  // 截图：三层视差 + 平台 + 钩点高亮（夜织站上平台）+ 跑步朝向（右 / 左）
+  await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; G.train = false; a.start(2, 0); G.just = {}; a.god(true);
+    for (let i = 0; i < G.mobs.length; i++) G.mobs[i].dead = true;
+    const p = G.player, pl = G.platforms[0];
+    p.x = pl.x + pl.w / 2; p.y = pl.y; p.onGround = true; p.onPlat = pl; p.groundY = pl.y; p.vy = 0; p.vx = 0; p.face = 1;
+    G.cam = 0; G.camTarget = 0; a.step(3); a.render();
+  });
+  await page.screenshot({ path: OUT + '27_adv_platform_grapple.png' });
+  await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.start(0, 0); G.just = {}; a.god(true);
+    for (let i = 0; i < G.mobs.length; i++) G.mobs[i].dead = true;
+    const p = G.player; p.x = 380; p.vx = 0; p.face = 1; G.cam = 0; G.camTarget = 0;
+    G.inp.right = true; a.step(14); a.render();
+    window.__runR = { face: G.player.face, vx: Math.round(G.player.vx), runT: +G.player.runT.toFixed(2) };
+  });
+  await page.screenshot({ path: OUT + '25_adv_run_right.png' });
+  await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    const p = G.player; G.inp.right = false; G.inp.left = true; p.x = 760; p.vx = 0; G.cam = 0; G.camTarget = 0;
+    a.step(14); a.render();
+    G.inp.left = false;
+    window.__runL = { face: G.player.face, vx: Math.round(G.player.vx), runT: +G.player.runT.toFixed(2) };
+  });
+  await page.screenshot({ path: OUT + '26_adv_run_left.png' });
+  const runFlip = await page.evaluate(() => ({ r: window.__runR, l: window.__runL }));
+  check('贴图朝向：右移 face=+1（run 帧不翻转）、左移 face=-1（run 帧水平翻转），已截 25/26 对比图', runFlip.r.face === 1 && runFlip.r.vx > 0 && runFlip.l.face === -1 && runFlip.l.vx < 0, runFlip);
+
+  // 菜单：工坊面板 + 第 5 英雄卡截图
+  await page.evaluate(() => { const a = window.__adv, G = a.G; G.just = {}; a.enterMenu(); G.just = {}; G.metaOpen = true; a.render(); });
+  await page.screenshot({ path: OUT + '29_adv_workshop.png' });
+  const menuHot = await page.evaluate(() => { const G = window.__adv.G; const h = G.hotspots.map(x => x.id); G.metaOpen = false; return h; });
+  check('C2 工坊面板：热点含 meta_hp/meta_atk/meta_gauge/meta_hero5/meta_close；菜单含 workshop/trainToggle', ['meta_hp', 'meta_atk', 'meta_gauge', 'meta_hero5', 'meta_close', 'workshop', 'trainToggle'].every(id => menuHot.indexOf(id) >= 0), { menuHot });
+
   // ================= P2-14 主循环报错可见（独立页面，让 rAF 真跑）=================
   const ectx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   const epage = await ectx.newPage();
@@ -358,6 +735,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   await fpage.route('**/assets/sprites/**', route => { if (failLeft > 0) { failLeft--; route.abort(); } else route.continue(); });
   await fpage.goto(URL);
   await fpage.waitForFunction(() => window.__adv && window.__adv.G.state === 'loading' && window.__adv.G.loadingDone === true, null, { timeout: 25000 });
+  await sleep(250);   // 等 rAF 把加载失败页画出来、注册 retryLoad / continueLoad 热点
   const f1 = await fpage.evaluate(() => ({ fails: window.__adv.G.loadFails.length, state: window.__adv.G.state, hot: window.__adv.G.hotspots.map(h => h.id) }));
   // 重新渲染一次确保热点是最新
   await fpage.evaluate(() => { const a = window.__adv; a.enterMenu; });
@@ -447,16 +825,16 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   const skillS = await tap(1108, 530, 2);
   check('P0-3 触屏「技」按钮：触发技能（进入冷却）', skillS.skillCd > 0 || skillS.skillT > 0, { skillCd: skillS.skillCd, skillT: skillS.skillT });
 
-  // 大招
-  await mpage.evaluate(() => { const a = window.__adv, G = a.G; G.player.skillT = 0; G.player.ultT = 0; G.player.ultT = 0; a.gauge(100); a.step(1); a.render(); });
+  // 大招（阶段 C 起：击杀达标会弹三选一面板暂停世界，先把它选掉）
+  await mpage.evaluate(() => { const a = window.__adv, G = a.G; if (G.choice) a.pickUpgrade(0); G.player.skillT = 0; G.player.ultT = 0; G.just = {}; G.hitstop = 0; a.gauge(100); a.step(1); if (G.choice) a.pickUpgrade(0); a.render(); });
   const ultS = await tap(982, 534, 2);
   check('P0-3 触屏「大」按钮：满能量释放大招', ultS.ultT > 0, { ultT: ultS.ultT });
 
   // 暂停按钮 → 暂停 → 点「继续游戏」
-  await mpage.evaluate(() => { const G = window.__adv.G; G.player.ultT = 0; window.__adv.step(5); });
+  await mpage.evaluate(() => { const a = window.__adv, G = a.G; if (G.choice) a.pickUpgrade(0); G.player.ultT = 0; G.just = {}; G.hitstop = 0; a.step(5); if (G.choice) a.pickUpgrade(0); });
   await touch('touchStart', [{ x: L(1228, 124).x, y: L(1228, 124).y, id: 12 }]);
   await touch('touchEnd', []);
-  const mp = await mpage.evaluate(() => { const a = window.__adv, G = a.G; a.step(1); a.render(); return { paused: G.paused, hot: G.hotspots.map(h => h.id) }; });
+  const mp = await mpage.evaluate(() => { const a = window.__adv, G = a.G; if (G.choice) { a.pickUpgrade(0); G.just = {}; } a.step(1); a.render(); return { paused: G.paused, hot: G.hotspots.map(h => h.id) }; });
   await mpage.screenshot({ path: OUT + '24_adv_mobile_pause.png' });
   const rq = L(1280 / 2, 360 + 27);
   await touch('touchStart', [{ x: rq.x, y: rq.y, id: 13 }]);
