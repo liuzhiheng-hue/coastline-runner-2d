@@ -4,6 +4,15 @@
 
 纯前端单文件，无依赖，离线可玩：**直接双击 `海岸疾跑2D.html`** 就能进游戏。
 
+## ▶ 在线直接玩（GitHub Pages，不用下载）
+
+**游戏入口：https://liuzhiheng-hue.github.io/coastline-runner-2d/**
+
+- 打开上面这个网址 → 选「冒险版（推荐）」或「跑酷版」即可，手机电脑都能玩。
+- 冒险版直达：https://liuzhiheng-hue.github.io/coastline-runner-2d/adventure.html
+- 跑酷版直达：https://liuzhiheng-hue.github.io/coastline-runner-2d/runner.html
+- 说明：GitHub 仓库页面里点 `.html` 文件只会看到源码，那是 GitHub 的代码查看器，不是运行环境；想在线玩请用上面的 Pages 网址，或者下载仓库里的 `海岸疾跑冒险版.html` 双击。
+
 > **现在有两个版本，互不影响：**
 > - `海岸疾跑2D.html` —— 旧的**跑酷版**（保留不动，后面再优化，说明见后文「跑酷版」）。
 > - `海岸疾跑冒险版.html` —— 新的**2D 横版动作冒险版**：角色不自动跑、全靠玩家操控，镜头跟随，有普通攻击，翻滚带无敌帧能躲水平技能，贴图朝向已修。**建议先玩这个。**
