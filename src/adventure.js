@@ -2415,9 +2415,9 @@
   // 背景图是 640×360 像素网格图（assets/maps/*_px.webp），全程 imageSmoothingEnabled=false 最近邻放大
   // 叠加：天光渐变（按天气换色）、区域雾带、斜向光柱、上浮飘尘；每 zone 的视差透明度/雾色取自 zone.par
   var SKY_TINT = {
-    rain: ['rgba(8,16,32,0.66)', 'rgba(14,24,44,0.28)', 'rgba(4,8,16,0.58)'],
-    snow: ['rgba(40,54,78,0.46)', 'rgba(64,80,104,0.20)', 'rgba(18,26,42,0.52)'],
-    storm: ['rgba(6,4,18,0.74)', 'rgba(14,10,28,0.34)', 'rgba(3,3,10,0.64)']
+    rain: ['rgba(8,22,34,0.40)', 'rgba(12,26,36,0.14)', 'rgba(4,10,14,0.36)'],
+    snow: ['rgba(60,84,110,0.26)', 'rgba(84,104,128,0.10)', 'rgba(28,40,56,0.32)'],
+    storm: ['rgba(6,10,24,0.50)', 'rgba(10,16,28,0.20)', 'rgba(3,5,12,0.46)']
   };
   function drawBackground(ctx) {
     var img = IMG[G.map.key]; if (!img) return;
@@ -2484,79 +2484,77 @@
     ctx.restore();
     // 统一压暗，保证角色与弹幕可读
     var g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'rgba(8,8,16,0.30)'); g.addColorStop(0.5, 'rgba(8,8,16,0.14)'); g.addColorStop(1, 'rgba(6,6,12,0.62)');
+    g.addColorStop(0, 'rgba(8,12,16,0.14)'); g.addColorStop(0.5, 'rgba(8,12,16,0.06)'); g.addColorStop(1, 'rgba(6,10,12,0.46)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-// ==================== 2D 像素地形（地面 / 平台 / 草地 / 积雪）====================
+// ==================== 2D 像素地形（参考样例：亮草皮顶 + 沙土/砖石体 + 圆灌木/树）====================
   // 全部按 4px 像素格拼块绘制（离屏 canvas 缓存 + 最近邻），色板按地图分 3 套
   var PX = 4;
   var PXC = {};                             // 离屏像素缓存：key → canvas
   var GROUND_PAL = {
-    map1: { base: '#23262e', light: '#343945', dark: '#121419', hi: '#5b6372', edge: '#7c8798', accent: '#d9a93c', accent2: '#c9ced8', top: '#3d4350' },
-    map2: { base: '#2b333d', light: '#3c4756', dark: '#161b22', hi: '#6c7d90', edge: '#8fa3b6', accent: '#9fb6c9', accent2: '#c8d6e2', top: '#46525f' },
-    map3: { base: '#2c2620', light: '#3d352c', dark: '#14100d', hi: '#6d5c49', edge: '#8c7860', accent: '#7d8a46', accent2: '#b89a4e', top: '#453b30' }
+    // grass:[暗,中,亮,高光] 草皮 / rim 草皮底边暗绿 / base,light,dark 土体 / brick,brickHi,mortar 砖层 / pebble 小石子
+    map1: { grass: ['#2f7a3a', '#4fae3f', '#8fe04a', '#c8f76a'], rim: '#1c4426', base: '#c98f4e', light: '#e8b877', dark: '#8a5a2c', brick: '#8a4f24', brickHi: '#b0703a', mortar: '#3a2412', pebble: '#f2d49a' },
+    map2: { grass: ['#3f6f66', '#63a68c', '#9ed6b4', '#d6f2e2'], rim: '#23424a', base: '#9aa7ae', light: '#cfdae0', dark: '#5f6c78', brick: '#4a5a68', brickHi: '#71869a', mortar: '#1f2a34', pebble: '#f2f7fb' },
+    map3: { grass: ['#2b6a44', '#3f9a52', '#7bd65e', '#b8f07e'], rim: '#16382a', base: '#a8763f', light: '#d6a262', dark: '#6a4522', brick: '#6e4420', brickHi: '#96622f', mortar: '#2a180c', pebble: '#f0d089' }
   };
   var GRASS_PAL = {
-    map1: ['#2f5e2c', '#4a8a3a', '#79b84a'],
-    map2: ['#3b6156', '#5b8f7c', '#93c2ac'],
-    map3: ['#3e5c26', '#65893c', '#9ab552']
+    map1: ['#2f7a3a', '#4fae3f', '#a6e85a'],
+    map2: ['#3f6f66', '#63a68c', '#b8e6cc'],
+    map3: ['#2b6a44', '#3f9a52', '#8fe072']
   };
   function hash2(x, y) { var h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  // 地面「路面层」（y 505→606，101px ≈ 25 行）：0~5 行草皮（锯齿顶 + 垂落草根）→ 6~14 行沙土（带小石子）→ 15~24 行砖石
   function buildGroundTop(id, variant) {
     var p = GROUND_PAL[id] || GROUND_PAL.map1;
     var cw = 128, ch = GY - GROUND_TOP;
     var c = document.createElement('canvas'); c.width = cw; c.height = ch;
     var g = c.getContext('2d');
     g.fillStyle = p.base; g.fillRect(0, 0, cw, ch);
-    var cols = cw / PX, rows = Math.ceil(ch / PX), cx, cy, rnd, col;
+    var cols = cw / PX, rows = Math.ceil(ch / PX), cx, cy, rnd, col, h;
     for (cy = 0; cy < rows; cy++) {
       for (cx = 0; cx < cols; cx++) {
         rnd = hash2(cx + variant * 31, cy + 7);
+        h = hash2(cx + variant * 17, 3);
         col = null;
-        if (cy === 0) col = rnd > 0.84 ? p.base : p.edge;                 // 顶缘高光（缺口给锯齿感）
-        else if (cy === 1) col = rnd > 0.72 ? p.hi : p.edge;
-        else if (cy >= rows - 2) col = p.dark;                             // 贴脚线压暗
-        else {
-          var blk = hash2(Math.floor(cx / (id === 'map3' ? 4 : 8)) + variant * 13, Math.floor(cy / 2));
-          if (blk > 0.87) col = p.light; else if (blk < 0.15) col = p.dark;
-        }
-        if (id === 'map3') {                                              // 残村：错缝石板
-          if (cy > 1 && cy < rows - 2 && cy % 2 === 0 && (cx + (Math.floor(cy / 2) % 2 ? 2 : 0)) % 5 === 0) col = p.dark;
-        } else if (id === 'map2') {                                       // 高架：混凝土板缝
-          if (cy > 1 && cy < rows - 2 && cx % 8 === 0 && cy % 3 === 1) col = p.dark;
-        } else if (cy > 1 && cy < rows - 2) {                              // 主干道：沥青裂纹
-          if (hash2(cx - cy, 3) > 0.965) col = p.dark;
-        }
+        if (cy === 0) col = rnd > 0.78 ? p.grass[2] : p.grass[3];                 // 草尖高光（锯齿亮边）
+        else if (cy === 1) col = h > 0.6 ? p.grass[3] : p.grass[2];
+        else if (cy === 2) col = rnd > 0.7 ? p.grass[2] : p.grass[1];
+        else if (cy === 3) col = rnd > 0.55 ? p.grass[1] : p.grass[0];
+        else if (cy === 4) col = p.grass[0];
+        else if (cy === 5) col = h > 0.62 ? p.grass[0] : p.rim;                    // 草皮底边 + 垂落草根
+        else if (cy === 6) col = h > 0.62 ? p.rim : (rnd > 0.5 ? p.dark : p.base);
+        else if (cy < 15) {                                                        // 沙土层：块面色差 + 小石子
+          col = rnd > 0.88 ? p.light : (rnd < 0.14 ? p.dark : p.base);
+          if (cy === 7 && rnd > 0.55) col = p.light;                               // 贴近草皮的亮边
+          if (hash2(cx * 3 + 1, cy * 5 + 2) > 0.985) col = p.pebble;               // 零星小石子
+        } else if (cy < rows - 1) {                                                // 砖石层：错缝砖
+          var br = Math.floor((cy - 15) / 3), by = (cy - 15) % 3;
+          var bx = (cx + (br % 2 ? 3 : 0)) % 6;
+          if (by === 2 || bx === 5) col = p.mortar;                                // 灰缝
+          else if (by === 0 && bx < 2) col = p.brickHi;                            // 砖顶高光
+          else col = rnd > 0.85 ? p.brickHi : p.brick;
+        } else col = p.mortar;
         if (col) { g.fillStyle = col; g.fillRect(cx * PX, cy * PX, PX, PX); }
       }
     }
-    var x;
-    if (id === 'map1') {                                                  // 黄色中线 + 白色车道虚线
-      for (x = 0; x < cw; x += 32) { g.fillStyle = p.accent; g.fillRect(x + 4, 48, 16, 4); }
-      for (x = 8; x < cw; x += 64) { g.fillStyle = p.accent2; g.fillRect(x, 20, 20, 4); }
-    } else if (id === 'map2') {                                           // 高架：白色虚线 + 锈钉
-      for (x = 0; x < cw; x += 40) { g.fillStyle = p.accent; g.fillRect(x, 40, 18, 4); g.fillRect(x + 6, 44, 4, 4); }
-    } else {                                                              // 残村：石板上的青苔条
-      for (x = 0; x < cw; x += 48) { g.fillStyle = p.accent; g.fillRect(x + 8, 56, 12, 4); }
-      for (x = 16; x < cw; x += 48) { g.fillStyle = p.accent2; g.fillRect(x, 28, 8, 4); }
-    }
     return c;
   }
+  // 地底层（606→720）：暗土 + 石块（压暗的砖石）
   function buildGroundUnder(id) {
     var p = GROUND_PAL[id] || GROUND_PAL.map1;
     var cw = 128, ch = H - GY;
     var c = document.createElement('canvas'); c.width = cw; c.height = ch;
     var g = c.getContext('2d');
-    g.fillStyle = p.dark; g.fillRect(0, 0, cw, ch);
+    g.fillStyle = p.mortar; g.fillRect(0, 0, cw, ch);
     for (var cy = 0; cy < ch / PX; cy++) {
       for (var cx = 0; cx < cw / PX; cx++) {
-        var r = hash2(cx + 11, cy + 5);
-        if (cy === 0) g.fillStyle = p.base;
-        else if (cy % 2 === 1 && (cx + (Math.floor(cy / 2) % 2) * 2) % 5 === 0) g.fillStyle = p.base;
-        else if (r > 0.9) g.fillStyle = p.base;
-        else if (r < 0.22) g.fillStyle = '#07080b';
-        else continue;
-        g.fillRect(cx * PX, cy * PX, PX, PX);
+        var r = hash2(cx + 11, cy + 5), col = null;
+        if (cy < 2) col = p.dark;
+        else if (cy % 4 === 3) col = p.mortar;
+        else if ((cx + (Math.floor(cy / 4) % 2) * 4) % 8 === 7) col = p.mortar;
+        else if (r > 0.86) col = p.dark;
+        else if (r < 0.3) col = p.brick;
+        if (col) { g.fillStyle = col; g.fillRect(cx * PX, cy * PX, PX, PX); }
       }
     }
     return c;
@@ -2566,14 +2564,14 @@
     ctx.save();
     for (var x = x0; x < cam + W + 8; x += 8) {          // 地表顶缘积雪
       var h1 = hash2(Math.floor(x / 8), 71);
-      ctx.fillStyle = 'rgba(232,240,252,0.92)';
-      ctx.fillRect(x, top - 2, 8, 4);
+      ctx.fillStyle = 'rgba(236,244,255,0.94)';
+      ctx.fillRect(x, top - 4, 8, 6);
       if (h1 > 0.45) ctx.fillRect(x, top + 2, 8, 4);
       if (h1 > 0.86) ctx.fillRect(x + 2, top + 6, 4, 4);
     }
     for (var x2 = x0; x2 < cam + W + 8; x2 += 8) {       // 脚线前沿雪堆
       var h2 = hash2(Math.floor(x2 / 8), 137);
-      ctx.fillStyle = 'rgba(240,246,255,0.95)';
+      ctx.fillStyle = 'rgba(244,249,255,0.96)';
       ctx.fillRect(x2, gy - 2, 8, 4);
       if (h2 > 0.55) ctx.fillRect(x2, gy + 2, 8, 4);
       if (h2 > 0.9) ctx.fillRect(x2 + 2, gy - 6, 4, 4);
@@ -2589,9 +2587,9 @@
     ctx.save();
     for (var idx = start; idx <= end; idx++) {
       var h1 = hash2(idx, 11), h2 = hash2(idx, 29);
-      if (h1 < 0.28) continue;
+      if (h1 < 0.24) continue;
       var bx = idx * 26 + Math.floor(h2 * 12);
-      var hgt = 10 + Math.floor(h1 * 14);
+      var hgt = 12 + Math.floor(h1 * 16);
       var sway = Math.sin(t * 2.3 + idx * 0.63) * (1.6 + wind * 0.035) + wind * 0.03;
       var base = gy + 2;
       for (var b = -1; b <= 1; b++) {
@@ -2604,7 +2602,41 @@
     }
     ctx.restore();
   }
-  // B1：单向平台（2D 像素风：4px 像素块混凝土板 + 像素支撑柱 + 警示条 + 雪盖；Boss 战平台按熔岩/虚空换色）
+  // 圆滚滚像素团（灌木 / 树冠共用）：4px 阶梯椭圆，上亮下暗
+  function pixelBlob(ctx, cx, cy, r, cTop, cMid, cDark) {
+    for (var dy = -r; dy <= r; dy += 4) {
+      var hw = Math.sqrt(Math.max(0, r * r - dy * dy));
+      hw = Math.round(hw / 4) * 4;
+      if (hw < 4) continue;
+      ctx.fillStyle = dy < -r * 0.35 ? cTop : (dy < r * 0.3 ? cMid : cDark);
+      ctx.fillRect(Math.round((cx - hw) / 4) * 4, Math.round((cy + dy) / 4) * 4, hw * 2, 4);
+    }
+  }
+  function drawPixelBush(ctx, x, b, pal, scale) {
+    scale = scale || 1;
+    var w = 48 * scale, h = 30 * scale;
+    pixelBlob(ctx, x - w * 0.26, b - h * 0.45, h * 0.5, pal[2], pal[1], pal[0]);
+    pixelBlob(ctx, x + w * 0.26, b - h * 0.45, h * 0.5, pal[2], pal[1], pal[0]);
+    pixelBlob(ctx, x, b - h * 0.72, h * 0.62, pal[2], pal[1], pal[0]);
+    ctx.fillStyle = pal[2];
+    ctx.fillRect(Math.round((x - w * 0.1) / 4) * 4, Math.round((b - h * 1.22) / 4) * 4, 8, 4);
+  }
+  function drawPixelTree(ctx, x, b, pal) {
+    var tw = 16, th = 108;
+    ctx.fillStyle = '#3a2412'; ctx.fillRect(x - tw / 2 - 2, b - th, tw + 4, th);
+    ctx.fillStyle = '#8a5a2c'; ctx.fillRect(x - tw / 2 + 2, b - th, 6, th);
+    ctx.fillStyle = '#b07a3c'; ctx.fillRect(x - tw / 2 + 2, b - th, 2, th - 20);
+    ctx.fillStyle = '#3a2412'; ctx.fillRect(x - tw / 2 - 8, b - 12, tw + 16, 12);       // 树根
+    ctx.fillStyle = '#8a5a2c'; ctx.fillRect(x - tw / 2 - 4, b - 12, 6, 8);
+    pixelBlob(ctx, x - 30, b - th - 16, 30, pal[2], pal[1], pal[0]);
+    pixelBlob(ctx, x + 32, b - th - 12, 28, pal[2], pal[1], pal[0]);
+    pixelBlob(ctx, x, b - th - 44, 42, pal[2], pal[1], pal[0]);
+    pixelBlob(ctx, x - 22, b - th - 20, 24, pal[2], pal[1], pal[0]);
+    ctx.fillStyle = pal[2];
+    ctx.fillRect(Math.round((x - 18) / 4) * 4, Math.round((b - th - 78) / 4) * 4, 16, 8);  // 顶部亮斑
+    ctx.fillRect(Math.round((x + 14) / 4) * 4, Math.round((b - th - 62) / 4) * 4, 12, 8);
+  }
+  // B1：单向平台（参考样例：草皮顶 + 沙土 + 砖底的悬空草皮板；Boss 战平台按熔岩橙 / 虚空紫换色）
   function drawPlatforms(ctx) {
     var pal = GROUND_PAL[G.map.id] || GROUND_PAL.map1;
     var snow = !!(G.weather && G.weather.type === 'snow');
@@ -2612,27 +2644,32 @@
     for (var i = 0; i < G.platforms.length; i++) {
       var pl = G.platforms[i];
       if (pl.x + pl.w < G.cam - 80 || pl.x > G.cam + W + 80) continue;
-      var x = Math.round(pl.x), y = Math.round(pl.y), w = Math.round(pl.w), h = 16;
+      var x = Math.round(pl.x), y = Math.round(pl.y), w = Math.round(pl.w), h = 20;
       var th = pl.arena && G.arena ? G.arena.theme : '';
-      var cTop = th === 'lava' ? '#5a2a1c' : (th === 'void' ? '#3a2a66' : pal.edge);
-      var cHi = th === 'lava' ? '#ff8a3d' : (th === 'void' ? '#b07cff' : pal.hi);
-      var cMid = th === 'lava' ? '#2a1a18' : (th === 'void' ? '#221a3c' : pal.top);
-      var cLow = th === 'lava' ? '#1a1212' : (th === 'void' ? '#151024' : pal.base);
-      ctx.fillStyle = pal.dark;                                      // 像素支撑柱
-      ctx.fillRect(x + 12, y + h, 8, 18); ctx.fillRect(x + w - 20, y + h, 8, 18);
-      for (var bx = 0; bx < w; bx += 4) {                            // 逐 4px 列拼块
+      var cTop = th === 'lava' ? '#c2542a' : (th === 'void' ? '#6d4bb8' : pal.grass[3]);
+      var cHi = th === 'lava' ? '#ff8a3d' : (th === 'void' ? '#b07cff' : pal.grass[2]);
+      var cMid = th === 'lava' ? '#5a2a1c' : (th === 'void' ? '#3a2a66' : pal.grass[1]);
+      var cLow = th === 'lava' ? '#2a1a18' : (th === 'void' ? '#221a3c' : pal.grass[0]);
+      var cDirt = th === 'lava' ? '#2a1a18' : (th === 'void' ? '#1e1838' : pal.base);
+      var cDirt2 = th === 'lava' ? '#1a1212' : (th === 'void' ? '#151024' : pal.brick);
+      var cDk = th === 'lava' ? '#120c0c' : (th === 'void' ? '#0e0a1c' : pal.mortar);
+      ctx.fillStyle = pal.mortar;                                      // 支撑柱（像素）
+      ctx.fillRect(x + 12, y + h, 8, 16); ctx.fillRect(x + w - 20, y + h, 8, 16);
+      for (var bx = 0; bx < w; bx += 4) {                              // 逐 4px 列拼块：草顶 → 草身 → 土 → 砖底
         var hv = hash2((x + bx) / 4, 3 + i);
-        ctx.fillStyle = cTop; ctx.fillRect(x + bx, y, 4, 4);
-        ctx.fillStyle = hv > 0.78 ? cHi : cMid; ctx.fillRect(x + bx, y + 4, 4, 4);
-        ctx.fillStyle = hv > 0.5 ? cLow : cMid; ctx.fillRect(x + bx, y + 8, 4, 4);
-        ctx.fillStyle = pal.dark; ctx.fillRect(x + bx, y + 12, 4, 4);
+        ctx.fillStyle = hv > 0.7 ? cTop : cHi; ctx.fillRect(x + bx, y, 4, 4);
+        ctx.fillStyle = hv > 0.45 ? cMid : cLow; ctx.fillRect(x + bx, y + 4, 4, 4);
+        ctx.fillStyle = hv > 0.6 ? cDirt : cDirt2; ctx.fillRect(x + bx, y + 8, 4, 4);
+        ctx.fillStyle = hv > 0.5 ? cDirt2 : cDk; ctx.fillRect(x + bx, y + 12, 4, 4);
+        ctx.fillStyle = cDk; ctx.fillRect(x + bx, y + 16, 4, 4);
       }
-      for (var k = 8; k < w - 12; k += 36) { ctx.fillStyle = th === 'lava' ? '#ffb347' : (th === 'void' ? '#c9a0ff' : pal.accent); ctx.fillRect(x + k, y + 5, 16, 4); }
-      if (snow) { ctx.fillStyle = 'rgba(236,244,255,0.95)'; ctx.fillRect(x, y, w, 4); for (var sx = 4; sx < w - 4; sx += 12) if (hash2(sx, i + 9) > 0.5) ctx.fillRect(x + sx, y + 4, 8, 4); }
-      ctx.fillStyle = 'rgba(159,232,255,0.32)';                      // 单向平台提示：底部向下小箭头（S+跳 下穿）
+      for (var k = 6; k < w - 10; k += 28) { ctx.fillStyle = hv2(k, i) > 0.5 ? cMid : cLow; ctx.fillRect(x + k, y + 4, 8, 8); }  // 垂落草根
+      if (snow) { ctx.fillStyle = 'rgba(240,246,255,0.95)'; ctx.fillRect(x, y - 2, w, 4); for (var sx = 4; sx < w - 4; sx += 12) if (hash2(sx, i + 9) > 0.5) ctx.fillRect(x + sx, y + 2, 8, 4); }
+      ctx.fillStyle = 'rgba(159,232,255,0.36)';                      // 单向平台提示：底部向下小箭头（S+跳 下穿）
       ctx.fillRect(x + w / 2 - 1, y + h + 2, 2, 8); ctx.fillRect(x + w / 2 - 4, y + h + 7, 8, 2);
     }
   }
+  function hv2(k, i) { return hash2((k / 4) | 0, 91 + i); }
   function drawGround(ctx) {
     var top = GROUND_TOP, gy = GY, wx = Math.round(G.cam), id = G.map.id;
     var tw = 128;
@@ -2644,17 +2681,16 @@
     for (var i = -1; i * tw < W + tw; i++) {
       var idx = baseIdx + i;
       var t = T[((idx % T.length) + T.length) % T.length];
-      ctx.drawImage(t, i * tw - off, top);            // 路面层（505→606）
-      ctx.drawImage(U, i * tw - off, gy);             // 地底层（606→720）
+      ctx.drawImage(t, i * tw - off, top);            // 路面层（505→606）：草皮 + 沙土 + 砖石
+      ctx.drawImage(U, i * tw - off, gy);             // 地底层（606→720）：暗土 + 碎石
     }
-    ctx.fillStyle = 'rgba(4,5,8,0.55)'; ctx.fillRect(0, gy - 2, W, 4);   // 脚线压暗
+    ctx.fillStyle = 'rgba(8,10,6,0.42)'; ctx.fillRect(0, gy - 2, W, 4);   // 脚线压暗
     if (G.weather && G.weather.type === 'snow') drawSnowCap(ctx, top, gy);
     drawGrass(ctx, top, gy);
     var vg = ctx.createLinearGradient(0, H - 70, 0, H);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
     ctx.fillStyle = vg; ctx.fillRect(0, H - 70, W, 70);
   }
-
   // ==================== 天气系统（按地图：map1 暴雨 / map2 风雪 / map3 雷暴）====================
   function initWeather() {
     var def = (G.map && G.map.weather) || { type: 'none', wind: 80, dark: 0 };
@@ -2964,7 +3000,9 @@
     { kind: 'wreck', x: 1420 }, { kind: 'barrel', x: 1650 }, { kind: 'barrier', x: 1050 },
     { kind: 'rubble', x: 1780 }, { kind: 'barrier', x: 1990 }, { kind: 'barrel', x: 1240 },
     { kind: 'wreck', x: 2280 }, { kind: 'rubble', x: 300 }, { kind: 'barrel', x: 2340 },
-    { kind: 'lamp', x: 180 }, { kind: 'lamp', x: 620 }, { kind: 'lamp', x: 1120 }, { kind: 'lamp', x: 1520 }, { kind: 'lamp', x: 1880 }
+    { kind: 'lamp', x: 180 }, { kind: 'lamp', x: 620 }, { kind: 'lamp', x: 1120 }, { kind: 'lamp', x: 1520 }, { kind: 'lamp', x: 1880 },
+    { kind: 'tree', x: 80 }, { kind: 'tree', x: 560 }, { kind: 'tree', x: 1340 }, { kind: 'tree', x: 1700 }, { kind: 'tree', x: 2220 },
+    { kind: 'bush', x: 400, s: 1 }, { kind: 'bush', x: 920, s: 0.85 }, { kind: 'bush', x: 1580, s: 1 }, { kind: 'bush', x: 1950, s: 0.9 }, { kind: 'bush', x: 2400, s: 1 }
   ];
   function drawDecor(ctx) {
     var b = GY + 2;
@@ -3013,6 +3051,12 @@
         ctx.fillStyle = 'rgba(190,110,60,0.55)'; ctx.fillRect(x - 60, b - 34, 18, 10); ctx.fillRect(x + 20, b - 26, 26, 8);
         ctx.fillStyle = '#0d0e12'; ctx.beginPath(); ctx.arc(x - 42, b - 2, 15, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(x + 44, b - 2, 15, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#5b6372'; ctx.beginPath(); ctx.arc(x - 42, b - 2, 6, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(x + 44, b - 2, 6, 0, Math.PI * 2); ctx.fill();
+      } else if (o.kind === 'tree') {
+        ctx.globalAlpha = 0.96;
+        drawPixelTree(ctx, x, b, GRASS_PAL[G.map.id] || GRASS_PAL.map1);
+      } else if (o.kind === 'bush') {
+        ctx.globalAlpha = 0.96;
+        drawPixelBush(ctx, x, b, GRASS_PAL[G.map.id] || GRASS_PAL.map1, o.s || 1);
       } else if (o.kind === 'lamp') {
         // 像素路灯：灯柱 + 灯臂 + 灯头（暖光光晕与光锥由 drawLights 叠加）
         ctx.globalAlpha = 1;

@@ -10,7 +10,7 @@
 
 ## 冒险版（2D 横版动作冒险）
 
-直接双击 **`海岸疾跑冒险版.html`**（单文件离线，只内联实际用到的 254 个素材，约 **2.99 MB**（3,137,437 字节；gzip 约 2.11 MB）；素材数据 `window.__ASSET_DATA__` 与游戏代码分成两个 `<script>` 块）。
+直接双击 **`海岸疾跑冒险版.html`**（单文件离线，只内联实际用到的 254 个素材，约 **3.01 MB**（3,151,048 字节；gzip 约 2.12 MB）；素材数据 `window.__ASSET_DATA__` 与游戏代码分成两个 `<script>` 块）。
 
 | 选人 / 选图 | 关卡战斗（普攻 + 小怪） |
 | --- | --- |
@@ -137,17 +137,17 @@
 
 ### 2D 像素化 + 天气 + Boss 战地形 + 光线 + 高操作（2026-12-26）
 
-**1）2D 像素风背景（3 张地图）**
-- `assets/maps/map1_ruin_city_px.webp`（主干道 64 KB）/ `map2_ruin_overpass_px.webp`（高架 79 KB）/ `map3_ruin_village_px.webp`（残村 74 KB）：由原三张背景改画为 16-bit 像素风，统一 **640×360**（游戏内 2× 最近邻放大到 1280×720），**64 色量化无抖动 + 无损 webp**。
+**1）2D 像素风背景（3 张地图，按参考示例重画）**
+- `assets/maps/map1_ruin_city_px.webp`（主干道 65 KB）/ `map2_ruin_overpass_px.webp`（高架 80 KB）/ `map3_ruin_village_px.webp`（残村 80 KB）：参照恒哥给的丛林 / 松林像素示例改画——暖金夕阳 + 蓝绿叶层 + 深青前景叶框 + 光柱的 16-bit 像素风，统一 **640×360**（游戏内 2× 最近邻放大到 1280×720），**64 色量化无抖动 + 无损 webp**。题材：map1 被热带绿植吞没的废墟城 + 暖金落日；map2 雪松断桥 + 冷青晨光；map3 丛林残村 + 厚重雷云。
 - 生成脚本 `tools/make_pixel_maps.py <原图目录>`：BOX 缩到 640×360 → Pillow 中位切分 64 色量化（不抖动）→ 无损 webp。
-- `drawBackground()` 与菜单背景 / 地图缩略图全部 `imageSmoothingEnabled = false`（最近邻），中景、近景剪影坐标对齐 4px；三张地图的晴天/阴天/压暗天光写在 `SKY_TINT`。
+- `drawBackground()` 与菜单背景 / 地图缩略图全部 `imageSmoothingEnabled = false`（最近邻），中景、近景剪影坐标对齐 4px；三张地图的雨天 / 雪天 / 雷暴天光写在 `SKY_TINT`（新背景本身更亮更艳，压暗强度已减半，保证场景仍看得清）。
 
-**2）2D 像素地形（程序化，4px 像素块）**
-- 地面：`GROUND_PAL` 三套色板（沥青主干道 / 冷灰高架 / 残村石板），`drawGround()` 用两张 128px 宽的离屏 canvas 横铺——路面层（y 505→606：顶缘高光 + 块面 + 车道线/黄色中线/白虚线/青苔条）与地底层（606→720 暗砖石）；`PXC` 缓存懒建（只在绘制时 `document.createElement`，打包脚本的 vm 沙箱仍可跑）。
-- 平台 `drawPlatforms()`：4px 像素块拼板 + 像素支撑柱 + 锈黄警示条 + 单向平台下箭头；Boss 战浮台按熔岩橙 / 虚空紫换色。
-- 草 `drawGrass()`：沿脚线每 ~26px 生成 1 丛 3 叶像素草，随 `G.weather.wind` 左右摆动（风越大摆幅越大，阵风用 `gust` 调制）。
-- 积雪 `drawSnowCap()`：风雪地图（map2）地面顶缘、脚线、平台顶面都加像素雪盖；雪地图色板也整体偏冷。
-- 装饰新增像素路灯 `lamp`（x=180 / 620 / 1120 / 1520 / 1880，灯柱 + 灯头 + 暖光）。
+**2）2D 像素地形（程序化，4px 像素块，按参考示例改画）**
+- 地面：`GROUND_PAL` 三套暖色板（map1 亮草顶 + 暖沙土 + 棕砖；map2 冷青草顶 + 雪灰土 + 青灰砖；map3 青绿草顶 + 黄褐土 + 深棕砖），`drawGround()` 用 128px 宽的离屏 canvas 横铺——路面层（y 505→606）自上而下：**锯齿草皮顶（黄绿高光）→ 草身 → 垂落草根 → 沙土层（亮边 + 小石子）→ 错缝砖石 → 灰缝**；地底层（606→720）为暗土 + 碎石砖。草皮 / 砖缝 / 石子全由 `hash2()` 确定性生成，两套变体交替铺。`PXC` 缓存懒建（只在绘制时 `document.createElement`，打包脚本的 vm 沙箱仍可跑）。
+- 平台 `drawPlatforms()`：悬空草皮板——顶缘亮草 → 草身 → 沙土 → 砖底 + 垂落草根，支撑柱为像素木桩；雪图加白顶；单向平台底部向下小箭头保留；Boss 战浮台仍按熔岩橙 / 虚空紫换色。
+- 草 `drawGrass()`：亮黄绿草丛沿脚线随风摆动（用地图对应 `GRASS_PAL`，风越大摆幅越大）。
+- 积雪 `drawSnowCap()`：风雪地图（map2）地表顶缘与脚线加像素雪盖。
+- 装饰：像素路灯 `lamp`（x=180 / 620 / 1120 / 1520 / 1880）之外，新增像素**大树 `tree`**（x=80 / 560 / 1340 / 1700 / 2220，粗棕树干 + 3~4 个圆叶团树冠）与**圆簇灌木 `bush`**（x=400 / 920 / 1580 / 1950 / 2400），颜色跟随地图 `GRASS_PAL`（雪图为冷青绿）。
 
 **3）天气系统（每张地图不同，`initWeather()` / `updateWeather(dt)`）**
 
@@ -198,7 +198,7 @@
 ### 冒险版构建与调试
 
 - 开发入口 `adventure.html`（引用 `src/adventure.js`）；打包：`python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`。
-- 打包脚本会用 `node` 在 vm 沙箱里跑一遍 `src/adventure.js`，取 `window.__adv.assetKeys()`（即 `collectKeys()` 的 254 个 key；`collectKeys` 现在遍历每位英雄 `frames` 的全部状态（含雷戈的 `bolt / dive / divebare`）与 `fx` 特效数组 + `portrait`），只内联用到的素材（423 → 254，base64 4288 KB → 2788 KB；旧三张大图 map1~3_ruin_*.webp 已被像素版替换、不再内联）；`node` 不可用时自动回退为内联全部。输出的单文件里素材与代码是两个独立 `<script>`（`#asset-data` / `#game-code`）。当前单文件 **2.99 MB**（3,137,437 字节；gzip 2.11 MB），内联 254 张素材（3 张像素版新背景替换旧三张大图，总数不变；base64 约 2788 KB），游戏代码 ≈ 245 K 字符，代码与 `src/adventure.js`、CSS 与 `src/style.css` 逐字节一致（可复跑 `production/polish/engineering/tools/verify_build_logic.js`、`measure_bundle.js` 复核）。单文件音频为 WebAudio 现场合成（P0 打磨已加 总线 + 限幅 / NOISE 1.6s / Boss 六招前摇分声 / 狂暴·破绽·预警音；无 BGM、无外部音频文件）。
+- 打包脚本会用 `node` 在 vm 沙箱里跑一遍 `src/adventure.js`，取 `window.__adv.assetKeys()`（即 `collectKeys()` 的 254 个 key；`collectKeys` 现在遍历每位英雄 `frames` 的全部状态（含雷戈的 `bolt / dive / divebare`）与 `fx` 特效数组 + `portrait`），只内联用到的素材（423 → 254，base64 4288 KB → 2788 KB；旧三张大图 map1~3_ruin_*.webp 已被像素版替换、不再内联）；`node` 不可用时自动回退为内联全部。输出的单文件里素材与代码是两个独立 `<script>`（`#asset-data` / `#game-code`）。当前单文件 **3.01 MB**（3,151,048 字节；gzip 2.12 MB），内联 254 张素材（3 张像素版新背景替换旧三张大图，总数不变；base64 约 2788 KB），游戏代码 ≈ 248 K 字符，代码与 `src/adventure.js`、CSS 与 `src/style.css` 逐字节一致（可复跑 `production/polish/engineering/tools/verify_build_logic.js`、`measure_bundle.js` 复核）。单文件音频为 WebAudio 现场合成（P0 打磨已加 总线 + 限幅 / NOISE 1.6s / Boss 六招前摇分声 / 狂暴·破绽·预警音；无 BGM、无外部音频文件）。
 - 自动验收脚本 `tools/adv_smoke_test.js`（Playwright + 本机 Chrome）：覆盖 P0～P2 + 阶段 A/B/C + 第 6 英雄「雷戈」共 **64 项断言**（开发页）/ **63 项**（单文件版，data URI 无法拦素材请求），含触屏 CDP 真实触摸事件；用法见脚本头部注释，退出码 0 表示全部通过且控制台零报错（脚本会重写 `docs/preview/12~30_adv_*.png` 并新增雷戈截图 `33~37_adv_leige_*.png`）。**终验已实跑**（仓库外临时 `playwright-core` + 本机 Chrome）：开发页 **64/64**、单文件版 **63/63**，零 console / page 报错（注意用 `ThreadingHTTPServer` / 大 backlog 起静态服务，避免默认 `http.server` backlog=5 偶发假红）；B6 断言为 `maxHp === Math.round(baseHp*1.2)`。雷戈断言覆盖：免费可选（0 金币点第 6 张卡直接选中、第 5 张锁卡仍开 6 工坊、工坊热点无 `meta_hero6`）、104 个帧/特效/头像全加载与各状态 scale=2.05、K 飞斧 out→hold→back 接回并伤怪 22/清弹幕/进雷力、雷力 J 远程雷电 6 帧光束清弹幕并命中 60→44（朝左镜像同样命中、非雷力仍是近战）、L 大招 Boss -34 + 感电眩晕 2.2s + 小怪硬直 `stun`、空中下雷 -18 + 冲击波、阵亡 hurt 4 帧并清空飞斧与雷力。`tools/bake_leige.py <素材包目录> [--preview <目录>]` 可重放素材烘焙（原素材 18 张透明底 → 104 帧，0 警告；预览接触表输出到 `--preview`）。另有天气 / Boss 战地形截图脚本 `tools/adv_weather_shots.js`（同 Playwright，输出 `docs/preview/38~43b_adv_*.png`：38 暴雨 / 39 风雪 / 40 雷暴落雷 / 41 熔岩地形警告 / 42 虚空地形 / 43 熔岩喷发 / 43b 虚空喷发，退出码 0 = 无报错）；另有零依赖 CDP 探针 `production/polish/engineering/tools/t5_verify.mjs`（26/26）与跑动帧接入验证 `runfix_verify.mjs`（14/14）——两者是阶段 6 打磨期（5 英雄 / 150 素材）的验收留档，其中 150 / 5 位英雄的硬编码数字未随第 6 英雄更新，冒烟回归请以 `tools/adv_smoke_test.js` 为准。
 - 调试接口 `window.__adv`：`start(英雄, 地图)`、`menu()`、`enterMenu()`、`setX(x)`、`toBoss()`、`god(true)`、`gauge(100)`、`hp(5)`、`hitBoss(50)`、`forceAttack('meteor'|'wave'|'summon'|'barrage'|'sweep'|'shield')`、`skip(秒, {autoplay:true, god:true, autoPick:true, pick:i})`（三选一打开时自动选卡，返回 `{stalled, picked}`）、`setInput({right:true})`、`assetKeys()`、`render()`；阶段 A/B/C 新增 `setSeed(n)`、`pickUpgrade(i)`、`openChoice()`、`startTrain(英雄, 地图)`、`trainAttack(i)`、`buyMeta('hp'|'atk'|'gauge'|'hero5')`、`computeGrade(true|false)`（第 6 英雄免费：`start(5, 地图)` 任何存档都可直接开）。
 - `snapshot()` 新增字段：`chainIdx / chainT / airAtk / onPlat / groundY / maxHp / hitstop / zone / zoneName / banner / choice / grade / train / seed / timers / meta / mods / platforms / grapples / inter`，`boss` 子对象加 `lastAction / recoverT / hpShown / enraged`，`mobs` 行加词缀与状态（如 `wolf@890:34/swift/patrol`；被雷霆审判硬直时后缀 `/stun`），顶层再加 `axes / thunder / heroId`（雷戈飞斧数、雷力剩余秒、当前英雄 id）；2026-12-26 又加 `weather / wind / drops / flakes / bolt / flash`（天气类型、风速、雨滴数、雪花数、是否有落雷、闪白强度）、`arena`（`{theme, platforms, fissures[], enraged}`）、`dashCd / dashT / airDash / pdT`。自动演示 `skip(60,{autoplay:true})` 遇三选一会自动抽一张卡继续（`opt.autoPick` 默认随 `autoplay` 开启，`autoPick:false` 时提前返回 `{stalled:true}`）；实测种子 3000+13i（i=0..5）同批 6 局：开无敌 `skip(60,{autoplay:true,god:true})` 6/6 通关（用时 26.3~34.1s，各抽 1 张卡）；不开无敌 `skip(60,{autoplay:true})` 1/6 通关、5 负（14.7~26.5s，抽 0~1 张卡），两组均 0 卡死（`stalled=false`、无 `G.choice` 残留）。
