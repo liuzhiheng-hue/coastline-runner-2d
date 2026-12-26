@@ -163,7 +163,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     const ns = { hp: G.boss.hp, gauge: +G.player.gauge.toFixed(2), combo: G.player.hitCombo };
     return { sh, ns, reaches: a.HERO_LIST.map(h => h.id + ':' + h.reach), fxs: G.fx.filter(f => f.dur === 0.42).map(f => Math.round(f.w)) };
   });
-  check('P1-9 技能：护盾不回能；破盾命中 Boss（skillDmg=12）；reach 独立字段', skillTest.sh.hp === 170 && skillTest.sh.gauge < 1 && skillTest.ns.hp === 158 && skillTest.ns.gauge >= 4.5 && skillTest.ns.combo === 1 && skillTest.reaches.join(',') === 'chixiao:240,linjing:170,yezhi:170,liangzi:280,ling:250', skillTest);
+  check('P1-9 技能：护盾不回能；破盾命中 Boss（skillDmg=12）；reach 独立字段', skillTest.sh.hp === 170 && skillTest.sh.gauge < 1 && skillTest.ns.hp === 158 && skillTest.ns.gauge >= 4.5 && skillTest.ns.combo === 1 && skillTest.reaches.join(',') === 'chixiao:240,linjing:170,yezhi:170,liangzi:280,ling:250,leige:300', skillTest);
 
   const reachTest = await page.evaluate(() => {
     const a = window.__adv, G = a.G;
@@ -713,7 +713,160 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   await page.evaluate(() => { const a = window.__adv, G = a.G; G.just = {}; a.enterMenu(); G.just = {}; G.metaOpen = true; a.render(); });
   await page.screenshot({ path: OUT + '29_adv_workshop.png' });
   const menuHot = await page.evaluate(() => { const G = window.__adv.G; const h = G.hotspots.map(x => x.id); G.metaOpen = false; return h; });
-  check('C2 工坊面板：热点含 meta_hp/meta_atk/meta_gauge/meta_hero5/meta_close；菜单含 workshop/trainToggle', ['meta_hp', 'meta_atk', 'meta_gauge', 'meta_hero5', 'meta_close', 'workshop', 'trainToggle'].every(id => menuHot.indexOf(id) >= 0), { menuHot });
+  check('C2 工坊面板：热点含 meta_hp/meta_atk/meta_gauge/meta_hero5/meta_close（无 meta_hero6：雷戈免费）；菜单含 workshop/trainToggle', ['meta_hp', 'meta_atk', 'meta_gauge', 'meta_hero5', 'meta_close', 'workshop', 'trainToggle'].every(id => menuHot.indexOf(id) >= 0), { menuHot });
+
+  // ================= 第 6 英雄「雷戈」（豆包《雷霆斧战士》素材包，tools/bake_leige.py 烘焙）=================
+  // 免费英雄：未买任何解锁（hero5=false、0 金币）时第 6 张卡也可直接选中；工坊只有 4 项（无 hero6）
+  await page.evaluate(() => { const a = window.__adv, G = a.G; G.just = {}; a.enterMenu(); G.just = {}; G.meta = { coins: 0, hp: 0, atk: 0, gauge: 0, hero5: false }; G.metaOpen = false; G.heroIdx = 0; G.hoverId = null; a.render(); });
+  await page.mouse.click(1160, 300);
+  const lk = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    const r = { open: G.metaOpen, heroIdx: G.heroIdx, heroId: G.hero ? G.hero.id : null };
+    G.metaOpen = false; G.hoverId = null; a.render();
+    const hot = G.hotspots.map(h => h.id).filter(x => x.indexOf('hero') === 0);
+    // 第 5 位仍是锁定卡：点它打开工坊、不换英雄
+    G.heroIdx = 0; G.metaOpen = false; a.render();
+    return { r, hot };
+  });
+  await page.mouse.click(952, 300);   // 第 5 张卡（零·影，锁定）中心：x=20+4*208+100
+  const lk2 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    const locked = { open: G.metaOpen, heroIdx: G.heroIdx, msg: G.metaMsg };
+    G.metaOpen = false; G.meta.hero5 = true; G.heroIdx = 5; G.hoverId = null; a.render();   // 截图用：6/6 全解锁、选中雷戈
+    return locked;
+  });
+  check('第 6 英雄免费：0 金币 / 未解锁零·影时点第 6 张卡直接选中 leige（不弹工坊）；第 5 张锁卡仍打开工坊；6 张英雄卡热点齐全；工坊无 meta_hero6',
+    lk.r.open === false && lk.r.heroIdx === 5 && lk.r.heroId === 'leige' && lk.hot.join(',') === 'hero0,hero1,hero2,hero3,hero4,hero5' && lk2.open === true && lk2.heroIdx === 0, { lk, lk2 });
+  await page.screenshot({ path: OUT + '33_adv_menu6.png' });
+
+  // 开局（第 6 位雷戈）：帧数 / 特效 / 帧资源全加载 / 各状态 scale 一致
+  const l6 = await page.evaluate(() => {
+    const a = window.__adv, G = a.G;
+    G.just = {}; a.enterMenu(); G.just = {};
+    G.meta = { coins: 0, hp: 0, atk: 0, gauge: 0, hero5: false };
+    a.start(5, 0); G.just = {}; a.god(true);
+    const p = G.player, F = p.def.frames, fx = p.def.fx, IMG = a.IMG;
+    for (let i = 1; i < G.mobs.length; i++) G.mobs[i].dead = true;
+    G.mobs[0].x = 3000; G.mobs[0].state = 'idle';
+    a.step(150);   // 等开局保护 / 区域横幅结束，后续截图更干净
+    const sc = G.hero.scales;
+    return {
+      heroIdx: G.heroIdx, heroId: p.def.id,
+      scalesOk: ['idle', 'run', 'jump', 'roll', 'attack', 'skill', 'ult', 'dead', 'bolt', 'dive', 'divebare'].every(k => Math.abs(sc[k] - 2.05) < 1e-6),
+      lens: { idle: F.idle.length, run: F.run.length, attack: F.attack.length, skill: F.skill.length, ult: F.ult.length, bolt: F.bolt.length, dive: F.dive.length, divebare: F.divebare.length, dead: F.dead.length },
+      fxLens: Object.keys(fx).map(k => k + ':' + fx[k].length).join(','),
+      imgs: Object.keys(F).every(k => F[k].every(kk => IMG[kk] && IMG[kk].width > 0)) && Object.keys(fx).every(k => fx[k].every(kk => IMG[kk] && IMG[kk].width > 0)) && !!IMG[p.def.portrait],
+      maxHp: p.maxHp, mode: p.def.mode, reach: p.def.reach, imgCount: Object.keys(IMG).length
+    };
+  });
+  check('第 6 英雄「雷戈」：id=leige；帧 idle6/run8/attack6/skill6/ult8/bolt6/dive6/divebare6/hurt4 + 7 组特效(axe8/aura6/storm6/stun6/shock6/beam6/icon4) + portrait 全加载；各状态 scale=2.05 一致；IMG=254',
+    l6.heroIdx === 5 && l6.heroId === 'leige' && l6.scalesOk === true && l6.lens.idle === 6 && l6.lens.run === 8 && l6.lens.attack === 6 && l6.lens.skill === 6 && l6.lens.ult === 8 && l6.lens.bolt === 6 && l6.lens.dive === 6 && l6.lens.divebare === 6 && l6.lens.dead === 4 &&
+    l6.fxLens === 'axe:8,aura:6,storm:6,stun:6,shock:6,beam:6,icon:4' && l6.imgs === true && l6.maxHp === 5 && l6.mode === 'axe' && l6.reach === 300 && l6.imgCount === 254, l6);
+
+  // K 回旋雷斧：掷出 → 最远点停留 → 追身回旋接回；命中伤怪 22（小怪 = skillDmg+8）、沿途清弹幕、进入雷力状态
+  await page.evaluate(() => {
+    const a = window.__adv, G = a.G, p = G.player;
+    const m = G.mobs[0]; m.dead = false; m.deadT = 0; m.hp = 40; m.maxHp = 40; m.x = 260 + 200; m.state = 'idle'; m.stunT = 0; m.flung = 0;
+    for (const it of G.interactables) if (it.kind === 'barrel') it.dead = true;   // 排除油桶爆炸 26 伤干扰
+    p.x = 260; p.y = 606; p.vy = 0; p.onGround = true; p.face = 1; p.skillCd = 0; p.skillT = 0; p.attackT = 0; p.rolling = false;
+    G.orbs.length = 0; G.orbs.push({ x: p.x + 150, y: p.y - 60, vx: -220, r: 15, kind: 'void', t: 0 });
+    G.cam = 0; G.camTarget = 0; G.hitstop = 0;
+    G.just = {}; G.just.skill = true; a.step(6); G.hitstop = 0; a.render();
+  });
+  await page.screenshot({ path: OUT + '34_adv_leige_axe.png' });
+  const lAxe = await page.evaluate(() => {
+    const a = window.__adv, G = a.G, p = G.player;
+    const s0 = { axes: G.axes.length, dx: G.axes[0] ? Math.round(G.axes[0].x - p.x) : null, thunder: +p.thunderT.toFixed(2), cd: +p.skillCd.toFixed(1) };
+    const seen = [];
+    for (let i = 0; i < 90; i++) { a.step(1); if (G.axes[0] && i % 10 === 0 && seen.indexOf(G.axes[0].phase) < 0) seen.push(G.axes[0].phase); if (!G.axes.length) break; }
+    return { s0, seen, axesNow: G.axes.length, thunder: +p.thunderT.toFixed(2), mobHp: G.mobs[0].hp, mobDead: G.mobs[0].dead, orbs: G.orbs.length, gauge: Math.round(p.gauge) };
+  });
+  check('雷戈 K 回旋雷斧：飞斧 out→hold→back 接回（axes 归零）；命中 40→18（-22）；清沿途弹幕；进入 5s 雷力状态；回能',
+    lAxe.s0.axes === 1 && lAxe.s0.dx > 60 && lAxe.s0.dx < 200 && lAxe.s0.thunder > 4.5 && lAxe.s0.cd >= 6.3 && lAxe.s0.cd <= 6.5 &&
+    lAxe.axesNow === 0 && lAxe.seen.join(',') === 'out,hold,back' && lAxe.orbs === 0 && lAxe.mobDead === false && lAxe.mobHp === 18 && lAxe.thunder > 3.5 && lAxe.gauge >= 20, lAxe);
+
+  // 雷力状态普攻：远程雷电（6 帧光束）+ 清弹幕 + 命中 60→44；朝左镜像同样命中；非雷力状态仍是近战
+  await page.evaluate(() => {
+    const a = window.__adv, G = a.G, p = G.player;
+    const m = G.mobs[0]; m.dead = false; m.deadT = 0; m.hp = 60; m.maxHp = 60; m.x = p.x + 220; m.state = 'idle'; m.stunT = 0; m.flung = 0;
+    p.x = 260; p.face = 1; p.attackCd = 0; p.attackT = 0; p.chainT = 0; p.chainIdx = 0; p.thunderT = 4.5; G.cam = 0; G.hitstop = 0;
+    G.texts.length = 0;   // 清掉前一段「雷力状态!」残留飘字，截图更干净
+    G.orbs.length = 0; G.orbs.push({ x: p.x + 160, y: p.y - 60, vx: -200, r: 15, kind: 'void', t: 0 });
+    G.just = {}; G.just.attack = true; a.step(12); G.hitstop = 0; a.render();
+  });
+  await page.screenshot({ path: OUT + '35_adv_leige_thunder.png' });
+  const lBolt = await page.evaluate(() => {
+    const a = window.__adv, G = a.G, p = G.player;
+    const forward = { mobHp: G.mobs[0].hp, orbs: G.orbs.length, beamFx: G.fx.filter(f => /\/beam_/.test(f.key)).length };
+    const m = G.mobs[0]; m.hp = 60; m.dead = false; m.state = 'idle'; m.stunT = 0;
+    // 放到 x=760（避开 480 的弹簧板，并重置落地状态）朝左
+    p.x = 760; p.y = 606; p.vy = 0; p.onGround = true; p.onPlat = null; p.face = -1; m.x = p.x - 220; p.attackCd = 0; p.attackT = 0; p.chainT = 0; p.chainIdx = 0; p.thunderT = 4; G.hitstop = 0; G.cam = 0;
+    G.just = {}; G.just.attack = true; a.step(12); G.hitstop = 0;
+    const back = { mobHp: m.hp, face: p.face };
+    // 等光束序列播完再做近战对照（避免残留 beam 序列计数干扰）
+    G.just = {}; a.step(24); G.hitstop = 0;
+    p.thunderT = 0; p.attackCd = 0; p.attackT = 0; p.chainT = 0; p.chainIdx = 0; G.hitstop = 0; p.x = 260; p.y = 606; p.vy = 0; p.onGround = true; p.face = 1; m.x = p.x + 80; m.hp = 60; m.state = 'idle';
+    G.just = {}; G.just.attack = true; a.step(12); G.hitstop = 0;
+    const melee = { mobHp: m.hp, beamFx: G.fx.filter(f => /\/beam_/.test(f.key)).length };
+    return { forward, back, melee };
+  });
+  check('雷戈 雷力状态普攻：远程雷电 清弹幕 + 60→44（-16）+ 光束 6 帧；朝左（face=-1）镜像同样命中；非雷力状态仍是近战',
+    lBolt.forward.orbs === 0 && lBolt.forward.mobHp === 44 && lBolt.forward.beamFx === 6 && lBolt.back.mobHp === 44 && lBolt.back.face === -1 && lBolt.melee.mobHp < 60 && lBolt.melee.beamFx === 0, lBolt);
+
+  // L 雷霆审判：Boss -34 + 感电眩晕（stun 2.2s → 实测 ≥2.0）、小怪眩晕/硬直、雷暴 6 帧
+  await page.evaluate(() => {
+    const a = window.__adv, G = a.G, p = G.player;
+    G.just = {}; a.toBoss(); a.step(75);
+    G.boss.awake = true; G.boss.state = 'idle'; G.boss.t = 99; G.boss.introT = 0; G.cine = null; G.boss.stunT = 0; G.boss.shield = false; G.boss.enraged = false; G.boss.hp = G.boss.maxHp; G.boss.hpShown = G.boss.maxHp; G.boss.dead = false;
+    const m = G.mobs[0]; m.dead = false; m.deadT = 0; m.hp = 100; m.maxHp = 100; m.x = 1900; m.stunT = 0; m.state = 'idle'; m.flung = 0;
+    p.x = 1780; p.y = 606; p.onground = true; p.onGround = true; p.vy = 0; p.face = 1; p.rolling = false; p.thunderT = 0; p.gauge = 100; p.ultT = 0; p.attackT = 0; p.attackCd = 0; G.cam = 1240; G.camTarget = 1240; G.hitstop = 0;
+    a.god(true);
+    G.just = {}; G.just.ult = true; a.step(2); G.hitstop = 0;
+  });
+  const lUlt = await page.evaluate(() => {
+    const a = window.__adv, G = a.G, p = G.player, m = G.mobs[0];
+    const s0 = { ultT: +p.ultT.toFixed(2), bossStun: +G.boss.stunT.toFixed(2), bossHp: Math.round(G.boss.hp), mobStun: +(m.stunT || 0).toFixed(2), mobHp: m.hp, stormFx: G.fx.filter(f => /\/storm_/.test(f.key)).length };
+    a.step(14); G.hitstop = 0; a.setX(1780); p.face = 1; a.render();
+    return s0;
+  });
+  await page.screenshot({ path: OUT + '36_adv_leige_ult.png' });
+  const lUlt2 = await page.evaluate(() => { const a = window.__adv, G = a.G, p = G.player; a.step(24); G.hitstop = 0; const s = a.snapshot(); a.render(); return { bossStun: s.boss.stun, mobStun: +(G.mobs[0].stunT || 0).toFixed(2), mobHp: G.mobs[0].hp, mobs: s.mobs, stuck: G.boss.state }; });
+  check('雷戈 L 雷霆审判：Boss -34、感电眩晕 2.2s 且状态显示「被控制」；小怪 -60 并被「感电」硬直（snapshot mobs 带 /stun）；雷暴特效 6 帧',
+    lUlt.ultT > 0.7 && lUlt.bossStun > 2.0 && lUlt.bossStun <= 2.2 && lUlt.bossHp === 170 - 34 && lUlt.mobHp === 40 && lUlt.mobStun > 1.5 && lUlt.stormFx === 6 &&
+    lUlt2.bossStun > 1.0 && lUlt2.mobStun > 0.5 && lUlt2.mobs.some(x => /\/stun$/.test(x)), { lUlt, lUlt2 });
+
+  // 空中下雷：跳→空中 J → airAtk + 落地范围伤害 18（100→82）+ 贴地冲击波 shock 序列
+  const lDive = await page.evaluate(() => {
+    const a = window.__adv, G = a.G, p = G.player;
+    G.boss.stunT = 0; G.boss.state = 'idle'; G.boss.t = 99; G.boss.introT = 0; G.cine = null;
+    p.x = 1780; p.vx = 0; p.onGround = true; p.y = 606; p.vy = 0; p.face = 1; p.thunderT = 0; p.attackT = 0; p.attackCd = 0; p.rolling = false; p.ultT = 0; p.skillT = 0; G.hitstop = 0;
+    const m = G.mobs[0]; m.dead = false; m.deadT = 0; m.hp = 100; m.maxHp = 100; m.x = p.x + 60; m.stunT = 0; m.state = 'idle'; m.flung = 0;
+    G.texts.length = 0;   // 清掉大招残留飘字，下雷截图更干净
+    G.just = {}; G.just.up = true; a.step(4);
+    G.just = {}; p.jumps = 2; p.vy = -320; p.y = 460; p.onGround = false; p.attackCd = 0; G.cam = 1240;
+    const mid = { onGround: p.onGround, y: Math.round(p.y), jumps: p.jumps };
+    G.just = {}; G.just.attack = true; a.step(16); G.hitstop = 0; a.step(1);
+    const res = { mid, airAtk: p.airAtk, mobHp: m.hp, shockFx: G.fx.filter(f => /\/shock_/.test(f.key)).length, onGround: p.onGround };
+    a.render();
+    return res;
+  });
+  await page.screenshot({ path: OUT + '37_adv_leige_dive.png' });
+  check('雷戈 空中下雷：二段跳后按 J → airAtk、落地范围伤害 100→82（-18）、贴地 6 帧冲击波 shock 序列、落地',
+    lDive.mid.onGround === false && lDive.mid.jumps === 2 && lDive.airAtk === true && lDive.mobHp === 82 && lDive.shockFx >= 4 && lDive.onGround === true, lDive);
+
+  // 阵亡：hurt 4 帧倒地序列（F.dead 长度 4，drawPlayer 按 deadT 播放）；倒下清空飞斧与雷力状态
+  const lDead = await page.evaluate(() => {
+    const a = window.__adv, G = a.G, p = G.player;
+    a.god(false); p.thunderT = 3; G.axes.push({ x: p.x + 80, y: p.y - 58, dir: 1, phase: 'out', traveled: 0, hover: 0, maxDist: 300, speed: 760, spin: 0, hit: [] });
+    p.hp = 1; p.invuln = 0; p.rolling = false; p.onGround = true; p.y = 606; p.vy = 0; p.attackT = 0; p.ultT = 0; p.skillT = 0;
+    G.boss.stunT = 0; G.boss.state = 'idle'; G.boss.t = 99; G.hitstop = 0;
+    a.setX(1988); p.x = 1988;
+    a.step(12); G.hitstop = 0; a.step(20);
+    a.render();
+    return { dead: p.dead, state: G.state, deadT: +p.deadT.toFixed(2), deadLen: p.def.frames.dead.length, axes: G.axes.length, thunder: p.thunderT };
+  });
+  check('雷戈 阵亡：受击倒地 4 帧序列（F.dead=4）按 deadT 播放；倒下时清空飞斧与雷力状态',
+    lDead.dead === true && lDead.state === 'dying' && lDead.deadT > 0.1 && lDead.deadLen === 4 && lDead.axes === 0 && lDead.thunder === 0, lDead);
 
   // ================= P2-14 主循环报错可见（独立页面，让 rAF 真跑）=================
   const ectx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -749,7 +902,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   await fpage.mouse.click(1280 / 2 - 250 + 115, 467);
   await fpage.waitForFunction(() => window.__adv.G.state === 'menu', null, { timeout: 25000 });
   const f3 = await fpage.evaluate(() => ({ state: window.__adv.G.state, fails: window.__adv.G.loadFails.length, imgs: Object.keys(window.__adv.IMG).length }));
-  check('P2-12 失败 9 项(>8) 停在加载页显示重试/继续；点重试后进入菜单', f1.fails === 9 && f1.state === 'loading' && f1.hot.indexOf('retryLoad') >= 0 && f1.hot.indexOf('continueLoad') >= 0 && f3.state === 'menu' && f3.imgs === 150, { f1, f2, f3, fConsoleExpected: fConsole });
+  check('P2-12 失败 9 项(>8) 停在加载页显示重试/继续；点重试后进入菜单', f1.fails === 9 && f1.state === 'loading' && f1.hot.indexOf('retryLoad') >= 0 && f1.hot.indexOf('continueLoad') >= 0 && f3.state === 'menu' && f3.imgs === 254, { f1, f2, f3, fConsoleExpected: fConsole });
   await fctx.close();
   }
 

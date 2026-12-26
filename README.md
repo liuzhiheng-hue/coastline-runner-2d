@@ -10,7 +10,7 @@
 
 ## 冒险版（2D 横版动作冒险）
 
-直接双击 **`海岸疾跑冒险版.html`**（单文件离线，只内联实际用到的 150 个素材，约 **2.34 MB**（2,450,285 字节；gzip 约 1.64 MB / brotli 约 1.57 MB）；素材数据 `window.__ASSET_DATA__` 与游戏代码分成两个 `<script>` 块）。
+直接双击 **`海岸疾跑冒险版.html`**（单文件离线，只内联实际用到的 254 个素材，约 **3.39 MB**（3,555,428 字节；gzip 约 2.41 MB / brotli 约 2.31 MB）；素材数据 `window.__ASSET_DATA__` 与游戏代码分成两个 `<script>` 块）。
 
 | 选人 / 选图 | 关卡战斗（普攻 + 小怪） |
 | --- | --- |
@@ -35,10 +35,16 @@
 | ![Boss 出场大字](docs/preview/14b_adv_boss_banner.png) | ![平台与钩点](docs/preview/27_adv_platform_grapple.png) |
 | **贴图朝向：向右跑（不翻转）** | **贴图朝向：向左跑（镜像）** |
 | ![向右跑](docs/preview/25_adv_run_right.png) | ![向左跑](docs/preview/26_adv_run_left.png) |
-| **三选一强化面板** | **强化工坊（局外成长 / 解锁第 5 英雄）** |
+| **三选一强化面板** | **强化工坊（局外成长 / 解锁第 5 英雄零·影）** |
 | ![三选一](docs/preview/28_adv_choice.png) | ![工坊](docs/preview/29_adv_workshop.png) |
 | **招式练习房** | **单人实测：Boss 战分段血条 + 破绽** |
 | ![招式练习](docs/preview/30_adv_train.png) | ![Boss 战](docs/preview/32_live_boss_fight.png) |
+| **第 6 英雄「雷戈」（免费）· 6 英雄选人** | **K 回旋雷斧：掷斧 + 进入雷力状态** |
+| ![6 英雄菜单](docs/preview/33_adv_menu6.png) | ![回旋雷斧](docs/preview/34_adv_leige_axe.png) |
+| **雷力状态：普攻变远程雷电** | **L 雷霆审判：雷暴 + 感电眩晕** |
+| ![远程雷电](docs/preview/35_adv_leige_thunder.png) | ![雷霆审判](docs/preview/36_adv_leige_ult.png) |
+| **二段跳下雷：贴地冲击波 + 范围伤害** | |
+| ![下雷](docs/preview/37_adv_leige_dive.png) | |
 
 ### 和跑酷版有什么不同
 
@@ -62,7 +68,7 @@
   - **精英词缀 + 统一预警**：每局随机 1~2 只小怪带「护盾 / 迅捷 / 自爆」词缀（满血 ×1.2）；石魔像抛石、自爆精英都用和 Boss 陨石同款 `warnRings` 预警圈。
 - **系统与留存（阶段 C）**：
   - **三选一强化**：累计击杀 4 / 8 只弹 3 选 1（烈刃 +25% 攻、刃滚、三段跃、弹幕反弹、吸血、护盾反伤），本局生效，按 `1/2/3` 或点击选择。
-  - **金币工坊**：通关金币存入局外（localStorage `coast_adv_v1`），主菜单「强化工坊（B）」可买生命上限 +1（120/240）、攻击 +10%（150/300）、初始能量（100/200）、解锁第 5 英雄「零·影」（400）；结算金币 ×50 换分；失败局也更新最高分；**局中退出（暂停 → 返回主菜单 / Esc）或重新开始（暂停面板「重新开始」/ 暂停态按 `R` / 游玩中按 `R` / 倒下瞬间按 `R`）都会先把本局金币存入工坊**（不记失败、不改评级与最高分，练习局不入账，不会重复入账）；暂停面板会写明「退出 / 重开都会把本局 N 枚金币存入工坊（不计失败）」。
+  - **金币工坊**：通关金币存入局外（localStorage `coast_adv_v1`），主菜单「强化工坊（B）」可买生命上限 +1（120/240）、攻击 +10%（150/300）、初始能量（100/200）、解锁第 5 英雄「零·影」（400）；**第 6 英雄「雷戈」免费、默认可用，不在工坊售卖**；结算金币 ×50 换分；失败局也更新最高分；**局中退出（暂停 → 返回主菜单 / Esc）或重新开始（暂停面板「重新开始」/ 暂停态按 `R` / 游玩中按 `R` / 倒下瞬间按 `R`）都会先把本局金币存入工坊**（不记失败、不改评级与最高分，练习局不入账，不会重复入账）；暂停面板会写明「退出 / 重开都会把本局 N 枚金币存入工坊（不计失败）」。
   - **随机种子**：URL 加 `?seed=12345` 复现同一局词缀 / 小怪分配 / 地图 3 的随机 Boss（`pick()` 也走种子 rng）与三选一抽卡（`__adv.setSeed(n)` 也可）。
   - **招式练习房**：主菜单「招式练习（T）」直接进 Boss 房，按 `1~6` 强制 Boss 出对应招式、`G` 开关无敌、`H` 回满状态与能量、`T` 返回菜单。
   - **结算评级**：按用时 / 无伤 / 最高连击 / 金币给 S / A / B（失败 C）；Boss 血条改 4 段式 + 白色延迟条；震屏分 4 档。
@@ -84,8 +90,20 @@
 | 夜织 | 钩索摆荡（260px 内有钩点→牵引摆荡；否则高跃；都清弹幕） | 170 | 212.5 | 13 / 21 |
 | 量子·跃 | 光子瞬移（dash 190） | 280 | 350 | 14 / 22 |
 | 零·影（工坊 400 金币解锁） | 影袭（dash 170，复用夜织帧） | 250 | 312.5 | 15 / 23 |
+| 雷戈（免费，默认可用） | 回旋雷斧（`mode: axe` 投掷物往返 + 清弹幕）+ 5s 雷力状态（普攻变远程雷电）+ 雷霆审判（感电眩晕 2.2s） | 300 | 375（飞斧投掷） | 14 / 22（雷力远程 12/13/15·小怪 +4；下雷 18；大招 34 + 60 清杂） |
 
-判定框 = 身前 `reach`（后沿 -24px），特效宽 = `reach×1.25` 画在身前 `reach×0.5`，菜单英雄卡标注「技能范围：前方 Npx」与机制说明，三处用同一个字段。
+判定框 = 身前 `reach`（后沿 -24px），特效宽 = `reach×1.25` 画在身前 `reach×0.5`，菜单英雄卡标注「技能范围：前方 Npx」与机制说明，三处用同一个字段。雷戈例外：`reach` 是飞斧掷出最远距离（伤害按投掷物碰撞结算，每目标一次、打机关物也走投掷物）；雷力远程雷电按 `boltReach`=320px 身前矩形判定，空中下雷按脚下 248×162 判定。
+
+### 第 6 英雄「雷戈」（免费，默认可用）
+
+豆包《雷霆斧战士》设定卡素材包经 `tools/bake_leige.py` 烘焙成游戏规格像素帧（`assets/sprites/heroes/hero6_leige/`，104 个文件）：待机 6 帧呼吸循环、奔跑 8 帧（96×64 原生朝右）、普攻 6 帧、回旋飞斧 6 帧、雷力远程 6 帧、大招 8 帧、下雷「带斧 / 空手」各 6 帧、受击倒地 4 帧（兼作阵亡序列），跳跃 5 帧由下雷空中/落地帧派生、翻滚复用下雷团身帧；另有 7 组专属特效（飞斧 8 向旋转、雷力光环 6、雷暴 6、眩晕 6、冲击波 6、去手雷光束 6、技能图标 4）与 HUD/菜单用紧裁头像 `portrait.png`。全部非 run 帧在烘焙时镜像为**原生朝左**（原素材全部朝右），run 按引擎约定原生朝右；所有非 run 画布统一 108 高、角色站高 58px，`computeHeroScales` 各状态 scale=2.05，与现有英雄同高。
+
+- **K 回旋雷斧**（CD 6.5s）：掷出旋转飞斧，飞满 300px 停 0.12s 后追身回旋、接到手回能 +6 并把雷力时间续到 ≥1.6s；对 Boss 14 / 小怪 22（`skillDmg+8`）伤害（每目标每把斧只结算一次），沿途清弹幕、可打油桶木箱宝箱拉杆。出手即进入 **5s「雷力状态」**（`thunderT`，HUD 左下显示倒计时，角色叠 6 帧电弧光环）。
+- **雷力状态普攻**：地面按 `J` 改为远程雷电 —— 播放 `bolt` 6 帧姿势 + 6 帧 `beam` 光束（朝左镜像），身前 320px 矩形三段 12/13/15 伤（小怪再 +4），清射程内弹幕、可打机关物；非雷力状态仍是近战三段；空中按 `J` 始终是下雷。
+- **L 雷霆审判**：`ult` 8 帧 + 身前 640px 6 帧雷暴 `storm`（贴地锚定）+ 雷环；通用大招结算 34 伤 + 清弹幕/延迟定时器 + 对所有小怪 60 伤；Boss 与未被击破的小怪附加 **2.2s「感电」眩晕**（Boss 头顶显示 6 帧眩晕特效、状态栏「被控制」；小怪新增 `stunT` 硬直：停在原地不出招、头顶同样眩晕特效，约 1.65s）。
+- **空中下雷**：二段跳后滞空按 `J`（或任意空中 `J`）→ `dive` 6 帧（雷力状态空手改用 `divebare` 帧），落地以脚下为心 248×162 范围 18 伤 + 贴地 6 帧冲击波 `shock` + 「下雷!」飘字（比通用下劈 168 宽 / 15 伤更强）；下雷后也可在 THUNDER 状态外使用。
+- **阵亡 / 动画**：`dead` 用 `hurt` 4 帧倒地序列（`deadT` 每 0.12s 推一帧，其余英雄仍单帧）；`idle` 6 帧循环呼吸；`drawPlayer` 帧序统一改为「状态进度 × 帧数」（2~3 帧的旧英雄行为不变，6/8 帧动作能播完整）；HUD 的 J / K / L 键帽改用专属技能图标（普攻闪电斧 / 飞斧 / 雷柱劈斧），滚跑复用 `dive` 前 5 帧。
+- **免费解锁**：`heroUnlocked(i)` 只对第 5 位「零·影」要求工坊 `hero5`；雷戈默认可选（主菜单 6 张英雄卡、默认存档 5/6 已解锁，锁定卡点击会直接打开工坊）。
 
 ### 冒险版操作
 
@@ -98,6 +116,7 @@
 | `J` / `Z` | 普通攻击（三段连击 / 滞空下劈，可砍弹幕、砍油桶木箱宝箱拉杆） |
 | `K` / `X` | 技能（各英雄不同，冷却 6～7s） |
 | `L` / `C` | 大招（能量满 100% 才能放） |
+| 雷戈专属 | `J` 近战三段 / 空中下雷（下劈）；雷力状态下地面 `J` 为远程雷电；`K` 掷回旋雷斧并进入 5s 雷力状态；`L` 雷霆审判（雷暴 + 感电眩晕 2.2s） |
 | `P` | 暂停；暂停态再按 `P` 或 `Enter` 继续 |
 | `Esc` | 暂停态：返回主菜单；菜单 / 结算态：返回主菜单 |
 | `R` | 重新开始（游玩 / 暂停 / 结算都生效；局中按 `R` 会先把本局金币存入工坊，不计失败） |
@@ -127,10 +146,10 @@
 ### 冒险版构建与调试
 
 - 开发入口 `adventure.html`（引用 `src/adventure.js`）；打包：`python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`。
-- 打包脚本会用 `node` 在 vm 沙箱里跑一遍 `src/adventure.js`，取 `window.__adv.assetKeys()`（即 `collectKeys()` 的 150 个 key），只内联用到的素材（316 → 150，base64 约 2941 KB → 2171 KB）；`node` 不可用时自动回退为内联全部。输出的单文件里素材与代码是两个独立 `<script>`（`#asset-data` / `#game-code`）。当前单文件 **2.34 MB**（2,450,285 字节；gzip 1.64 MB / brotli 1.57 MB），内联 150 张素材（原始 1,664,629 字节 → base64 2,219,728 字符，约占文件 91%），代码与 `src/adventure.js`、CSS 与 `src/style.css` 逐字节一致（可复跑 `production/polish/engineering/tools/verify_build_logic.js`、`measure_bundle.js` 复核）。单文件音频为 WebAudio 现场合成（P0 打磨已加 总线 + 限幅 / NOISE 1.6s / Boss 六招前摇分声 / 狂暴·破绽·预警音；无 BGM、无外部音频文件）。
-- 自动验收脚本 `tools/adv_smoke_test.js`（Playwright + 本机 Chrome）：覆盖 P0～P2 + 阶段 A/B/C 共 57 项断言（开发页）/ 56 项（单文件版，data URI 无法拦素材请求），含触屏 CDP 真实触摸事件；用法见脚本头部注释，退出码 0 表示全部通过且控制台零报错（脚本会重写 `docs/preview/12~30_adv_*.png`）。**终验已实跑**（仓库外临时 `playwright-core` + 本机 Chrome）：开发页 **57/57 ×2**、单文件版 **56/56**，零 console / page 报错（注意用 `ThreadingHTTPServer` / 大 backlog 起静态服务，避免默认 `http.server` backlog=5 偶发假红）；B6 断言已改为 `maxHp === Math.round(baseHp*1.2)`。另有零依赖 CDP 探针 `production/polish/engineering/tools/t5_verify.mjs`（26/26 通过，含单文件版、R 重开入账 6 项与触屏 HUD 全文字号扫描）可做无 playwright 时的快速冒烟；跑动帧接入另有 `production/polish/engineering/tools/runfix_verify.mjs`（14/14 通过：5 英雄右/左跑动只画 run_0..3 且按 0→1→2→3 循环、drawImage 变换 ±1、逐帧像素脚底与总高恒定、跑↔待机高度差 2px、左右镜像 IoU=1、单文件版同样生效，并重拍 25/26 截图）。
-- 调试接口 `window.__adv`：`start(英雄, 地图)`、`menu()`、`enterMenu()`、`setX(x)`、`toBoss()`、`god(true)`、`gauge(100)`、`hp(5)`、`hitBoss(50)`、`forceAttack('meteor'|'wave'|'summon'|'barrage'|'sweep'|'shield')`、`skip(秒, {autoplay:true, god:true, autoPick:true, pick:i})`（三选一打开时自动选卡，返回 `{stalled, picked}`）、`setInput({right:true})`、`assetKeys()`、`render()`；阶段 A/B/C 新增 `setSeed(n)`、`pickUpgrade(i)`、`openChoice()`、`startTrain(英雄, 地图)`、`trainAttack(i)`、`buyMeta('hp'|'atk'|'gauge'|'hero5')`、`computeGrade(true|false)`。
-- `snapshot()` 新增字段：`chainIdx / chainT / airAtk / onPlat / groundY / maxHp / hitstop / zone / zoneName / banner / choice / grade / train / seed / timers / meta / mods / platforms / grapples / inter`，`boss` 子对象加 `lastAction / recoverT / hpShown / enraged`，`mobs` 行加词缀与状态（如 `wolf@890:34/swift/patrol`）。自动演示 `skip(60,{autoplay:true})` 遇三选一会自动抽一张卡继续（`opt.autoPick` 默认随 `autoplay` 开启，`autoPick:false` 时提前返回 `{stalled:true}`）；实测种子 3000+13i（i=0..5）同批 6 局：开无敌 `skip(60,{autoplay:true,god:true})` 6/6 通关（用时 26.3~34.1s，各抽 1 张卡）；不开无敌 `skip(60,{autoplay:true})` 1/6 通关、5 负（14.7~26.5s，抽 0~1 张卡），两组均 0 卡死（`stalled=false`、无 `G.choice` 残留）。
+- 打包脚本会用 `node` 在 vm 沙箱里跑一遍 `src/adventure.js`，取 `window.__adv.assetKeys()`（即 `collectKeys()` 的 254 个 key；`collectKeys` 现在遍历每位英雄 `frames` 的全部状态（含雷戈的 `bolt / dive / divebare`）与 `fx` 特效数组 + `portrait`），只内联用到的素材（420 → 254，base64 约 3995 KB → 3225 KB）；`node` 不可用时自动回退为内联全部。输出的单文件里素材与代码是两个独立 `<script>`（`#asset-data` / `#game-code`）。当前单文件 **3.39 MB**（3,555,428 字节；gzip 2.41 MB / brotli 2.31 MB），内联 254 张素材（原始 2,472,420 字节 → base64 3,314,450 字符，约占文件 93.2%；游戏代码 217,201 字符 ≈ 6.1%），代码与 `src/adventure.js`、CSS 与 `src/style.css` 逐字节一致（可复跑 `production/polish/engineering/tools/verify_build_logic.js`、`measure_bundle.js` 复核）。单文件音频为 WebAudio 现场合成（P0 打磨已加 总线 + 限幅 / NOISE 1.6s / Boss 六招前摇分声 / 狂暴·破绽·预警音；无 BGM、无外部音频文件）。
+- 自动验收脚本 `tools/adv_smoke_test.js`（Playwright + 本机 Chrome）：覆盖 P0～P2 + 阶段 A/B/C + 第 6 英雄「雷戈」共 **64 项断言**（开发页）/ **63 项**（单文件版，data URI 无法拦素材请求），含触屏 CDP 真实触摸事件；用法见脚本头部注释，退出码 0 表示全部通过且控制台零报错（脚本会重写 `docs/preview/12~30_adv_*.png` 并新增雷戈截图 `33~37_adv_leige_*.png`）。**终验已实跑**（仓库外临时 `playwright-core` + 本机 Chrome）：开发页 **64/64**、单文件版 **63/63**，零 console / page 报错（注意用 `ThreadingHTTPServer` / 大 backlog 起静态服务，避免默认 `http.server` backlog=5 偶发假红）；B6 断言为 `maxHp === Math.round(baseHp*1.2)`。雷戈断言覆盖：免费可选（0 金币点第 6 张卡直接选中、第 5 张锁卡仍开 6 工坊、工坊热点无 `meta_hero6`）、104 个帧/特效/头像全加载与各状态 scale=2.05、K 飞斧 out→hold→back 接回并伤怪 22/清弹幕/进雷力、雷力 J 远程雷电 6 帧光束清弹幕并命中 60→44（朝左镜像同样命中、非雷力仍是近战）、L 大招 Boss -34 + 感电眩晕 2.2s + 小怪硬直 `stun`、空中下雷 -18 + 冲击波、阵亡 hurt 4 帧并清空飞斧与雷力。`tools/bake_leige.py <素材包目录> [--preview <目录>]` 可重放素材烘焙（原素材 18 张透明底 → 104 帧，0 警告；预览接触表输出到 `--preview`）。另有零依赖 CDP 探针 `production/polish/engineering/tools/t5_verify.mjs`（26/26）与跑动帧接入验证 `runfix_verify.mjs`（14/14）——两者是阶段 6 打磨期（5 英雄 / 150 素材）的验收留档，其中 150 / 5 位英雄的硬编码数字未随第 6 英雄更新，冒烟回归请以 `tools/adv_smoke_test.js` 为准。
+- 调试接口 `window.__adv`：`start(英雄, 地图)`、`menu()`、`enterMenu()`、`setX(x)`、`toBoss()`、`god(true)`、`gauge(100)`、`hp(5)`、`hitBoss(50)`、`forceAttack('meteor'|'wave'|'summon'|'barrage'|'sweep'|'shield')`、`skip(秒, {autoplay:true, god:true, autoPick:true, pick:i})`（三选一打开时自动选卡，返回 `{stalled, picked}`）、`setInput({right:true})`、`assetKeys()`、`render()`；阶段 A/B/C 新增 `setSeed(n)`、`pickUpgrade(i)`、`openChoice()`、`startTrain(英雄, 地图)`、`trainAttack(i)`、`buyMeta('hp'|'atk'|'gauge'|'hero5')`、`computeGrade(true|false)`（第 6 英雄免费：`start(5, 地图)` 任何存档都可直接开）。
+- `snapshot()` 新增字段：`chainIdx / chainT / airAtk / onPlat / groundY / maxHp / hitstop / zone / zoneName / banner / choice / grade / train / seed / timers / meta / mods / platforms / grapples / inter`，`boss` 子对象加 `lastAction / recoverT / hpShown / enraged`，`mobs` 行加词缀与状态（如 `wolf@890:34/swift/patrol`；被雷霆审判硬直时后缀 `/stun`），顶层再加 `axes / thunder / heroId`（雷戈飞斧数、雷力剩余秒、当前英雄 id）。自动演示 `skip(60,{autoplay:true})` 遇三选一会自动抽一张卡继续（`opt.autoPick` 默认随 `autoplay` 开启，`autoPick:false` 时提前返回 `{stalled:true}`）；实测种子 3000+13i（i=0..5）同批 6 局：开无敌 `skip(60,{autoplay:true,god:true})` 6/6 通关（用时 26.3~34.1s，各抽 1 张卡）；不开无敌 `skip(60,{autoplay:true})` 1/6 通关、5 负（14.7~26.5s，抽 0~1 张卡），两组均 0 卡死（`stalled=false`、无 `G.choice` 残留）。
 
 ---
 
@@ -232,7 +251,7 @@ D:\战斗
 │  └─ style.css           ← 画布自适应样式 + 触屏竖屏提示
 ├─ assets/
 │  ├─ sprites/            ← 像素风角色素材（本游戏实际使用）
-│  │  ├─ heroes/          ← 4 英雄：base / actions / cast / moves / jump / roll / run / turnaround（run = T-R1 新做的 4 帧真跑循环，96×64，原生朝右）
+│  │  ├─ heroes/          ← 5 套英雄像素帧：前 4 英雄 + hero3_yezhi 复用给零·影（base / actions / cast / moves / jump / roll / run / turnaround，run = T-R1 4 帧真跑循环，96×64 原生朝右）；hero6_leige/ = 第 6 英雄雷戈（base+portrait / run / jump / roll / attack / skill / bolt / ult / dive / divebare / hurt / fx，由 tools/bake_leige.py 烘焙）
 │  │  ├─ bosses/          ← 2 Boss：actions / cast / state / turnaround
 │  │  ├─ mobs/            ← 4 小怪：actions / state / turnaround
 │  │  └─ weapons/         ← 4 把像素武器
@@ -241,9 +260,10 @@ D:\战斗
 │  ├─ maps/               ← 3 张末世废墟地图（1600×900，webp）
 │  ├─ preview/            ← 素材总览图、跳跃 / 翻滚 GIF
 │  └─ _work/              ← 切图缓存与检查图（不入库）
-├─ docs/preview/          ← 成品画面截图（跑酷版 01~05、冒险版 06~32）
+├─ docs/preview/          ← 成品画面截图（跑酷版 01~05、冒险版 06~32、第 6 英雄 33~37）
 └─ tools/
-   ├─ adv_smoke_test.js   ← 冒险版自动验收脚本（Playwright + 本机 Chrome，57 项断言 + 截图）
+   ├─ adv_smoke_test.js   ← 冒险版自动验收脚本（Playwright + 本机 Chrome，64 项断言 + 截图）
+   ├─ bake_leige.py       ← 第 6 英雄「雷戈」素材烘焙（豆包《雷霆斧战士》素材包 → assets/sprites/heroes/hero6_leige/，104 帧）
    ├─ cut_sheets.py       ← 把原始设定图切成单姿态 PNG
    ├─ pixelize_all.py     ← 统一像素化（英雄 56px / Boss 96~104px / 小怪 / 武器）
    ├─ process_ai_frames.py← 处理 AI 生成的跳跃 / 翻滚 5 帧（去底、对齐、像素化）
@@ -258,7 +278,7 @@ D:\战斗
 - 改玩法 / 数值：编辑 `src/game.js` 顶部的 `HERO_LIST`（英雄）、`MAP_LIST`（地图）、`BOSS_DEFS`（Boss）、`MOB_DEFS`（小怪）。
 - 开发时用任意本地服务器打开 `index.html`（例如在项目根目录跑 `python -m http.server 8765`，访问 `http://127.0.0.1:8765/index.html`），改完刷新就生效。
 - 跑酷版**已冻结、仅作存档**：`index.html` / `src/game.js` / `build.py` / `海岸疾跑2D.html`（素材全部内联为 data URI，300 个素材、约 2.9 MB）在打磨期不再修改、也不重跑 `build.py`；下面「素材管线」第 5 步与所有打包流程只针对冒险版。跑酷版说明见上一节。
-- 冒险版：改 `src/adventure.js`（或 `src/style.css` / `adventure.html`）→ `python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`（只内联 150 个用到的素材，实测 **2.34 MB / 2,450,285 字节**）；改完可跑 `node tools/adv_smoke_test.js` 回归（需 playwright；无 playwright 时可用 `node production/polish/engineering/tools/t5_verify.mjs` + 本机 Chrome 做冒烟）。
+- 冒险版：改 `src/adventure.js`（或 `src/style.css` / `adventure.html`）→ `python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`（只内联 254 个用到的素材，实测 **3.39 MB / 3,555,428 字节**）；改完可跑 `node tools/adv_smoke_test.js` 回归（需 playwright；无 playwright 时可用 `node production/polish/engineering/tools/t5_verify.mjs` + 本机 Chrome 做冒烟）。
 
 ## 素材管线（想换素材时照这个顺序）
 
@@ -284,6 +304,6 @@ __game.snapshot();               // 当前状态快照（血量、Boss 血量、
 ## 已知限制
 
 - 跑酷版只做了键盘 + 鼠标；冒险版已支持手机触屏（虚拟摇杆 + 按钮）与竖屏提示。
-- 冒险版 `world 2400px`；`build.py`（跑酷版，已冻结、不再重跑）仍内联全部 300 个素材，`build_adventure.py` 只内联冒险版用到的 150 个。
+- 冒险版 `world 2400px`；`build.py`（跑酷版，已冻结、不再重跑）仍内联全部 300 个素材，`build_adventure.py` 只内联冒险版用到的 254 个。
 - 音效是 WebAudio 现场合成的，没有独立音频文件；首次按键后才允许出声。
 - 素材来自 AI 生成后切图 + 像素化，少数帧（技能施法中间帧）是复用关键帧过渡，动作不是逐帧手绘。
