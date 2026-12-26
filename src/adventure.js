@@ -233,7 +233,8 @@
   // 平台（单向，可从下方穿过、S+跳 下穿）只铺在 Boss 房（x<1100）之前，不干扰 Boss 战走位。
   var MAP_LIST = [
     // 小怪顺序=出场顺序：第一只固定放飞行怪（不近战），保证开局 2 秒内不会被贴脸偷袭
-    { id: 'map1', key: 'maps/map1_ruin_city.webp', name: '坍塌都市主干道', sub: '废墟 · 主干道', boss: 'magma', bossName: '熔岩巨灵', accent: '#ffb347',
+    { id: 'map1', key: 'maps/map1_ruin_city_px.webp', name: '坍塌都市主干道', sub: '废墟 · 主干道', boss: 'magma', bossName: '熔岩巨灵', accent: '#ffb347',
+      weather: { type: 'rain', name: '暴雨', wind: 150, dark: 0.22 },
       mobs: ['drone', 'drone', 'wolf', 'golem', 'wolf'],
       zones: [
         { name: '入口街区', sub: 'ZONE 1 · 安全区', x0: 0, x1: 360, mobs: [], par: { farA: 0.50, midA: 0.88, fog: 'rgba(70,95,140,0.20)', near: 'rgba(16,20,34,0.82)' } },
@@ -251,7 +252,8 @@
         { kind: 'lever', x: 805, y: 366, gate: 0 }, { kind: 'gate', x: 850, y: 266, h: 100 }, { kind: 'chest', x: 915, y: 366 }
       ]
     },
-    { id: 'map2', key: 'maps/map2_ruin_overpass.webp', name: '断裂高架', sub: '废墟 · 高架桥', boss: 'void', bossName: '虚空吞噬者', accent: '#b98bff',
+    { id: 'map2', key: 'maps/map2_ruin_overpass_px.webp', name: '断裂高架', sub: '废墟 · 高架桥', boss: 'void', bossName: '虚空吞噬者', accent: '#b98bff',
+      weather: { type: 'snow', name: '风雪', wind: 70, dark: 0.10 },
       mobs: ['drone', 'drone', 'cultist', 'cultist', 'wolf'],
       zones: [
         { name: '断桥入口', sub: 'ZONE 1 · 安全区', x0: 0, x1: 360, mobs: [], par: { farA: 0.52, midA: 0.86, fog: 'rgba(80,80,150,0.20)', near: 'rgba(18,18,36,0.82)' } },
@@ -269,7 +271,8 @@
         { kind: 'lever', x: 790, y: 346, gate: 0 }, { kind: 'gate', x: 835, y: 246, h: 100 }, { kind: 'chest', x: 900, y: 346 }
       ]
     },
-    { id: 'map3', key: 'maps/map3_ruin_village.webp', name: '城郊残村断桥', sub: '废墟 · 残村', boss: 'random', bossName: '随机 Boss', accent: '#e8c48a',
+    { id: 'map3', key: 'maps/map3_ruin_village_px.webp', name: '城郊残村断桥', sub: '废墟 · 残村', boss: 'random', bossName: '随机 Boss', accent: '#e8c48a',
+      weather: { type: 'storm', name: '雷暴', wind: 190, dark: 0.26 },
       mobs: ['drone', 'cultist', 'wolf', 'golem'],
       zones: [
         { name: '村口残垣', sub: 'ZONE 1 · 安全区', x0: 0, x1: 360, mobs: [], par: { farA: 0.52, midA: 0.86, fog: 'rgba(120,110,80,0.20)', near: 'rgba(28,24,18,0.82)' } },
@@ -305,7 +308,9 @@
         rise: BK('boss1_rongyan', 'state', 3)
       },
       attacks: ['meteor', 'wave', 'summon'],
-      attacksEnraged: ['meteor', 'wave', 'summon', 'meteor', 'wave']   // 狂暴换整张招式表（陨石/冲击波比重提高）
+      attacksEnraged: ['meteor', 'wave', 'summon', 'meteor', 'wave'],   // 狂暴换整张招式表（陨石/冲击波比重提高）
+      // Boss 战地形：醒来后竞技场升起的黑曜石台（单向平台，可站上去躲地面冲击波）+ 熔岩裂隙（狂暴后周期性喷发）
+      arena: { theme: 'lava', platforms: [{ x: 1200, y: 436, w: 150 }, { x: 1688, y: 380, w: 150 }], fissures: [{ x: 1384, w: 190 }, { x: 1840, w: 164 }] }
     },
     void: {
       id: 'void', name: '虚空吞噬者', sub: '裂隙彼端的凝视者', hp: 190, targetH: 236, bigW: 540, bigDx: -50, bigFlip: true,
@@ -322,7 +327,9 @@
         burst: BK('boss2_xukong', 'state', 2)
       },
       attacks: ['barrage', 'sweep', 'shield', 'barrage', 'summon'],
-      attacksEnraged: ['sweep', 'barrage', 'summon', 'sweep', 'barrage']  // 狂暴换表：不再套盾，紫弧斩 + 弹幕压制
+      attacksEnraged: ['sweep', 'barrage', 'summon', 'sweep', 'barrage'],  // 狂暴换表：不再套盾，紫弧斩 + 弹幕压制
+      // Boss 战地形：虚空浮石台（单向平台）+ 虚空裂隙（狂暴后周期性喷发）
+      arena: { theme: 'void', platforms: [{ x: 1216, y: 404, w: 140 }, { x: 1706, y: 444, w: 150 }], fissures: [{ x: 1400, w: 180 }, { x: 1846, w: 160 }] }
     }
   };
   var ATTACK_TITLE = {
@@ -371,6 +378,8 @@
     inp: { left: false, right: false, up: false, down: false },
     just: {}, muted: false, hoverId: null, hotspots: [],
     cine: null,                       // Boss 出场镜头演出 {t, dur, from, to}
+    weather: null,                    // 当前地图天气运行时状态（雨/雪/雷暴粒子、闪电）
+    arena: null,                      // Boss 战地形（竞技场平台 + 熔岩/虚空裂隙）
     touch: false,                     // 触屏模式（虚拟摇杆 + 按钮）
     loadFails: [],                    // 素材加载失败的 key 列表
     debug: { invincible: false }, best: 0
@@ -480,6 +489,10 @@
       case 'elite': tone(220, 560, 0.22, 'sawtooth', 0.08); tone(440, 1120, 0.20, 'square', 0.03); break;
       case 'upgrade': [523, 784, 1047].forEach(function (f, i) { tone(f, f, 0.14, 'triangle', 0.065, i * 0.07); }); break;
       case 'thunder': noiseSnd(0.16, 0.075, 0, 4200); tone(1400, 180, 0.18, 'sawtooth', 0.045); tone(700, 90, 0.22, 'square', 0.03, 0.02); break;   // 第 6 英雄：雷电 / 远程雷击
+      // 高操作 / 天气新增：冲刺、完美闪避、雷暴落雷
+      case 'dash': noiseSnd(0.12, 0.06, 0, 3000); tone(300, 620, 0.09, 'triangle', 0.045); break;
+      case 'perfect': tone(1047, 1047, 0.08, 'triangle', 0.06); tone(1568, 1568, 0.12, 'triangle', 0.055, 0.05); break;
+      case 'thunder_amb': noiseSnd(1.1, 0.085, 0, 320); tone(68, 36, 1.0, 'sawtooth', 0.06); noiseSnd(0.5, 0.05, 0.22, 900); break;
       // ---- P0 新增：状态/分招前摇/预警族（每句第一个 tone 的 f0 即"指纹"，见 §5.3）----
       case 'boss_wake': tone(95, 58, 0.9, 'sawtooth', 0.08); tone(190, 116, 0.9, 'triangle', 0.045); noiseSnd(0.55, 0.07, 0.05, 500); break;   // 指纹 95
       case 'enrage': tone(70, 34, 1.1, 'sawtooth', 0.07); tone(140, 69, 1.1, 'square', 0.035); tone(400, 720, 0.5, 'triangle', 0.05, 0.05); tone(720, 520, 0.45, 'triangle', 0.045, 0.55); noiseSnd(0.42, 0.08, 0, 420); break;   // 70（低频轰 + 上扫警笛）
@@ -619,6 +632,7 @@
       coyoteT: 0, jumpBufT: 0, dropT: 0, onPlat: null, groundY: GY,
       attackIdx: 0, attackDur: 0.30, attackSpec: ATTACK_SEGS[0], chainIdx: 0, chainT: 0, airAtk: false,
       grapple: null, rollHits: [], mods: {}, leech: 0, dmgTaken: 0, maxCombo: 0, thunderT: 0,  // thunderT：雷戈「雷力状态」剩余秒数
+      spdDashT: 0, spdDashCd: 0, spdDashVx: 0, airDash: false, pdT: 0,   // 高操作：冲刺（Shift）/ 空中冲刺已用 / 完美闪避冷却
       atkMul: 1 + 0.1 * (meta.atk || 0)      // C2 局外成长：每级攻击 +10%
     };
   }
@@ -642,6 +656,19 @@
     p.invuln = Math.max(p.invuln, 0.12);
     addFx('dust', p.x - p.face * 16, p.groundY + 2, { w: 110, h: 62, dur: 0.3, ground: true, add: false, alpha: 0.8 });
     sfx('roll');
+  }
+  // 高操作 · 冲刺（Shift）：地面/空中都能用，空中每次离地限 1 次；0.16s 位移带短无敌，可取消普攻后摇
+  function startDash() {
+    var p = G.player;
+    if (!p.onGround) { if (p.airDash) return; p.airDash = true; }
+    var dir = ((G.inp.right ? 1 : 0) - (G.inp.left ? 1 : 0)) || p.face;
+    p.face = dir;
+    p.spdDashT = 0.16; p.spdDashVx = dir * 660; p.spdDashCd = p.onGround ? 0.5 : 0.85;
+    p.invuln = Math.max(p.invuln, 0.14);
+    p.attackT = 0; p.attackHit = false; p.rolling = false; p.rollT = 0; p.vy = 0;
+    addFx('afterimage', p.x - dir * 20, p.y - 40, { w: 70, h: 88, dur: 0.2, add: true, alpha: 0.42 });
+    addFx('dust', p.x, p.groundY + 2, { w: 96, h: 52, dur: 0.22, ground: true, add: false, alpha: 0.5 });
+    sfx('dash');
   }
   // A2 跳跃缓冲：落地当帧若缓冲计时还在，自动起跳（不消耗二段跳次数，视为地面一段跳）
   function tryBufferedJump(p) {
@@ -672,6 +699,7 @@
     p.invuln = Math.max(0, p.invuln - dt); p.skillCd = Math.max(0, p.skillCd - dt); p.skillT = Math.max(0, p.skillT - dt);
     p.ultT = Math.max(0, p.ultT - dt); p.shieldT = Math.max(0, p.shieldT - dt); p.rollCd = Math.max(0, p.rollCd - dt);
     p.attackCd = Math.max(0, p.attackCd - dt); p.landT = Math.max(0, p.landT - dt); p.jumpT += dt;
+    p.spdDashCd = Math.max(0, p.spdDashCd - dt); if (p.pdT > 0) p.pdT = Math.max(0, p.pdT - dt);
     if (p.thunderT > 0) p.thunderT = Math.max(0, p.thunderT - dt);   // 第 6 英雄：雷力状态倒计时
     if (p.guardT > 0) p.guardT = Math.max(0, p.guardT - dt);
     if (p.comboT > 0) { p.comboT -= dt; if (p.comboT <= 0) p.hitCombo = 0; }
@@ -691,6 +719,8 @@
       if (p.mods.rollDmg && p.onGround) rollDamage(p);
       if (p.rollT >= ROLL_TIME) { p.rolling = false; p.rollT = 0; }
     }
+    // ---- 高操作：冲刺（Shift，地面/空中均可，空中每次离地 1 次）----
+    if (j.dash && p.spdDashCd <= 0 && p.spdDashT <= 0 && p.skillT <= 0 && p.ultT <= 0 && !p.grapple) startDash();
 
     // ---- 技能 / 大招 ----
     if (j.skill && p.skillCd <= 0 && p.skillT <= 0 && p.ultT <= 0) activateSkill();
@@ -719,6 +749,8 @@
       p.dashT = 0;                                             // B2 钩索牵引中：位移交给钩索
     } else if (p.dashT > 0) {
       p.dashT -= dt; p.vx = p.dashVx;
+    } else if (p.spdDashT > 0) {
+      p.spdDashT -= dt; p.vx = p.spdDashVx;
     } else if (!p.rolling) {
       if (p.skillT > 0 || p.ultT > 0) dir = 0;
       if (dir !== 0 && p.attackT <= 0) p.face = dir;   // 出招瞬间锁朝向，避免贴图来回翻
@@ -747,6 +779,11 @@
       }
     }
     if (!inp.up && p.vy < -320 && p.canCut) { p.vy = -320; p.canCut = false; }
+    // 高操作 · 空中速降：滞空按 S 立刻砸向地面（快速落地接翻滚 / 下劈）
+    if (j.down && !p.onGround && !p.rolling && !p.grapple && p.spdDashT <= 0 && p.vy < 960) {
+      p.vy = 960; p.canCut = false;
+      addFx('ring_white', p.x, p.y - 30, { w: 76, h: 60, dur: 0.18, add: true, alpha: 0.5 });
+    }
     if (p.vy >= 0) p.canCut = false;
 
     if (p.grapple) {
@@ -767,6 +804,7 @@
       var prevY = p.y;
       if (!p.onGround || p.vy < 0) {
         p.vy += GRAV * dt;
+        if (p.spdDashT > 0) p.vy = 0;          // 空中冲刺：冲刺期间悬停（不受重力）
         p.y += p.vy * dt;
         var landY = null, landPlat = null;
         if (p.vy >= 0 && p.dropT <= 0) {
@@ -829,6 +867,7 @@
 
     // ---- 能量自然回复（很慢）----
     p.gauge = Math.min(100, p.gauge + dt * 1.2);
+    if (p.onGround) p.airDash = false;         // 落地重置空中冲刺次数
   }
 
   // 一次「有效命中」的统一结算（只在真的打到东西时调用：回能 + 连击加分）
@@ -1063,11 +1102,23 @@
   }
 
   // ---- 玩家受击 ----
+  // 高操作 · 完美闪避：翻滚无敌帧内擦过水平攻击（弹幕 / 冲击波 / 紫弧斩）→ 回能 + 短无敌 + 金色反馈
+  function perfectDodge(p) {
+    if ((p.pdT || 0) > 0) return;
+    p.pdT = 0.9;
+    p.gauge = Math.min(100, p.gauge + 14);
+    p.invuln = Math.max(p.invuln, 0.25);
+    addText(p.x, p.y - 128, '完美闪避! 能量 +14', '#ffe066', 26);
+    addFx('ring_white', p.x, p.y - 34, { w: 160, h: 120, dur: 0.26, add: true, alpha: 0.9 });
+    addParts(p.x, p.y - 40, 10, '#ffe066', { spd1: 240, up: 80 });
+    G.flashT = 0.12; G.flashColor = '255,224,102';
+    sfx('perfect');
+  }
   // kind: 'h' = 水平伤害（弹幕/冲击波/近身碰撞，翻滚可躲）；'v' = 垂直落石/爆炸（翻滚无效，要跳开或走开）
   function hitPlayer(dmg, fromX, kind) {
     var p = G.player;
     if (!p || p.dead || G.debug.invincible) return;
-    if (kind === 'h' && inRollDodge(p)) return;      // 翻滚无敌：躲水平技能
+    if (kind === 'h' && inRollDodge(p)) { perfectDodge(p); return; }      // 翻滚无敌：躲水平技能 + 判定「完美闪避」
     if (p.invuln > 0) return;
     if (p.shieldT > 0) {
       addFx('ring_white', p.x, p.y - 54, { w: 180, h: 180, dur: 0.3, add: true });
@@ -1302,6 +1353,7 @@
   function bossWake() {
     var b = G.boss; if (!b || b.awake) return;
     b.awake = true; b.state = 'idle'; b.t = 1.1 + CINE_DUR; b.introT = 2.2;
+    buildArena(b);      // Boss 战地形：竞技场升起主题平台 + 地面裂隙
     // 出场演出（P0-1）：1.2s 内镜头从当前位右推到 BOSS_CAM，期间锁输入、冻结世界（见 update），
     // 演出结束时 Boss 立绘 / 弹幕生成点(b.x-84) / 冲击波生成点(b.x-96) 全部落在画布内
     var bz = (G.map.zones && G.map.zones[G.map.zones.length - 1]) || { name: 'BOSS 房' };
@@ -1455,6 +1507,8 @@
       b.enraged = true; addText(b.x - 90, GY - 330, '狂暴!', '#ff5a4a', 38); shake(0.4, 10);
       addFx('hit_red', b.x - 86, GY - 130, { w: 360, h: 360, dur: 0.5, add: true, alpha: 0.8 });
       sfx('enrage');
+      // Boss 战地形升级：狂暴后裂隙开始周期喷发（先给 1.2s 缓冲，提示玩家换位）
+      if (G.arena) { G.arena.enraged = true; G.arena.eruptDelay = 1.2; addText(G.player ? G.player.x : b.x - 300, GY - 200, '地形异变! 离开裂隙!', '#ff9a5a', 26); }
     }
     return true;
   }
@@ -1707,6 +1761,7 @@
     G.fx.length = 0; G.parts.length = 0; G.texts.length = 0; G.timers.length = 0;
     G.score = 0; G.coinCount = 0; G.coinBonus = 0; G.kills = 0; G.endT = 0; G.dyingT = 0;
     G.cine = null; G.banner = null; G.choice = null; G.boostCount = 0; G.hitstop = 0; G.runT = 0; G.grade = ''; G.zoneIdx = 0; G.trainMsgT = 0;
+    G.weather = null; G.arena = null;
   }
   // 区域大字（B4 进入区域 / A5 Boss 出场 / C4 训练房提示共用）
   function showBanner(title, sub, color, dur) {
@@ -1916,11 +1971,13 @@
     G.state = 'play'; G.paused = false;
     last = performance.now();
     G.zoneIdx = 0;
+    initWeather();                            // 按地图初始化天气（map1 暴雨 / map2 风雪 / map3 雷暴）
     if (G.train) {
       // C4 招式练习：直接进 Boss 房，Boss 已醒且不会被打死，键 1~6 强制出招
       G.player.x = BOSS_ARENA_L + 20; G.player.guardT = 0; G.player.invuln = 1.0;
       G.cam = BOSS_CAM; G.camTarget = BOSS_CAM; G.zoneIdx = G.map.zones.length - 1;
       G.boss.awake = true; G.boss.state = 'idle'; G.boss.t = 1.8; G.boss.introT = 0.6;
+      buildArena(G.boss);
       showBanner('招式练习', '1~6 强制出招 · G 无敌 · H 回满状态 · T 返回菜单', '#9fe8ff', 3.2);
     } else {
       showBanner(G.map.zones[0].name, G.map.zones[0].sub, G.map.accent, 2.2);
@@ -1997,6 +2054,7 @@
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
     ArrowUp: 'up', KeyW: 'up', Space: 'up', ArrowDown: 'down', KeyS: 'down',
     KeyJ: 'attack', KeyZ: 'attack', KeyK: 'skill', KeyX: 'skill', KeyL: 'ult', KeyC: 'ult',
+    ShiftLeft: 'dash', ShiftRight: 'dash',
     KeyP: 'pause', Escape: 'esc', Enter: 'confirm', NumpadEnter: 'confirm', KeyM: 'mute', KeyR: 'restart',
     // 阶段 C 新增：1~6（练习出招 / 三选一）、G 无敌、H 回满、T 练习模式、B 强化工坊
     Digit1: 't1', Digit2: 't2', Digit3: 't3', Digit4: 't4', Digit5: 't5', Digit6: 't6',
@@ -2010,6 +2068,7 @@
     { id: 'roll', key: 'down', x: 930, y: 660, r: 42, label: '滚' },
     { id: 'skill', key: 'skill', x: 1108, y: 530, r: 40, label: '技' },
     { id: 'ult', key: 'ult', x: 982, y: 534, r: 40, label: '大' },
+    { id: 'dash', key: 'dash', x: 852, y: 556, r: 38, label: '冲' },
     { id: 'pause', key: 'pause', x: 1228, y: 124, r: 24, label: 'Ⅱ' }
   ];
   var joyDx = 0, joyDy = 0;
@@ -2289,11 +2348,13 @@
         var c = G.cine; c.t += dt;
         var ck = Math.min(1, c.t / c.dur), ce = 1 - Math.pow(1 - ck, 3);
         G.cam = lerp(c.from, c.to, ce); G.camTarget = c.to;
+        updateWeather(dt);
         updateTimers(dt); updateFx(dt);
         if (ck >= 1) G.cine = null;
         G.just = {}; return;
       }
       G.runT += dt;                                   // C5 评级：本局用时
+      updateWeather(dt);                              // 天气粒子 / 雷暴落雷
       updatePlayer(dt);
       updateAxes(dt);                                 // 第 6 英雄：回旋雷斧投掷物（出/停/回）
       // B4：跨过 zone 边界 → 弹区域名大字（Boss 房等 Boss 醒来后不重复弹）
@@ -2307,6 +2368,7 @@
       }
       updateMobs(dt);
       updateBoss(dt);
+      updateArena(dt);                                // Boss 战地形：裂隙喷发 / 平台
       updateProjectiles(dt);
       updateInteractables(dt);
       updateTimers(dt);
@@ -2336,7 +2398,7 @@
       }
     } else if (G.state === 'dying') {
       if (G.just.restart) { bankRunCoins(); newRun(G.heroIdx, G.mapIdx); G.just = {}; return; }   // 倒下瞬间按 R：同口径把本局金币先存入（正常等 0.9s 也是 settleMeta(false)）
-      updateFx(dt); updateTimers(dt);
+      updateWeather(dt); updateFx(dt); updateTimers(dt);
       if (G.player) { G.player.deadT += dt; G.player.vx = 0; }
       G.dyingT += dt;
       if (G.dyingT >= 0.9) {
@@ -2349,44 +2411,51 @@
   }
 
   // ==================== 渲染：背景 / 地面 / 场景装饰 ====================
-  // A3：三层视差背景 —— 远景 0.15（放大压暗）/ 中景 0.42（原图）/ 近景 0.80（程序化废墟剪影）
-  // 叠加：天光渐变、区域雾带、斜向光柱、上浮飘尘；每 zone 的视差透明度/雾色取自 zone.par
+  // 2D 像素风三层视差背景 —— 远景 0.15（放大压暗）/ 中景 0.42 / 近景 0.80（像素废墟剪影）
+  // 背景图是 640×360 像素网格图（assets/maps/*_px.webp），全程 imageSmoothingEnabled=false 最近邻放大
+  // 叠加：天光渐变（按天气换色）、区域雾带、斜向光柱、上浮飘尘；每 zone 的视差透明度/雾色取自 zone.par
+  var SKY_TINT = {
+    rain: ['rgba(8,16,32,0.66)', 'rgba(14,24,44,0.28)', 'rgba(4,8,16,0.58)'],
+    snow: ['rgba(40,54,78,0.46)', 'rgba(64,80,104,0.20)', 'rgba(18,26,42,0.52)'],
+    storm: ['rgba(6,4,18,0.74)', 'rgba(14,10,28,0.34)', 'rgba(3,3,10,0.64)']
+  };
   function drawBackground(ctx) {
     var img = IMG[G.map.key]; if (!img) return;
     var zs = G.map.zones || [];
     var z = zs[G.zoneIdx] || {};
     var par = z.par || { farA: 0.5, midA: 0.9, fog: 'rgba(70,95,140,0.20)', near: 'rgba(16,20,34,0.82)' };
     var cam = G.cam, i;
-    ctx.imageSmoothingEnabled = true;
-    // ---- 远景层（0.15）：地图放大铺满 + 压暗 ----
+    var tint = SKY_TINT[(G.map.weather && G.map.weather.type) || 'none'] || ['rgba(10,14,32,0.58)', 'rgba(14,16,30,0.22)', 'rgba(6,8,16,0.52)'];
+    ctx.imageSmoothingEnabled = false;            // 像素风：最近邻放大，保持硬边像素块
+    // ---- 远景层（0.15）：像素地图放大铺满 + 压暗 ----
     var fdw = 2560, fdh = 1440, fbx = -cam * 0.15, fby = -360;
     ctx.save(); ctx.globalAlpha = par.farA;
     ctx.drawImage(img, fbx, fby, fdw, fdh);
     ctx.restore();
     var sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, 'rgba(10,14,32,0.58)'); sky.addColorStop(0.55, 'rgba(14,16,30,0.22)'); sky.addColorStop(1, 'rgba(6,8,16,0.52)');
+    sky.addColorStop(0, tint[0]); sky.addColorStop(0.55, tint[1]); sky.addColorStop(1, tint[2]);
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    // ---- 中景层（0.42）：原主背景图 ----
+    // ---- 中景层（0.42）：像素主背景图（2048 宽 = 640 网格 ×3.2）----
     var dw = 2048, dh = 1152;
-    var bx = -cam * 0.42, by = (H - dh) / 2;
+    var bx = Math.round(-cam * 0.42), by = (H - dh) / 2;
     ctx.save(); ctx.globalAlpha = par.midA;
     ctx.drawImage(img, bx, by, dw, dh);
     ctx.restore();
-    // ---- 近景层（0.80）：程序化废墟剪影（断墙 / 残柱 / 钢筋 / 零星窗灯）----
-    var nearOff = (cam * 0.80) % 260;
+    // ---- 近景层（0.80）：像素废墟剪影（断墙 / 残柱 / 钢筋 / 零星窗灯，全部对齐 4px 像素格）----
+    var nearOff = Math.round(((cam * 0.80) % 260) / 4) * 4;
     var baseY = GROUND_TOP + 8;
     ctx.save();
     for (i = -1; i < 7; i++) {
       var idx = Math.floor((cam * 0.80) / 260) + i;
-      var nx = i * 260 - nearOff;
-      var seedH = 70 + (((idx * 53) % 5) + 5) % 5 * 26;
-      var seedW = 62 + (((idx * 31) % 3) + 3) % 3 * 22;
+      var nx = Math.round((i * 260 - nearOff) / 4) * 4;
+      var seedH = 72 + (((idx * 53) % 5) + 5) % 5 * 24;
+      var seedW = 64 + (((idx * 31) % 3) + 3) % 3 * 20;
       ctx.fillStyle = par.near;
       ctx.fillRect(nx, baseY - seedH, seedW, seedH);
-      ctx.fillRect(nx + 8, baseY - seedH - 10, seedW * 0.32, 10);
-      if ((((idx * 17) % 3) + 3) % 3 === 0) ctx.fillRect(nx + seedW * 0.62, baseY - seedH - 22, 5, 22);
-      if ((((idx * 23) % 4) + 4) % 4 === 1) ctx.fillRect(nx + seedW + 16, baseY - seedH * 0.55, 14, seedH * 0.55);
-      if ((((idx * 7) % 2) + 2) % 2 === 0) { ctx.fillStyle = 'rgba(255,190,110,0.16)'; ctx.fillRect(nx + seedW * 0.3, baseY - seedH * 0.72, 12, 16); }
+      ctx.fillRect(nx + 8, baseY - seedH - 12, Math.round(seedW * 0.32 / 4) * 4, 12);
+      if ((((idx * 17) % 3) + 3) % 3 === 0) ctx.fillRect(nx + Math.round(seedW * 0.62 / 4) * 4, baseY - seedH - 24, 8, 24);
+      if ((((idx * 23) % 4) + 4) % 4 === 1) ctx.fillRect(nx + seedW + 16, baseY - Math.round(seedH * 0.55 / 4) * 4, 12, Math.round(seedH * 0.55 / 4) * 4);
+      if ((((idx * 7) % 2) + 2) % 2 === 0) { ctx.fillStyle = 'rgba(255,190,110,0.16)'; ctx.fillRect(nx + Math.round(seedW * 0.3 / 4) * 4, baseY - Math.round(seedH * 0.72 / 4) * 4, 12, 16); }
     }
     ctx.restore();
     // 雾带（贴着地面线，柔化近景底部）
@@ -2418,65 +2487,484 @@
     g.addColorStop(0, 'rgba(8,8,16,0.30)'); g.addColorStop(0.5, 'rgba(8,8,16,0.14)'); g.addColorStop(1, 'rgba(6,6,12,0.62)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  // B1：单向平台绘制（混凝土板 + 顶面高光 + 支撑柱 + 锈黄警示条，风格与废墟地面一致）
+// ==================== 2D 像素地形（地面 / 平台 / 草地 / 积雪）====================
+  // 全部按 4px 像素格拼块绘制（离屏 canvas 缓存 + 最近邻），色板按地图分 3 套
+  var PX = 4;
+  var PXC = {};                             // 离屏像素缓存：key → canvas
+  var GROUND_PAL = {
+    map1: { base: '#23262e', light: '#343945', dark: '#121419', hi: '#5b6372', edge: '#7c8798', accent: '#d9a93c', accent2: '#c9ced8', top: '#3d4350' },
+    map2: { base: '#2b333d', light: '#3c4756', dark: '#161b22', hi: '#6c7d90', edge: '#8fa3b6', accent: '#9fb6c9', accent2: '#c8d6e2', top: '#46525f' },
+    map3: { base: '#2c2620', light: '#3d352c', dark: '#14100d', hi: '#6d5c49', edge: '#8c7860', accent: '#7d8a46', accent2: '#b89a4e', top: '#453b30' }
+  };
+  var GRASS_PAL = {
+    map1: ['#2f5e2c', '#4a8a3a', '#79b84a'],
+    map2: ['#3b6156', '#5b8f7c', '#93c2ac'],
+    map3: ['#3e5c26', '#65893c', '#9ab552']
+  };
+  function hash2(x, y) { var h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function buildGroundTop(id, variant) {
+    var p = GROUND_PAL[id] || GROUND_PAL.map1;
+    var cw = 128, ch = GY - GROUND_TOP;
+    var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    var g = c.getContext('2d');
+    g.fillStyle = p.base; g.fillRect(0, 0, cw, ch);
+    var cols = cw / PX, rows = Math.ceil(ch / PX), cx, cy, rnd, col;
+    for (cy = 0; cy < rows; cy++) {
+      for (cx = 0; cx < cols; cx++) {
+        rnd = hash2(cx + variant * 31, cy + 7);
+        col = null;
+        if (cy === 0) col = rnd > 0.84 ? p.base : p.edge;                 // 顶缘高光（缺口给锯齿感）
+        else if (cy === 1) col = rnd > 0.72 ? p.hi : p.edge;
+        else if (cy >= rows - 2) col = p.dark;                             // 贴脚线压暗
+        else {
+          var blk = hash2(Math.floor(cx / (id === 'map3' ? 4 : 8)) + variant * 13, Math.floor(cy / 2));
+          if (blk > 0.87) col = p.light; else if (blk < 0.15) col = p.dark;
+        }
+        if (id === 'map3') {                                              // 残村：错缝石板
+          if (cy > 1 && cy < rows - 2 && cy % 2 === 0 && (cx + (Math.floor(cy / 2) % 2 ? 2 : 0)) % 5 === 0) col = p.dark;
+        } else if (id === 'map2') {                                       // 高架：混凝土板缝
+          if (cy > 1 && cy < rows - 2 && cx % 8 === 0 && cy % 3 === 1) col = p.dark;
+        } else if (cy > 1 && cy < rows - 2) {                              // 主干道：沥青裂纹
+          if (hash2(cx - cy, 3) > 0.965) col = p.dark;
+        }
+        if (col) { g.fillStyle = col; g.fillRect(cx * PX, cy * PX, PX, PX); }
+      }
+    }
+    var x;
+    if (id === 'map1') {                                                  // 黄色中线 + 白色车道虚线
+      for (x = 0; x < cw; x += 32) { g.fillStyle = p.accent; g.fillRect(x + 4, 48, 16, 4); }
+      for (x = 8; x < cw; x += 64) { g.fillStyle = p.accent2; g.fillRect(x, 20, 20, 4); }
+    } else if (id === 'map2') {                                           // 高架：白色虚线 + 锈钉
+      for (x = 0; x < cw; x += 40) { g.fillStyle = p.accent; g.fillRect(x, 40, 18, 4); g.fillRect(x + 6, 44, 4, 4); }
+    } else {                                                              // 残村：石板上的青苔条
+      for (x = 0; x < cw; x += 48) { g.fillStyle = p.accent; g.fillRect(x + 8, 56, 12, 4); }
+      for (x = 16; x < cw; x += 48) { g.fillStyle = p.accent2; g.fillRect(x, 28, 8, 4); }
+    }
+    return c;
+  }
+  function buildGroundUnder(id) {
+    var p = GROUND_PAL[id] || GROUND_PAL.map1;
+    var cw = 128, ch = H - GY;
+    var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    var g = c.getContext('2d');
+    g.fillStyle = p.dark; g.fillRect(0, 0, cw, ch);
+    for (var cy = 0; cy < ch / PX; cy++) {
+      for (var cx = 0; cx < cw / PX; cx++) {
+        var r = hash2(cx + 11, cy + 5);
+        if (cy === 0) g.fillStyle = p.base;
+        else if (cy % 2 === 1 && (cx + (Math.floor(cy / 2) % 2) * 2) % 5 === 0) g.fillStyle = p.base;
+        else if (r > 0.9) g.fillStyle = p.base;
+        else if (r < 0.22) g.fillStyle = '#07080b';
+        else continue;
+        g.fillRect(cx * PX, cy * PX, PX, PX);
+      }
+    }
+    return c;
+  }
+  function drawSnowCap(ctx, top, gy) {
+    var cam = Math.round(G.cam), x0 = Math.floor(cam / 8) * 8;
+    ctx.save();
+    for (var x = x0; x < cam + W + 8; x += 8) {          // 地表顶缘积雪
+      var h1 = hash2(Math.floor(x / 8), 71);
+      ctx.fillStyle = 'rgba(232,240,252,0.92)';
+      ctx.fillRect(x, top - 2, 8, 4);
+      if (h1 > 0.45) ctx.fillRect(x, top + 2, 8, 4);
+      if (h1 > 0.86) ctx.fillRect(x + 2, top + 6, 4, 4);
+    }
+    for (var x2 = x0; x2 < cam + W + 8; x2 += 8) {       // 脚线前沿雪堆
+      var h2 = hash2(Math.floor(x2 / 8), 137);
+      ctx.fillStyle = 'rgba(240,246,255,0.95)';
+      ctx.fillRect(x2, gy - 2, 8, 4);
+      if (h2 > 0.55) ctx.fillRect(x2, gy + 2, 8, 4);
+      if (h2 > 0.9) ctx.fillRect(x2 + 2, gy - 6, 4, 4);
+    }
+    ctx.restore();
+  }
+  // 草飘动：沿脚线生成的像素草丛，随风（G.weather.wind）左右摆动，风越大摆幅越大
+  function drawGrass(ctx, top, gy) {
+    var cam = G.cam, w = G.weather, wind = w ? w.wind : 100;
+    var pal = GRASS_PAL[G.map.id] || GRASS_PAL.map1;
+    var t = G.tGlobal;
+    var start = Math.floor((cam - 40) / 26), end = Math.ceil((cam + W + 40) / 26);
+    ctx.save();
+    for (var idx = start; idx <= end; idx++) {
+      var h1 = hash2(idx, 11), h2 = hash2(idx, 29);
+      if (h1 < 0.28) continue;
+      var bx = idx * 26 + Math.floor(h2 * 12);
+      var hgt = 10 + Math.floor(h1 * 14);
+      var sway = Math.sin(t * 2.3 + idx * 0.63) * (1.6 + wind * 0.035) + wind * 0.03;
+      var base = gy + 2;
+      for (var b = -1; b <= 1; b++) {
+        var off = b * 4, hh = hgt - Math.abs(b) * 3;
+        var lean = sway * (1 + b * 0.3) + b * 1.6;
+        ctx.fillStyle = pal[b === 0 ? 2 : (b < 0 ? 0 : 1)];
+        ctx.fillRect(Math.round((bx + off) / 2) * 2, base - hh, 2, hh);
+        ctx.fillRect(Math.round((bx + off + lean) / 2) * 2, base - hh - 4, 2, 6);
+      }
+    }
+    ctx.restore();
+  }
+  // B1：单向平台（2D 像素风：4px 像素块混凝土板 + 像素支撑柱 + 警示条 + 雪盖；Boss 战平台按熔岩/虚空换色）
   function drawPlatforms(ctx) {
+    var pal = GROUND_PAL[G.map.id] || GROUND_PAL.map1;
+    var snow = !!(G.weather && G.weather.type === 'snow');
+    ctx.imageSmoothingEnabled = false;
     for (var i = 0; i < G.platforms.length; i++) {
       var pl = G.platforms[i];
       if (pl.x + pl.w < G.cam - 80 || pl.x > G.cam + W + 80) continue;
-      var x = pl.x, y = pl.y, w = pl.w, h = 16;
-      ctx.fillStyle = 'rgba(12,13,18,0.85)';
-      ctx.fillRect(x + 14, y + h, 8, 14); ctx.fillRect(x + w - 22, y + h, 8, 14);
-      ctx.fillStyle = 'rgba(10,10,16,0.92)'; ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
-      var pg = ctx.createLinearGradient(0, y, 0, y + h);
-      pg.addColorStop(0, '#3a3d49'); pg.addColorStop(0.5, '#262832'); pg.addColorStop(1, '#16171e');
-      ctx.fillStyle = pg; ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = 'rgba(190,198,214,0.75)'; ctx.fillRect(x, y, w, 3);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x, y + h - 3, w, 3);
-      ctx.fillStyle = 'rgba(232,204,124,0.42)';
-      for (var k = 8; k < w - 12; k += 34) ctx.fillRect(x + k, y + 6, 16, 4);
-      ctx.fillStyle = 'rgba(200,208,220,0.55)';
-      ctx.fillRect(x + 4, y + 5, 3, 3); ctx.fillRect(x + w - 7, y + 5, 3, 3);
-      // 单向平台提示：底部向下小箭头（可 S+跳 下穿）
-      ctx.fillStyle = 'rgba(159,232,255,0.32)';
+      var x = Math.round(pl.x), y = Math.round(pl.y), w = Math.round(pl.w), h = 16;
+      var th = pl.arena && G.arena ? G.arena.theme : '';
+      var cTop = th === 'lava' ? '#5a2a1c' : (th === 'void' ? '#3a2a66' : pal.edge);
+      var cHi = th === 'lava' ? '#ff8a3d' : (th === 'void' ? '#b07cff' : pal.hi);
+      var cMid = th === 'lava' ? '#2a1a18' : (th === 'void' ? '#221a3c' : pal.top);
+      var cLow = th === 'lava' ? '#1a1212' : (th === 'void' ? '#151024' : pal.base);
+      ctx.fillStyle = pal.dark;                                      // 像素支撑柱
+      ctx.fillRect(x + 12, y + h, 8, 18); ctx.fillRect(x + w - 20, y + h, 8, 18);
+      for (var bx = 0; bx < w; bx += 4) {                            // 逐 4px 列拼块
+        var hv = hash2((x + bx) / 4, 3 + i);
+        ctx.fillStyle = cTop; ctx.fillRect(x + bx, y, 4, 4);
+        ctx.fillStyle = hv > 0.78 ? cHi : cMid; ctx.fillRect(x + bx, y + 4, 4, 4);
+        ctx.fillStyle = hv > 0.5 ? cLow : cMid; ctx.fillRect(x + bx, y + 8, 4, 4);
+        ctx.fillStyle = pal.dark; ctx.fillRect(x + bx, y + 12, 4, 4);
+      }
+      for (var k = 8; k < w - 12; k += 36) { ctx.fillStyle = th === 'lava' ? '#ffb347' : (th === 'void' ? '#c9a0ff' : pal.accent); ctx.fillRect(x + k, y + 5, 16, 4); }
+      if (snow) { ctx.fillStyle = 'rgba(236,244,255,0.95)'; ctx.fillRect(x, y, w, 4); for (var sx = 4; sx < w - 4; sx += 12) if (hash2(sx, i + 9) > 0.5) ctx.fillRect(x + sx, y + 4, 8, 4); }
+      ctx.fillStyle = 'rgba(159,232,255,0.32)';                      // 单向平台提示：底部向下小箭头（S+跳 下穿）
       ctx.fillRect(x + w / 2 - 1, y + h + 2, 2, 8); ctx.fillRect(x + w / 2 - 4, y + h + 7, 8, 2);
     }
   }
   function drawGround(ctx) {
-    var top = GROUND_TOP, wx = G.cam;
-    var g = ctx.createLinearGradient(0, top, 0, H);
-    g.addColorStop(0, 'rgba(34,35,43,0.90)');
-    g.addColorStop(0.4, 'rgba(21,21,28,0.95)');
-    g.addColorStop(1, 'rgba(9,9,13,0.985)');
-    ctx.fillStyle = g; ctx.fillRect(0, top, W, H - top);
-    ctx.fillStyle = 'rgba(140,144,160,0.55)'; ctx.fillRect(0, top, W, 3);
-    ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(0, top + 3, W, 8);
-    var kOff = wx % 96;
-    ctx.fillStyle = 'rgba(120,124,140,0.28)';
-    for (var kx = -kOff; kx < W + 96; kx += 96) ctx.fillRect(kx, top + 11, 60, 4);
-    var off = wx % 240;
-    ctx.fillStyle = 'rgba(232,204,124,0.30)';
-    for (var x = -off; x < W + 240; x += 240) ctx.fillRect(x, 644, 112, 6);
-    var off2 = (wx * 0.96) % 170;
-    ctx.fillStyle = 'rgba(200,210,225,0.16)';
-    for (var x2 = -off2; x2 < W + 170; x2 += 170) ctx.fillRect(x2, 534, 74, 3);
-    for (var i = 0; i < 16; i++) {
-      var span = W + 320;
-      var pxx = (((i * 197 + wx * 1.0) % span) + span) % span - 160;
-      var pyy = 552 + ((i * 37) % 92);
-      ctx.fillStyle = 'rgba(255,255,255,0.055)';
-      ctx.fillRect(pxx, pyy, 22 + (i % 3) * 12, 3);
-      if (i % 4 === 0) ctx.fillRect(pxx + 14, pyy + 3, 3, 8);
+    var top = GROUND_TOP, gy = GY, wx = Math.round(G.cam), id = G.map.id;
+    var tw = 128;
+    var T = PXC['gt_' + id] || (PXC['gt_' + id] = [buildGroundTop(id, 0), buildGroundTop(id, 1)]);
+    var U = PXC['gu_' + id] || (PXC['gu_' + id] = buildGroundUnder(id));
+    ctx.imageSmoothingEnabled = false;
+    var off = ((wx % tw) + tw) % tw;
+    var baseIdx = Math.floor(wx / tw);
+    for (var i = -1; i * tw < W + tw; i++) {
+      var idx = baseIdx + i;
+      var t = T[((idx % T.length) + T.length) % T.length];
+      ctx.drawImage(t, i * tw - off, top);            // 路面层（505→606）
+      ctx.drawImage(U, i * tw - off, gy);             // 地底层（606→720）
     }
+    ctx.fillStyle = 'rgba(4,5,8,0.55)'; ctx.fillRect(0, gy - 2, W, 4);   // 脚线压暗
+    if (G.weather && G.weather.type === 'snow') drawSnowCap(ctx, top, gy);
+    drawGrass(ctx, top, gy);
     var vg = ctx.createLinearGradient(0, H - 70, 0, H);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
     ctx.fillStyle = vg; ctx.fillRect(0, H - 70, W, 70);
   }
+
+  // ==================== 天气系统（按地图：map1 暴雨 / map2 风雪 / map3 雷暴）====================
+  function initWeather() {
+    var def = (G.map && G.map.weather) || { type: 'none', wind: 80, dark: 0 };
+    var w = { type: def.type, name: def.name || '', wind: def.wind || 80, dark: def.dark || 0, t: 0, drops: [], flakes: [], splashes: [], boltT: 1.3, bolt: null, flash: 0 };
+    var i, n;
+    if (def.type === 'rain' || def.type === 'storm') {
+      n = def.type === 'rain' ? 150 : 90;
+      for (i = 0; i < n; i++) w.drops.push({ x: Math.random() * (W + 260) - 80, y: Math.random() * H, spd: 780 + Math.random() * 460, len: 12 + Math.random() * 16, a: 0.22 + Math.random() * 0.3, layer: i % 3 });
+    } else if (def.type === 'snow') {
+      n = 120;
+      for (i = 0; i < n; i++) w.flakes.push({ x: Math.random() * W, y: Math.random() * H, r: 2 + (i % 3) * 2, spd: 34 + Math.random() * 66, ph: Math.random() * 6.28, amp: 10 + Math.random() * 26, a: 0.45 + Math.random() * 0.45, layer: i % 3 });
+    }
+    G.weather = w;
+  }
+  function updateWeather(dt) {
+    var w = G.weather; if (!w || w.type === 'none') return;
+    w.t += dt;
+    var i, d, f;
+    var gust = 1 + Math.sin(w.t * 0.6) * 0.35 + Math.sin(w.t * 1.7) * 0.15;
+    var wind = w.wind * gust;
+    if (w.type === 'rain' || w.type === 'storm') {
+      for (i = 0; i < w.drops.length; i++) {
+        d = w.drops[i];
+        d.y += d.spd * dt; d.x += wind * dt * (0.6 + d.layer * 0.22);
+        if (d.y > GROUND_TOP + 10 + d.layer * 6) {
+          if (w.splashes.length < 46) w.splashes.push({ x: d.x, y: GROUND_TOP + 4 + (i % 4) * 2, t: 0, layer: d.layer });
+          d.y = -20 - Math.random() * 60; d.x = Math.random() * (W + 260) - 80;
+        }
+        if (d.x > W + 60) d.x -= W + 200;
+      }
+      for (i = w.splashes.length - 1; i >= 0; i--) { w.splashes[i].t += dt; if (w.splashes[i].t > 0.24) w.splashes.splice(i, 1); }
+    } else if (w.type === 'snow') {
+      for (i = 0; i < w.flakes.length; i++) {
+        f = w.flakes[i];
+        f.y += f.spd * dt; f.x += (wind * 0.35 + Math.sin(w.t * 1.3 + f.ph) * 26) * dt;
+        if (f.y > H + 6) { f.y = -8; f.x = Math.random() * W; }
+        if (f.x > W + 8) f.x = -8; else if (f.x < -8) f.x = W + 8;
+      }
+    }
+    if (w.type === 'storm') {
+      w.boltT -= dt;
+      if (w.boltT <= 0) strikeLightning();
+      if (w.bolt) { w.bolt.t += dt; if (w.bolt.t >= w.bolt.life) w.bolt = null; }
+    }
+    if (w.flash > 0) w.flash = Math.max(0, w.flash - dt * 2.8);
+  }
+  function strikeLightning() {
+    var w = G.weather; if (!w) return;
+    var bx = 60 + Math.random() * (W - 120), x = bx, y = -8, pts = [{ x: bx, y: -8 }];
+    while (y < GROUND_TOP - 20) {
+      y += 24 + Math.random() * 42; x += (Math.random() - 0.5) * 74 + w.wind * 0.03;
+      pts.push({ x: x, y: Math.min(y, GROUND_TOP + 6) });
+    }
+    w.bolt = { pts: pts, t: 0, life: 0.34 };
+    w.flash = 1;
+    w.boltT = 2.4 + Math.random() * 3.4;
+    shake(0.16, 4);
+    sfx('thunder_amb');
+  }
+  function drawWeatherBack(ctx) {
+    var w = G.weather; if (!w || w.type === 'none') return;
+    var i, d;
+    if (w.dark > 0) { ctx.fillStyle = 'rgba(8,12,24,' + (w.dark * 0.55) + ')'; ctx.fillRect(0, 0, W, H); }
+    if (w.type === 'rain' || w.type === 'storm') {
+      ctx.save();
+      for (i = 0; i < w.drops.length; i++) {
+        d = w.drops[i];
+        if (d.layer === 2) continue;              // 最前层放到前景层去画
+        ctx.globalAlpha = d.a;
+        ctx.fillStyle = w.type === 'storm' ? '#a8c4e8' : '#9fc0e8';
+        ctx.fillRect(Math.round(d.x), Math.round(d.y), 2, Math.round(d.len * 0.55));
+        ctx.fillRect(Math.round(d.x) + (w.wind > 110 ? 2 : 0), Math.round(d.y) + Math.round(d.len * 0.55), 2, Math.round(d.len * 0.45));
+      }
+      ctx.restore();
+      ctx.save(); ctx.fillStyle = '#cfe2f8';     // 落地水花（像素小点）
+      for (i = 0; i < w.splashes.length; i++) {
+        var s = w.splashes[i], k = s.t / 0.24;
+        ctx.globalAlpha = (1 - k) * 0.55;
+        ctx.fillRect(Math.round(s.x - 2 - k * 4), s.y - Math.round(k * 6), 4, 2);
+        ctx.fillRect(Math.round(s.x + 2 + k * 4), s.y - Math.round(k * 4), 2, 2);
+      }
+      ctx.restore();
+    } else if (w.type === 'snow') {
+      ctx.save();
+      for (i = 0; i < w.flakes.length; i++) {
+        d = w.flakes[i];
+        if (d.layer === 2) continue;
+        ctx.globalAlpha = d.a * (0.65 + 0.3 * d.layer);
+        ctx.fillStyle = '#eef4ff';
+        var fs = d.r * (1 + d.layer * 0.25);
+        ctx.fillRect(Math.round(d.x), Math.round(d.y), fs, fs);
+      }
+      ctx.restore();
+    }
+    if (w.type === 'storm') {
+      if (w.flash > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(190,215,255,' + (w.flash * 0.38) + ')'; ctx.fillRect(0, 0, W, H); ctx.restore(); }
+      if (w.bolt) {
+        var b = w.bolt, bk = b.t / b.life, ba = (bk < 0.55 ? 1 : 1 - (bk - 0.55) / 0.45);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = ba;
+        var p0 = b.pts[0];
+        for (i = 1; i < b.pts.length; i++) {
+          var p1 = b.pts[i];
+          var segs = Math.max(1, Math.round((p1.y - p0.y) / 6));
+          for (var s2 = 0; s2 < segs; s2++) {
+            var tt = s2 / segs;
+            var lx = p0.x + (p1.x - p0.x) * tt, ly = p0.y + (p1.y - p0.y) * tt;
+            ctx.fillStyle = '#dff0ff';
+            ctx.fillRect(Math.round(lx / 2) * 2 - 3, Math.round(ly / 2) * 2, 6, 4);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(Math.round(lx / 2) * 2 - 1, Math.round(ly / 2) * 2, 2, 4);
+          }
+          p0 = p1;
+        }
+        ctx.restore();
+      }
+    }
+  }
+  function drawWeatherFront(ctx) {
+    var w = G.weather; if (!w || w.type === 'none') return;
+    var i, d;
+    ctx.save();
+    if (w.type === 'rain' || w.type === 'storm') {
+      for (i = 0; i < w.drops.length; i++) {
+        d = w.drops[i]; if (d.layer !== 2) continue;
+        ctx.globalAlpha = d.a * 1.15;
+        ctx.fillStyle = w.type === 'storm' ? '#c4d8f4' : '#b8d2f0';
+        ctx.fillRect(Math.round(d.x), Math.round(d.y), 2, Math.round(d.len));
+        ctx.fillRect(Math.round(d.x) + (w.wind > 110 ? 2 : 0), Math.round(d.y) + Math.round(d.len), 2, 6);
+      }
+    } else if (w.type === 'snow') {
+      for (i = 0; i < w.flakes.length; i++) {
+        d = w.flakes[i]; if (d.layer !== 2) continue;
+        ctx.globalAlpha = d.a * 0.95;
+        ctx.fillStyle = '#ffffff';
+        var fs2 = d.r * 1.8;
+        ctx.fillRect(Math.round(d.x), Math.round(d.y), fs2, fs2);
+      }
+      var sg = ctx.createLinearGradient(0, H - 140, 0, H);
+      sg.addColorStop(0, 'rgba(200,216,240,0)'); sg.addColorStop(1, 'rgba(200,216,240,0.16)');
+      ctx.fillStyle = sg; ctx.fillRect(0, H - 140, W, 140);
+    }
+    ctx.restore();
+  }
+
+  // ==================== Boss 战地形（Boss 醒来后在竞技场升起主题地形）====================
+  // 熔岩巨灵：黑曜石单向平台（站上去可躲地面冲击波）+ 熔岩裂隙；虚空吞噬者：虚空浮石台 + 虚空裂隙
+  // 裂隙平时发光；Boss 狂暴后周期喷发：0.9s 预兆（感叹号 + 收缩圈）→ 0.5s 喷发（站地面裂隙内 1 伤，跳开/上台可躲）
+  function buildArena(b) {
+    var a = b && b.def && b.def.arena; if (!a || G.arena) return;
+    var A = { theme: a.theme, platforms: [], fissures: [], enraged: false, eruptDelay: 0, t: 0 };
+    var i;
+    for (i = 0; i < a.platforms.length; i++) {
+      var pl = { x: a.platforms[i].x, y: a.platforms[i].y, w: a.platforms[i].w, h: 16, arena: true };
+      G.platforms.push(pl); A.platforms.push(pl);
+    }
+    for (i = 0; i < a.fissures.length; i++) {
+      var fs = a.fissures[i];
+      A.fissures.push({ x: fs.x, w: fs.w, cx: fs.x + fs.w / 2, state: 'idle', t: 0, cd: 0.6 + i * 0.8 });
+    }
+    G.arena = A;
+  }
+  function updateArena(dt) {
+    var A = G.arena; if (!A) return;
+    var b = G.boss; if (!b || b.dead) return;
+    A.t += dt;
+    if (!A.enraged) return;
+    if (A.eruptDelay > 0) { A.eruptDelay -= dt; return; }
+    var p = G.player, i;
+    for (i = 0; i < A.fissures.length; i++) {
+      var f = A.fissures[i];
+      if (f.state === 'idle') {
+        f.cd -= dt;
+        if (f.cd <= 0) { f.state = 'warn'; f.t = 0.9; sfx('tele_meteor'); }
+      } else if (f.state === 'warn') {
+        f.t -= dt;
+        if (f.t <= 0) {
+          f.state = 'burst'; f.t = 0.5;
+          sfx(A.theme === 'lava' ? 'wave_fire' : 'sweep_fire'); shakeTier('light');
+          addParts(f.cx + rand(-f.w * 0.3, f.w * 0.3), GY - 10, 18, A.theme === 'lava' ? '#ff9a3d' : '#b07cff', { spd1: 380, up: 460, life: 0.75 });
+          if (p && !p.dead && Math.abs(p.x - f.cx) < f.w / 2 + 12 && p.y > GY - 84) hitPlayer(1, f.cx, 'v');
+        }
+      } else {
+        f.t -= dt;
+        if (f.t <= 0) { f.state = 'idle'; f.cd = 3.6 + rand(0, 1.8); }
+      }
+    }
+  }
+  function drawArenaTerrain(ctx) {
+    var A = G.arena; if (!A) return;
+    var lava = A.theme === 'lava', col = lava ? ['#ff7a2e', '#ffd166', '#5a1a0c'] : ['#a56bff', '#e2ccff', '#241040'];
+    for (var i = 0; i < A.fissures.length; i++) {
+      var f = A.fissures[i], x = f.x, w = f.w, y = GY;
+      if (x + w < G.cam - 60 || x > G.cam + W + 60) continue;
+      var pulse = 0.6 + 0.4 * Math.sin(A.t * 4 + i * 1.7);
+      var hot = f.state === 'warn' ? 1.25 : (f.state === 'burst' ? 1.5 : (A.enraged ? 0.85 : 0.6));
+      ctx.fillStyle = col[2]; ctx.fillRect(x, y - 14, w, 14);          // 像素锯齿裂纹
+      for (var k = 0; k < w; k += 8) {
+        var d = 2 + Math.floor(hash2((x + k) / 8, i) * 3) * 2;
+        ctx.fillStyle = col[1]; ctx.fillRect(x + k, y - 8 - d, 8, 4);
+        ctx.fillStyle = col[0]; ctx.fillRect(x + k + 2, y - 6 - d, 4, 4);
+      }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, 0.42 + 0.3 * pulse * hot);
+      ctx.fillStyle = col[0]; ctx.fillRect(x + 6, y - 6, w - 12, 4);
+      ctx.fillStyle = col[1]; ctx.fillRect(x + 12, y - 10, w - 24, 4);
+      ctx.restore();
+      if (f.state === 'warn') {
+        ctx.save(); ctx.globalAlpha = 0.55 + 0.35 * Math.sin(G.tGlobal * 26);
+        ctx.strokeStyle = col[1]; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(f.cx, y - 6, w / 2 + 10, 15, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        txt(ctx, '!', f.cx, y - 48, 32, col[1], { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+      }
+    }
+  }
+  function drawArenaBurst(ctx) {
+    var A = G.arena; if (!A) return;
+    var col = A.theme === 'lava' ? '#ff8a3d' : '#b07cff', col2 = A.theme === 'lava' ? '#ffe08a' : '#e2ccff';
+    for (var i = 0; i < A.fissures.length; i++) {
+      var f = A.fissures[i]; if (f.state !== 'burst') continue;
+      var k = clamp(f.t / 0.5, 0, 1);
+      var hh = (A.theme === 'lava' ? 170 : 150) * (0.55 + 0.45 * (1 - k * 0.5));
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp(0.85 * k + 0.15, 0, 1);
+      for (var bx = 0; bx < f.w; bx += 12) {
+        var h2 = hh * (0.55 + 0.45 * hash2(bx / 12 + i * 7, 5)) * (0.6 + 0.4 * Math.sin(k * 3.1));
+        ctx.fillStyle = col; ctx.fillRect(f.x + bx + 2, GY - h2, 8, h2);
+        ctx.fillStyle = col2; ctx.fillRect(f.x + bx + 4, GY - h2 * 0.68, 4, h2 * 0.68);
+      }
+      ctx.restore();
+    }
+  }
+
+  // ==================== 光线效果（世界层 additive 辉光）====================
+  function hexRgb(h) {
+    if (!h || h.charAt(0) !== '#') return '255,255,255';
+    if (h.length === 4) h = '#' + h.charAt(1) + h.charAt(1) + h.charAt(2) + h.charAt(2) + h.charAt(3) + h.charAt(3);
+    var n = parseInt(h.slice(1), 16);
+    return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+  }
+  function drawLights(ctx) {
+    var p = G.player, b = G.boss, i, t = G.tGlobal;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    function glow(x, y, r, rgb, a) {
+      if (r <= 0 || a <= 0) return;
+      var g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, 'rgba(' + rgb + ',' + a + ')');
+      g.addColorStop(1, 'rgba(' + rgb + ',0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    // 玩家：英雄主色微光（雷力状态切青色强光）
+    if (p && !p.dead) {
+      if (p.thunderT > 0) glow(p.x, p.y - 50, 190, '127,232,255', 0.30 + 0.08 * Math.sin(t * 12));
+      else glow(p.x, p.y - 46, 130, hexRgb(p.def.color), 0.16 + 0.04 * Math.sin(t * 3));
+      if (p.spdDashT > 0) glow(p.x, p.y - 40, 110, '159,232,255', 0.35);
+    }
+    // Boss 气场
+    if (b && b.awake && !b.dead) glow(b.x - 86, GY - 120, b.enraged ? 320 : 250, hexRgb(b.def.color), (b.enraged ? 0.30 : 0.20) + 0.05 * Math.sin(t * 4));
+    // 弹幕 / 陨石 / 冲击波
+    for (i = 0; i < G.orbs.length; i++) { var o = G.orbs[i]; glow(o.x, o.y, 86, o.kind === 'void' ? '176,124,255' : '255,170,90', 0.34); }
+    for (i = 0; i < G.meteors.length; i++) { var me = G.meteors[i]; glow(me.x, me.y, 110, '255,150,70', 0.42); }
+    for (i = 0; i < G.waves.length; i++) { var wv = G.waves[i]; glow(wv.x, GY - 30, 130, wv.kind === 'lava' ? '255,130,60' : '176,124,255', 0.34); }
+    // 预警圈：越接近落地越亮
+    for (i = 0; i < G.warnRings.length; i++) { var r = G.warnRings[i]; var kk = 1 - clamp(r.t / (r.tMax || 0.95), 0, 1); glow(r.x, GY, 70 + r.r * 0.6, '255,110,70', 0.10 + 0.20 * kk); }
+    // 场景互动物：宝箱 / 金币 / 能量球
+    for (i = 0; i < G.interactables.length; i++) {
+      var it = G.interactables[i];
+      if (it.x < G.cam - 150 || it.x > G.cam + W + 150) continue;
+      if (it.kind === 'chest' && !it.open) glow(it.x, it.y - 30, 90, '255,209,102', 0.25 + 0.08 * Math.sin(t * 5 + it.x));
+      else if (it.kind === 'coin') glow(it.x, it.y - 14, 44, '255,210,74', 0.28);
+      else if (it.kind === 'orb') glow(it.x, it.y - 14, 64, '176,124,255', 0.3);
+    }
+    // 钩点紫光
+    for (i = 0; i < G.grapples.length; i++) { var gp = G.grapples[i]; if (gp.x > G.cam - 200 && gp.x < G.cam + W + 200) glow(gp.x, gp.y, 70, '176,124,255', 0.26); }
+    // Boss 战地形：熔岩 / 虚空裂隙辉光
+    if (G.arena) {
+      var ac = G.arena.theme === 'lava' ? '255,120,50' : '165,107,255';
+      for (i = 0; i < G.arena.fissures.length; i++) {
+        var f = G.arena.fissures[i];
+        if (f.x + f.w < G.cam - 60 || f.x > G.cam + W + 60) continue;
+        var hot = f.state === 'warn' ? 0.36 : (f.state === 'burst' ? 0.6 : (G.arena.enraged ? 0.26 : 0.16));
+        glow(f.cx, GY - 6, f.w * 0.7 + 40, ac, hot + 0.05 * Math.sin(t * 5 + i));
+      }
+    }
+    // 路灯暖光 + 光锥（DECOR 的 lamp）
+    for (i = 0; i < DECOR.length; i++) {
+      var d = DECOR[i]; if (d.kind !== 'lamp') continue;
+      if (d.x < G.cam - 260 || d.x > G.cam + W + 260) continue;
+      var fl = 0.85 + 0.15 * Math.sin(t * 9 + d.x * 0.01) * Math.sin(t * 2.3 + d.x);
+      var lh = d.x + 20;
+      glow(lh, GY - 98, 150, '255,196,120', 0.26 * fl);
+      ctx.save(); ctx.globalAlpha = 0.11 * fl;
+      var lg = ctx.createLinearGradient(0, GY - 98, 0, GY + 6);
+      lg.addColorStop(0, 'rgba(255,206,140,1)'); lg.addColorStop(1, 'rgba(255,206,140,0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.moveTo(lh - 8, GY - 98); ctx.lineTo(lh + 8, GY - 98); ctx.lineTo(lh + 70, GY + 6); ctx.lineTo(lh - 70, GY + 6); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+    // 雷暴闪电瞬间补光
+    if (G.weather && G.weather.flash > 0) glow(G.cam + W * 0.5, 60, 900, '190,215,255', 0.18 * G.weather.flash);
+    ctx.restore();
+  }
+
   // 场景装饰（纯背景，不挡路）：废车 / 路障 / 油桶（按世界坐标固定）
   var DECOR = [
     { kind: 'wreck', x: 470 }, { kind: 'barrier', x: 820 }, { kind: 'barrel', x: 690 },
     { kind: 'wreck', x: 1420 }, { kind: 'barrel', x: 1650 }, { kind: 'barrier', x: 1050 },
     { kind: 'rubble', x: 1780 }, { kind: 'barrier', x: 1990 }, { kind: 'barrel', x: 1240 },
-    { kind: 'wreck', x: 2280 }, { kind: 'rubble', x: 300 }, { kind: 'barrel', x: 2340 }
+    { kind: 'wreck', x: 2280 }, { kind: 'rubble', x: 300 }, { kind: 'barrel', x: 2340 },
+    { kind: 'lamp', x: 180 }, { kind: 'lamp', x: 620 }, { kind: 'lamp', x: 1120 }, { kind: 'lamp', x: 1520 }, { kind: 'lamp', x: 1880 }
   ];
   function drawDecor(ctx) {
     var b = GY + 2;
@@ -2525,6 +3013,17 @@
         ctx.fillStyle = 'rgba(190,110,60,0.55)'; ctx.fillRect(x - 60, b - 34, 18, 10); ctx.fillRect(x + 20, b - 26, 26, 8);
         ctx.fillStyle = '#0d0e12'; ctx.beginPath(); ctx.arc(x - 42, b - 2, 15, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(x + 44, b - 2, 15, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#5b6372'; ctx.beginPath(); ctx.arc(x - 42, b - 2, 6, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(x + 44, b - 2, 6, 0, Math.PI * 2); ctx.fill();
+      } else if (o.kind === 'lamp') {
+        // 像素路灯：灯柱 + 灯臂 + 灯头（暖光光晕与光锥由 drawLights 叠加）
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#0a0b0f'; ctx.fillRect(x - 6, b - 112, 12, 112);
+        ctx.fillStyle = '#2c3140'; ctx.fillRect(x - 2, b - 108, 4, 104);
+        ctx.fillStyle = '#0a0b0f'; ctx.fillRect(x - 4, b - 118, 26, 10);
+        ctx.fillStyle = '#2c3140'; ctx.fillRect(x, b - 114, 20, 4);
+        ctx.fillStyle = '#0a0b0f'; ctx.fillRect(x + 10, b - 110, 20, 12);
+        ctx.fillStyle = '#ffcf7a'; ctx.fillRect(x + 12, b - 102, 16, 6);
+        ctx.fillStyle = '#fff1c4'; ctx.fillRect(x + 14, b - 100, 12, 4);
+        ctx.fillStyle = '#15171d'; ctx.fillRect(x - 10, b - 8, 20, 8);
       }
       ctx.globalAlpha = 1;
     }
@@ -3257,7 +3756,7 @@
     drawKeyCap(ctx, 690, y0, 'S', '翻滚', rollReady ? '无敌帧 · 穿水平弹幕' : ('冷却 ' + p.rollCd.toFixed(1) + 's'), rollReady ? '#9fe8ff' : 'rgba(255,255,255,0.4)', rollReady ? 1 : 0.8);
 
     // ---- 底部右：操作提示（高对比 + 描边阴影）----
-    txt(ctx, 'A/D 移动 · W 跳（空中二段跳） · S 翻滚', W - 28, y0 + 28, 16, 'rgba(255,255,255,0.95)', { align: 'right', weight: 'normal', stroke: 'rgba(0,0,0,0.75)', strokeW: 3 });
+    txt(ctx, 'A/D 移动 · Shift 冲刺 · W 跳 · 空中 S 速降 · S 翻滚', W - 28, y0 + 28, 16, 'rgba(255,255,255,0.95)', { align: 'right', weight: 'normal', stroke: 'rgba(0,0,0,0.75)', strokeW: 3 });
     txt(ctx, 'J 普攻 · K 技能 · L 大招 · P 暂停 · R 重开', W - 28, y0 + 52, 16, 'rgba(255,255,255,0.88)', { align: 'right', weight: 'normal', stroke: 'rgba(0,0,0,0.75)', strokeW: 3 });
     ctx.restore();
   }
@@ -3340,7 +3839,7 @@
   function drawMenu(ctx) {
     // 背景（用当前选中的地图图，慢速平移）
     var img = IMG[G.map.key];
-    if (img) { ctx.imageSmoothingEnabled = true; ctx.drawImage(img, -G.cam, 0, 2048, 1152); }
+    if (img) { ctx.imageSmoothingEnabled = false; ctx.drawImage(img, 0, 0, W, H); }
     ctx.fillStyle = 'rgba(6,8,16,0.66)'; ctx.fillRect(0, 0, W, H);
     var g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, 'rgba(6,8,16,0.55)'); g.addColorStop(0.5, 'rgba(6,8,16,0.25)'); g.addColorStop(1, 'rgba(6,8,16,0.85)');
@@ -3412,7 +3911,7 @@
       ctx.fillStyle = sel2 ? 'rgba(20,24,38,0.92)' : (hov2 ? 'rgba(18,20,32,0.86)' : 'rgba(10,12,20,0.74)'); ctx.fill();
       ctx.lineWidth = sel2 ? 3 : 2; ctx.strokeStyle = sel2 ? m.accent : 'rgba(255,255,255,0.14)'; ctx.stroke();
       var mim = IMG[m.key];
-      if (mim) { ctx.save(); roundRect(ctx, mx + 10, my + 9, 112, 72, 8); ctx.clip(); ctx.imageSmoothingEnabled = true; ctx.drawImage(mim, mx + 10, my + 9, 112, 72); ctx.restore(); }
+      if (mim) { ctx.save(); roundRect(ctx, mx + 10, my + 9, 112, 72, 8); ctx.clip(); ctx.imageSmoothingEnabled = false; ctx.drawImage(mim, mx + 10, my + 9, 112, 72); ctx.restore(); }
       txt(ctx, m.name, mx + 134, my + 34, ts(21), '#fff');
       // B5（B-3）：触屏下地图卡三行字号 ×1.35 并下移行距；BOSS 行改短版避免顶到卡片右缘
       txt(ctx, G.touch ? ('BOSS ' + m.bossName) : ('BOSS：' + m.bossName + '　' + (m.zones ? m.zones.length : 5) + ' 个区域'), mx + 134, my + (G.touch ? 57 : 56), ts(14), m.accent, { shadow: false });
@@ -3424,8 +3923,8 @@
     // 开始按钮
     drawButton(ctx, 'start', W / 2 - 190, 568, 380, 56, G.touch ? '开 始 冒 险' : '开 始 冒 险 （Enter）', true);
     // B5（B-3）：触屏用一句触屏操作说明替换整行键盘提示（按钮/摇杆功能）；第二行地图说明触屏用短版 + 放大字号
-    txt(ctx, G.touch ? '左下摇杆移动（上推跳 / 空中再推二段跳）· 右下按钮：跳 / 攻 / 滚 / 技 / 大 · 右上「Ⅱ」暂停 · 落地前看红圈与「跳！」' : 'A/D 移动 · W 跳（土狼时间 + 跳跃缓冲 + 二段跳） · S 翻滚（无敌帧 · 可取消普攻后摇 · 穿水平弹幕） · J 三段连击（滞空=下劈） · K 技能 · L 大招 · S+跳 下穿平台', W / 2, G.touch ? 650 : 648, ts(14), 'rgba(255,255,255,0.92)', { align: 'center', weight: 'normal', shadow: false });
-    txt(ctx, G.touch ? '5 个区域（路牌指引）· 可破坏油桶/木箱 · 宝箱 · 弹簧板 · 拉杆门 · 击杀 4/8 只弹三选一 · Boss 出招后有 0.4~0.6s 破绽（+35% 伤害）' : '每张地图 5 个区域（路牌指引）· 可破坏油桶/木箱 · 宝箱 · 弹簧板 · 拉杆机关门 · 累计击杀 4/8 只弹出三选一强化 · Boss 出招后有 0.4~0.6s 破绽窗口（+35% 伤害）', W / 2, G.touch ? 680 : 672, ts(13), 'rgba(255,255,255,0.84)', { align: 'center', weight: 'normal', shadow: false });
+    txt(ctx, G.touch ? '左下摇杆移动（上推跳 / 空中再推二段跳）· 右下按钮：跳 / 攻 / 滚 / 冲 / 技 / 大 · 右上「Ⅱ」暂停' : 'A/D 移动 · Shift 冲刺 · W 跳（二段跳） · S 翻滚（无敌帧 · 擦弹回能） · 空中 S 速降 · J 连击 · K 技能 · L 大招 · S+跳 下穿平台', W / 2, G.touch ? 650 : 648, ts(13), 'rgba(255,255,255,0.92)', { align: 'center', weight: 'normal', shadow: false });
+    txt(ctx, G.touch ? '5 区域 · 天气：暴雨 / 风雪 / 雷暴 · Boss 战升起地形 · 宝箱 · 弹簧板 · 击杀 4/8 弹三选一' : '每图 5 区域 + 专属天气（暴雨 / 风雪 / 雷暴）· Boss 战升起地形（浮台 + 狂暴裂隙喷发）· 宝箱 · 弹簧板 · 拉杆门 · 击杀 4/8 弹三选一', W / 2, G.touch ? 680 : 672, ts(12), 'rgba(255,255,255,0.84)', { align: 'center', weight: 'normal', shadow: false });
     if (G.metaOpen) drawWorkshop(ctx);
   }
   // 结算面板（C5：评级大字 S/A/B/C + 用时 / 最高连击 / 受伤 / 金币）
@@ -3576,9 +4075,11 @@
     ctx.translate(sx, sy);
     drawBackground(ctx);
     drawGround(ctx);
+    drawWeatherBack(ctx);
     ctx.save();
     ctx.translate(-Math.round(G.cam), 0);
     drawDecor(ctx);
+    drawArenaTerrain(ctx);
     drawPlatforms(ctx);
     drawSigns(ctx);
     drawGrapples(ctx);
@@ -3593,11 +4094,14 @@
     drawMeteors(ctx);
     drawOrbs(ctx);
     drawWaves(ctx);
+    drawArenaBurst(ctx);
     drawFxLayer(ctx, 'front');
     drawParts(ctx);
+    drawLights(ctx);
     drawTexts(ctx);
     ctx.restore();
     ctx.restore();
+    drawWeatherFront(ctx);
 
     drawHUD(ctx);
     drawBanner(ctx);
@@ -3655,7 +4159,10 @@
       boss: b ? { id: b.id, hp: b.hp, hpShown: +(b.hpShown == null ? b.hp : b.hpShown).toFixed(1), maxHp: b.maxHp, awake: b.awake, state: b.state, action: b.action, lastAction: b.lastAction || null, recoverT: b.recoverT ? +b.recoverT.toFixed(2) : 0, shield: b.shield, stun: +b.stunT.toFixed(2), enraged: b.enraged, dead: b.dead, face: b.face } : null,
       mobs: G.mobs.filter(function (m) { return !m.dead; }).map(function (m) { return m.kind + '@' + Math.round(m.x) + ':' + m.hp + (m.affix ? '/' + m.affix : '') + (m.state && m.state !== 'idle' && m.state !== 'windup' && m.state !== 'fly' ? '/' + m.state : '') + (m.stunT > 0 ? '/stun' : ''); }),
       orbs: G.orbs.length, waves: G.waves.length, rocks: G.rocks.length, warn: G.warnRings.length, meteors: G.meteors.length, fx: G.fx.length,
-      axes: G.axes.length, thunder: p ? +(p.thunderT || 0).toFixed(2) : 0, heroId: p ? p.def.id : null
+      axes: G.axes.length, thunder: p ? +(p.thunderT || 0).toFixed(2) : 0, heroId: p ? p.def.id : null,
+      weather: G.weather ? G.weather.type : null, wind: G.weather ? Math.round(G.weather.wind) : 0, drops: G.weather ? G.weather.drops.length : 0, flakes: G.weather ? G.weather.flakes.length : 0, bolt: !!(G.weather && G.weather.bolt), flash: G.weather ? +G.weather.flash.toFixed(2) : 0,
+      arena: G.arena ? { theme: G.arena.theme, platforms: G.arena.platforms.length, fissures: G.arena.fissures.map(function (f) { return f.state; }), enraged: !!G.arena.enraged } : null,
+      dashCd: p ? +p.spdDashCd.toFixed(2) : 0, dashT: p ? +p.spdDashT.toFixed(2) : 0, airDash: p ? !!p.airDash : false, pdT: p ? +(p.pdT || 0).toFixed(2) : 0
     };
   }
   function autoplayStep() {
