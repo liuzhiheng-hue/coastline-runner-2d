@@ -1,0 +1,9 @@
+[probe] mode=single url=http://127.0.0.1:8765/%E6%B5%B7%E5%B2%B8%E7%96%BE%E8%B7%91%E5%86%92%E9%99%A9%E7%89%88.html server=self
+PASS A0 页面加载进入 menu（真实 rAF 主循环） :: {"consoleErrors":0,"pageErrors":[]}
+PASS A0b 素材零失败 + 150 图（IMG 键 = 150） :: {"state":"menu","fails":0,"imgs":150,"total":150,"keys":150,"muted":false}
+PASS S1 单文件版：无外链 script / 无外链样式（内联） :: {"srcScripts":0,"links":0,"alog":true}
+PASS S2 单文件版：音频总线 + 压缩器 + NOISE 1.6s 可用 :: {"osc":1,"noise":1,"comp":1,"bufSec":1.6,"acState":"running","acTime":0.221,"masterGain":0.85,"cfg":{"threshold":-16,"knee":12,"ratio":8,"attack":0.003000000026077032,"release":0.11999999731779099}}
+PASS S3 单文件版：进入游玩 20 帧无异常 :: {"state":"play","fails":0}
+
+===== [single] total=5 pass=5 fail=0 consoleErrors=0 pageErrors=0 =====
+result -> C:\Users\22792\WorkBuddy\2026-12-25-21-59-09\coastline-runner-2d\production\polish\audio\single_smoke_result.json

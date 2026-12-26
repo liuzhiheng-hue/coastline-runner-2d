@@ -1,0 +1,157 @@
+{
+  "time": "2026-12-25T14:34:14.281Z",
+  "claimA": [
+    {
+      "seed": 3000,
+      "state": "play",
+      "runT": 12.7,
+      "choiceOpen": true,
+      "hp": 1,
+      "kills": 4,
+      "coins": 10,
+      "choices": 1,
+      "bossHp": 170,
+      "bossMax": 170,
+      "grade": null,
+      "maxCombo": 3
+    },
+    {
+      "seed": 3013,
+      "state": "play",
+      "runT": 18.7,
+      "choiceOpen": true,
+      "hp": 2,
+      "kills": 4,
+      "coins": 10,
+      "choices": 1,
+      "bossHp": 170,
+      "bossMax": 170,
+      "grade": null,
+      "maxCombo": 4
+    },
+    {
+      "seed": 3026,
+      "state": "play",
+      "runT": 12,
+      "choiceOpen": true,
+      "hp": 2,
+      "kills": 4,
+      "coins": 10,
+      "choices": 1,
+      "bossHp": 170,
+      "bossMax": 170,
+      "grade": null,
+      "maxCombo": 4
+    },
+    {
+      "seed": 3039,
+      "state": "play",
+      "runT": 11.7,
+      "choiceOpen": true,
+      "hp": 2,
+      "kills": 4,
+      "coins": 11,
+      "choices": 1,
+      "bossHp": 170,
+      "bossMax": 170,
+      "grade": null,
+      "maxCombo": 3
+    },
+    {
+      "seed": 3052,
+      "state": "play",
+      "runT": 14.4,
+      "choiceOpen": true,
+      "hp": 4,
+      "kills": 4,
+      "coins": 10,
+      "choices": 1,
+      "bossHp": 170,
+      "bossMax": 170,
+      "grade": null,
+      "maxCombo": 5
+    },
+    {
+      "seed": 3065,
+      "state": "play",
+      "runT": 14.9,
+      "choiceOpen": true,
+      "hp": 3,
+      "kills": 4,
+      "coins": 11,
+      "choices": 1,
+      "bossHp": 170,
+      "bossMax": 170,
+      "grade": null,
+      "maxCombo": 4
+    }
+  ],
+  "claimA2": [
+    {
+      "seed": 3000,
+      "state": "defeat",
+      "runT": 21.4,
+      "hp": 0,
+      "coins": 15,
+      "grade": "C",
+      "bossHp": 34,
+      "bossMax": 170,
+      "dmgTaken": 6
+    },
+    {
+      "seed": 3013,
+      "state": "defeat",
+      "runT": 26.3,
+      "hp": 0,
+      "coins": 10,
+      "grade": "C",
+      "bossHp": 86,
+      "bossMax": 170,
+      "dmgTaken": 5
+    },
+    {
+      "seed": 3026,
+      "state": "victory",
+      "runT": 24,
+      "hp": 2,
+      "coins": 15,
+      "grade": "A",
+      "bossHp": 0,
+      "bossMax": 170,
+      "dmgTaken": 5
+    },
+    {
+      "seed": 3039,
+      "state": "defeat",
+      "runT": 19.5,
+      "hp": 0,
+      "coins": 11,
+      "grade": "C",
+      "bossHp": 86,
+      "bossMax": 170,
+      "dmgTaken": 5
+    },
+    {
+      "seed": 3052,
+      "state": "victory",
+      "runT": 26.8,
+      "hp": 3,
+      "coins": 10,
+      "grade": "A",
+      "bossHp": 0,
+      "bossMax": 170,
+      "dmgTaken": 3
+    },
+    {
+      "seed": 3065,
+      "state": "defeat",
+      "runT": 25.2,
+      "hp": 0,
+      "coins": 11,
+      "grade": "C",
+      "bossHp": 28,
+      "bossMax": 170,
+      "dmgTaken": 5
+    }
+  ]
+}

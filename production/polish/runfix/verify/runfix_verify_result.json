@@ -1,0 +1,886 @@
+{
+  "time": "2026-12-26T04:42:36.401Z",
+  "chrome": "Chrome/159.0.8154.113",
+  "total": 14,
+  "pass": 14,
+  "fail": 0,
+  "heroK": 2.05,
+  "results": [
+    {
+      "id": "E0",
+      "name": "桌面加载：menu / 150 图 0 失败 / canvas 1280×720 @DPR1",
+      "pass": true,
+      "detail": {
+        "state": "menu",
+        "fails": 0,
+        "imgs": 150,
+        "keys": 150,
+        "dpr": 1,
+        "backing": [
+          1280,
+          720
+        ],
+        "css": [
+          1280,
+          720
+        ]
+      }
+    },
+    {
+      "id": "E0b",
+      "name": "drawImage 钩子就绪（IMG 150 个 key 可反查）",
+      "pass": true,
+      "detail": {
+        "keys": 150,
+        "hooked": true
+      }
+    },
+    {
+      "id": "E1",
+      "name": "5 个英雄 frames.run = run/run_0..3.png（96×64 已加载）；英雄5 复用 hero3_yezhi；scales.run = idle = HERO_K(2.05)",
+      "pass": true,
+      "detail": [
+        {
+          "id": "chixiao",
+          "dir": "hero1_chixiao",
+          "run": [
+            "run/run_0.png 96x64",
+            "run/run_1.png 96x64",
+            "run/run_2.png 96x64",
+            "run/run_3.png 96x64"
+          ],
+          "runK": 2.05,
+          "idleK": 2.05,
+          "idleWH": [
+            46,
+            59
+          ]
+        },
+        {
+          "id": "linjing",
+          "dir": "hero2_linjing",
+          "run": [
+            "run/run_0.png 96x64",
+            "run/run_1.png 96x64",
+            "run/run_2.png 96x64",
+            "run/run_3.png 96x64"
+          ],
+          "runK": 2.05,
+          "idleK": 2.05,
+          "idleWH": [
+            40,
+            59
+          ]
+        },
+        {
+          "id": "yezhi",
+          "dir": "hero3_yezhi",
+          "run": [
+            "run/run_0.png 96x64",
+            "run/run_1.png 96x64",
+            "run/run_2.png 96x64",
+            "run/run_3.png 96x64"
+          ],
+          "runK": 2.05,
+          "idleK": 2.05,
+          "idleWH": [
+            27,
+            59
+          ]
+        },
+        {
+          "id": "liangzi",
+          "dir": "hero4_liangzi",
+          "run": [
+            "run/run_0.png 96x64",
+            "run/run_1.png 96x64",
+            "run/run_2.png 96x64",
+            "run/run_3.png 96x64"
+          ],
+          "runK": 2.05,
+          "idleK": 2.05,
+          "idleWH": [
+            35,
+            58
+          ]
+        },
+        {
+          "id": "ling",
+          "dir": "hero3_yezhi",
+          "run": [
+            "run/run_0.png 96x64",
+            "run/run_1.png 96x64",
+            "run/run_2.png 96x64",
+            "run/run_3.png 96x64"
+          ],
+          "runK": 2.05,
+          "idleK": 2.05,
+          "idleWH": [
+            27,
+            59
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E2",
+      "name": "5 英雄向右/向左真跑（各 36 步）：drawImage 记录到的跑动帧只有 run_0..3 且按 0→1→2→3 循环；向右 transform.a=+1、向左 -1；绘制尺寸恒 196.8×131.2（k=2.05）",
+      "pass": true,
+      "detail": [
+        {
+          "id": "chixiao",
+          "dir": "hero1_chixiao",
+          "runK": 2.05,
+          "R": {
+            "from": 80,
+            "to": 248,
+            "face": 1,
+            "faceMark": 1,
+            "n": 36,
+            "uniq": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "seq": "000000011111122222233333000000111111",
+            "a": {
+              "1": 36
+            },
+            "sizes": {
+              "196.8x131.2": 36
+            }
+          },
+          "L": {
+            "from": 248,
+            "to": 115,
+            "face": -1,
+            "n": 35,
+            "uniq": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "seq": "22220000000111111222222333330000001",
+            "a": {
+              "-1": 35
+            },
+            "sizes": {
+              "196.8x131.2": 35
+            }
+          }
+        },
+        {
+          "id": "linjing",
+          "dir": "hero2_linjing",
+          "runK": 2.05,
+          "R": {
+            "from": 80,
+            "to": 248,
+            "face": 1,
+            "faceMark": 1,
+            "n": 36,
+            "uniq": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "seq": "000000011111122222233333000000111111",
+            "a": {
+              "1": 36
+            },
+            "sizes": {
+              "196.8x131.2": 36
+            }
+          },
+          "L": {
+            "from": 248,
+            "to": 115,
+            "face": -1,
+            "n": 35,
+            "uniq": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "seq": "22220000000111111222222333330000001",
+            "a": {
+              "-1": 35
+            },
+            "sizes": {
+              "196.8x131.2": 35
+            }
+          }
+        },
+        {
+          "id": "yezhi",
+          "dir": "hero3_yezhi",
+          "runK": 2.05,
+          "R": {
+            "from": 80,
+            "to": 248,
+            "face": 1,
+            "faceMark": 1,
+            "n": 36,
+            "uniq": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "seq": "000000011111122222233333000000111111",
+            "a": {
+              "1": 36
+            },
+            "sizes": {
+              "196.8x131.2": 36
+            }
+          },
+          "L": {
+            "from": 248,
+            "to": 115,
+            "face": -1,
+            "n": 35,
+            "uniq": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "seq": "22220000000111111222222333330000001",
+            "a": {
+              "-1": 35
+            },
+            "sizes": {
+              "196.8x131.2": 35
+            }
+          }
+        },
+        {
+          "id": "liangzi",
+          "dir": "hero4_liangzi",
+          "runK": 2.05,
+          "R": {
+            "from": 80,
+            "to": 248,
+            "face": 1,
+            "faceMark": 1,
+            "n": 36,
+            "uniq": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "seq": "000000011111122222233333000000111111",
+            "a": {
+              "1": 36
+            },
+            "sizes": {
+              "196.8x131.2": 36
+            }
+          },
+          "L": {
+            "from": 248,
+            "to": 115,
+            "face": -1,
+            "n": 35,
+            "uniq": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "seq": "22220000000111111222222333330000001",
+            "a": {
+              "-1": 35
+            },
+            "sizes": {
+              "196.8x131.2": 35
+            }
+          }
+        },
+        {
+          "id": "ling",
+          "dir": "hero3_yezhi",
+          "runK": 2.05,
+          "R": {
+            "from": 80,
+            "to": 248,
+            "face": 1,
+            "faceMark": 1,
+            "n": 36,
+            "uniq": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "seq": "000000011111122222233333000000111111",
+            "a": {
+              "1": 36
+            },
+            "sizes": {
+              "196.8x131.2": 36
+            }
+          },
+          "L": {
+            "from": 248,
+            "to": 115,
+            "face": -1,
+            "n": 35,
+            "uniq": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "seq": "22220000000111111222222333330000001",
+            "a": {
+              "-1": 35
+            },
+            "sizes": {
+              "196.8x131.2": 35
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "E3",
+      "name": "逐帧像素：4 帧跑动帧 脚底=feet-1（贴地线，Δ0px）、渲染总高 4 帧一致（Δ0px）、每帧画的都是目标素材（drew=1）",
+      "pass": true,
+      "detail": [
+        {
+          "id": "chixiao",
+          "feet": 606,
+          "bottom": [
+            605,
+            605,
+            605,
+            605
+          ],
+          "h": [
+            117,
+            117,
+            117,
+            117
+          ],
+          "px": [
+            5188,
+            4026,
+            4355,
+            4023
+          ]
+        },
+        {
+          "id": "linjing",
+          "feet": 606,
+          "bottom": [
+            605,
+            605,
+            605,
+            605
+          ],
+          "h": [
+            115,
+            115,
+            115,
+            115
+          ],
+          "px": [
+            5268,
+            3621,
+            4125,
+            4256
+          ]
+        },
+        {
+          "id": "yezhi",
+          "feet": 606,
+          "bottom": [
+            605,
+            605,
+            605,
+            605
+          ],
+          "h": [
+            119,
+            119,
+            119,
+            119
+          ],
+          "px": [
+            4096,
+            3831,
+            4160,
+            3851
+          ]
+        },
+        {
+          "id": "liangzi",
+          "feet": 606,
+          "bottom": [
+            605,
+            605,
+            605,
+            605
+          ],
+          "h": [
+            115,
+            115,
+            115,
+            115
+          ],
+          "px": [
+            3914,
+            4043,
+            4506,
+            3892
+          ]
+        },
+        {
+          "id": "ling",
+          "feet": 606,
+          "bottom": [
+            605,
+            605,
+            605,
+            605
+          ],
+          "h": [
+            119,
+            119,
+            119,
+            119
+          ],
+          "px": [
+            4096,
+            3831,
+            4160,
+            3851
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E4",
+      "name": "跑动转待机（松键｜vx=0）高度变化 ≤3px、脚底同一行（k=HERO_K 固定，切状态不跳大小）",
+      "pass": true,
+      "detail": [
+        {
+          "id": "chixiao",
+          "runH": 117,
+          "idleH": 119,
+          "delta": 2,
+          "runBottom": 605,
+          "idleBottom": 605
+        },
+        {
+          "id": "linjing",
+          "runH": 115,
+          "idleH": 117,
+          "delta": 2,
+          "runBottom": 605,
+          "idleBottom": 605
+        },
+        {
+          "id": "yezhi",
+          "runH": 119,
+          "idleH": 121,
+          "delta": 2,
+          "runBottom": 605,
+          "idleBottom": 605
+        },
+        {
+          "id": "liangzi",
+          "runH": 115,
+          "idleH": 117,
+          "delta": 2,
+          "runBottom": 605,
+          "idleBottom": 605
+        },
+        {
+          "id": "ling",
+          "runH": 119,
+          "idleH": 121,
+          "delta": 2,
+          "runBottom": 605,
+          "idleBottom": 605
+        }
+      ]
+    },
+    {
+      "id": "E5",
+      "name": "跑动帧 face=-1（向左）与 face=+1（向右）像素互为关于 p.x 的水平镜像（bbox 镜像和 = 2x-1 ±1px，像素 IoU ≥0.93）→ flip = p.face<0 生效",
+      "pass": true,
+      "detail": [
+        {
+          "id": "chixiao",
+          "iou": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mirrorL": [
+            339,
+            339,
+            339,
+            339
+          ],
+          "mirrorR": [
+            339,
+            339,
+            339,
+            339
+          ]
+        },
+        {
+          "id": "linjing",
+          "iou": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mirrorL": [
+            339,
+            339,
+            339,
+            339
+          ],
+          "mirrorR": [
+            339,
+            339,
+            339,
+            339
+          ]
+        },
+        {
+          "id": "yezhi",
+          "iou": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mirrorL": [
+            339,
+            339,
+            339,
+            339
+          ],
+          "mirrorR": [
+            339,
+            339,
+            339,
+            339
+          ]
+        },
+        {
+          "id": "liangzi",
+          "iou": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mirrorL": [
+            339,
+            339,
+            339,
+            339
+          ],
+          "mirrorR": [
+            339,
+            339,
+            339,
+            339
+          ]
+        },
+        {
+          "id": "ling",
+          "iou": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "mirrorL": [
+            339,
+            339,
+            339,
+            339
+          ],
+          "mirrorR": [
+            339,
+            339,
+            339,
+            339
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E6",
+      "name": "重拍 docs/preview/25_adv_run_right.png：画的是新 run 帧、transform.a=+1（不翻转）、face=+1、vx>0、从 380 向右跑出 14 步",
+      "pass": true,
+      "detail": {
+        "face": 1,
+        "vx": 310,
+        "runT": 0.191,
+        "x": 439,
+        "banner": "坍塌大道",
+        "hero": [
+          [
+            "sprites/heroes/hero1_chixiao/run/run_2.png",
+            1,
+            196.8,
+            131.2
+          ],
+          [
+            "sprites/heroes/hero1_chixiao/base/base_0.png",
+            1,
+            46,
+            62
+          ]
+        ]
+      }
+    },
+    {
+      "id": "E7",
+      "name": "重拍 docs/preview/26_adv_run_left.png：画的是新 run 帧、transform.a=-1（已翻转）、face=-1、vx<0、从 760 向左跑出 14 步",
+      "pass": true,
+      "detail": {
+        "face": -1,
+        "vx": -310,
+        "runT": 0.382,
+        "x": 701,
+        "banner": "残骸高架",
+        "hero": [
+          [
+            "sprites/heroes/hero1_chixiao/run/run_0.png",
+            -1,
+            196.8,
+            131.2
+          ],
+          [
+            "sprites/heroes/hero1_chixiao/base/base_0.png",
+            1,
+            46,
+            62
+          ]
+        ]
+      }
+    },
+    {
+      "id": "E8",
+      "name": "截图落盘：docs/preview/25、26 与 verify/shots 副本均为 1280×720 PNG",
+      "pass": true,
+      "detail": {
+        "b25": 768420,
+        "b26": 766899
+      }
+    },
+    {
+      "id": "B0",
+      "name": "单文件版加载：menu / 150 图 0 失败 / 1280×720 / 含 __ASSET_DATA__",
+      "pass": true,
+      "detail": {
+        "state": "menu",
+        "fails": 0,
+        "imgs": 150,
+        "backing": [
+          1280,
+          720
+        ],
+        "hasAssetData": true
+      }
+    },
+    {
+      "id": "B1",
+      "name": "单文件内联素材：16 张新 run 帧全在内联表，旧 run 帧（actions_0/1、moves_0、hero1/2/4 base_1/2）0 残留",
+      "pass": true,
+      "detail": {
+        "inlineTotal": 150,
+        "runKeys": 16,
+        "sample": [
+          "sprites/heroes/hero1_chixiao/run/run_0.png",
+          "sprites/heroes/hero1_chixiao/run/run_1.png",
+          "sprites/heroes/hero1_chixiao/run/run_2.png",
+          "sprites/heroes/hero1_chixiao/run/run_3.png"
+        ],
+        "oldHeroRunKeys": []
+      }
+    },
+    {
+      "id": "B2",
+      "name": "单文件版 5 英雄右/左真跑：run_0..3 循环、flip 正确、尺寸恒定（与新素材一致）",
+      "pass": true,
+      "detail": [
+        {
+          "id": "chixiao",
+          "R": {
+            "uniq": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "a": {
+              "1": 36
+            },
+            "face": 1,
+            "n": 36
+          },
+          "L": {
+            "uniq": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "a": {
+              "-1": 35
+            },
+            "face": -1,
+            "n": 35
+          }
+        },
+        {
+          "id": "linjing",
+          "R": {
+            "uniq": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "a": {
+              "1": 36
+            },
+            "face": 1,
+            "n": 36
+          },
+          "L": {
+            "uniq": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "a": {
+              "-1": 35
+            },
+            "face": -1,
+            "n": 35
+          }
+        },
+        {
+          "id": "yezhi",
+          "R": {
+            "uniq": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "a": {
+              "1": 36
+            },
+            "face": 1,
+            "n": 36
+          },
+          "L": {
+            "uniq": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "a": {
+              "-1": 35
+            },
+            "face": -1,
+            "n": 35
+          }
+        },
+        {
+          "id": "liangzi",
+          "R": {
+            "uniq": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "a": {
+              "1": 36
+            },
+            "face": 1,
+            "n": 36
+          },
+          "L": {
+            "uniq": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "a": {
+              "-1": 35
+            },
+            "face": -1,
+            "n": 35
+          }
+        },
+        {
+          "id": "ling",
+          "R": {
+            "uniq": [
+              0,
+              1,
+              2,
+              3
+            ],
+            "a": {
+              "1": 36
+            },
+            "face": 1,
+            "n": 36
+          },
+          "L": {
+            "uniq": [
+              2,
+              0,
+              1,
+              3
+            ],
+            "a": {
+              "-1": 35
+            },
+            "face": -1,
+            "n": 35
+          }
+        }
+      ]
+    },
+    {
+      "id": "B3",
+      "name": "开发页 + 单文件页全程零 console.error / 零 pageerror / 零资源加载失败",
+      "pass": true,
+      "detail": {
+        "consoleErrors": 0,
+        "pageErrors": [],
+        "failedRequests": []
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}

@@ -1,0 +1,95 @@
+{
+  "repo": "coastline-runner-2d",
+  "commit": "858e529",
+  "date": "2026-12-25T15:05:43.355Z",
+  "runs": [
+    {
+      "file": "log_official_smoke_pre.txt",
+      "total": 57,
+      "pass": 57,
+      "fail": 0,
+      "errs": 0,
+      "crash": false
+    },
+    {
+      "file": "log_official_smoke_pre_run2.txt",
+      "total": 57,
+      "pass": 57,
+      "fail": 0,
+      "errs": 0,
+      "crash": false
+    },
+    {
+      "file": "log_official_smoke_pre_run3.txt",
+      "total": 57,
+      "pass": 57,
+      "fail": 0,
+      "errs": 2,
+      "crash": false
+    },
+    {
+      "file": "log_official_smoke_pre_run4.txt",
+      "total": 57,
+      "pass": 57,
+      "fail": 0,
+      "errs": 0,
+      "crash": false
+    },
+    {
+      "file": "log_official_smoke_pre_run5.txt",
+      "total": 57,
+      "pass": 57,
+      "fail": 0,
+      "errs": 1,
+      "crash": false
+    },
+    {
+      "file": "log_official_smoke_pre_run6.txt",
+      "total": 57,
+      "pass": 57,
+      "fail": 0,
+      "errs": 3,
+      "crash": false
+    },
+    {
+      "file": "log_official_smoke_single_run1.txt",
+      "total": 56,
+      "pass": 56,
+      "fail": 0,
+      "errs": 0,
+      "crash": false
+    },
+    {
+      "file": "log_official_smoke_single_run2.txt",
+      "total": 56,
+      "pass": 56,
+      "fail": 0,
+      "errs": 0,
+      "crash": false
+    },
+    {
+      "file": "log_official_smoke_tuned_run7.txt",
+      "total": 57,
+      "pass": 57,
+      "fail": 0,
+      "errs": 0,
+      "crash": false
+    },
+    {
+      "file": "log_official_smoke_tuned_run8.txt",
+      "total": 57,
+      "pass": 57,
+      "fail": 0,
+      "errs": 0,
+      "crash": false
+    },
+    {
+      "file": "log_official_smoke_tuned_run9.txt",
+      "total": 57,
+      "pass": 57,
+      "fail": 0,
+      "errs": 0,
+      "crash": false
+    }
+  ]
+}

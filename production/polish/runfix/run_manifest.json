@@ -1,0 +1,906 @@
+{
+  "meta": {
+    "task": "T-R1 跑动帧修复：真跑姿关键帧 + 统一画布/脚底基线",
+    "author": "art-director（林绘澄）",
+    "canvas": {
+      "w": 96,
+      "h": 64
+    },
+    "face": "right",
+    "feet_row": 63,
+    "center_x": 48,
+    "pixel_style": {
+      "colors": 20,
+      "outline_rgb": [
+        24,
+        18,
+        28
+      ],
+      "alpha": "binary (0/255)"
+    },
+    "run_fps_suggest": 11,
+    "loop": "0→1→2→3→0（contact A → passing A → contact B → passing B）",
+    "notes": "像素高度按「主体高度」逐帧归一（同一角色各帧像素密度一致）；runtime k 只需按画布高度固定即可。"
+  },
+  "heroes": {
+    "hero1_chixiao": {
+      "dir": "sprites/heroes/hero1_chixiao/run/",
+      "canvas": {
+        "w": 96,
+        "h": 64
+      },
+      "feet_row": 63,
+      "center_x": 48,
+      "face": "right",
+      "frames": [
+        {
+          "file": "run_0.png",
+          "assetKey": "sprites/heroes/hero1_chixiao/run/run_0.png",
+          "role": "contact A（前腿前伸落地，后腿折叠抬起）",
+          "source": "existing:hero1_chixiao_base__base__c1.png",
+          "flip": false,
+          "scale": 0.15805,
+          "bbox": [
+            26,
+            7,
+            71,
+            63
+          ],
+          "bbox_w": 46,
+          "bbox_h": 57,
+          "feet_y": 63,
+          "top_y": 7,
+          "body_top": 8,
+          "body_bottom": 62,
+          "body_h": 55,
+          "body_cx": 48.5,
+          "alpha_pixels": 1244
+        },
+        {
+          "file": "run_1.png",
+          "assetKey": "sprites/heroes/hero1_chixiao/run/run_1.png",
+          "role": "passing A（支撑腿垂直，另一膝前顶）",
+          "source": "generated:hero1_run_ai_v1.png#0",
+          "flip": false,
+          "scale": 0.06138,
+          "bbox": [
+            29,
+            7,
+            66,
+            63
+          ],
+          "bbox_w": 38,
+          "bbox_h": 57,
+          "feet_y": 63,
+          "top_y": 7,
+          "body_top": 8,
+          "body_bottom": 62,
+          "body_h": 55,
+          "body_cx": 47.5,
+          "alpha_pixels": 961
+        },
+        {
+          "file": "run_2.png",
+          "assetKey": "sprites/heroes/hero1_chixiao/run/run_2.png",
+          "role": "contact B（换腿前伸落地）",
+          "source": "generated:hero1_run_ai_v1.png#1",
+          "flip": false,
+          "scale": 0.06181,
+          "bbox": [
+            26,
+            7,
+            69,
+            63
+          ],
+          "bbox_w": 44,
+          "bbox_h": 57,
+          "feet_y": 63,
+          "top_y": 7,
+          "body_top": 8,
+          "body_bottom": 62,
+          "body_h": 55,
+          "body_cx": 47.5,
+          "alpha_pixels": 1037
+        },
+        {
+          "file": "run_3.png",
+          "assetKey": "sprites/heroes/hero1_chixiao/run/run_3.png",
+          "role": "passing B（前膝前顶 / 后腿蹬地）",
+          "source": "existing:hero1_chixiao_actions__actions__c0.png",
+          "flip": false,
+          "scale": 0.11951,
+          "bbox": [
+            27,
+            7,
+            67,
+            63
+          ],
+          "bbox_w": 41,
+          "bbox_h": 57,
+          "feet_y": 63,
+          "top_y": 7,
+          "body_top": 8,
+          "body_bottom": 62,
+          "body_h": 55,
+          "body_cx": 47.5,
+          "alpha_pixels": 955
+        }
+      ],
+      "stats": {
+        "frames": 4,
+        "bbox_h_range": [
+          57,
+          57
+        ],
+        "body_h_range": [
+          55,
+          55
+        ],
+        "feet_y_unique": [
+          63
+        ],
+        "body_cx_range": [
+          47.5,
+          48.5
+        ]
+      },
+      "render": {
+        "reference_pixel_height": 56,
+        "character_pixel_height_in_canvas": [
+          55,
+          55
+        ],
+        "suggested_k": 2.05,
+        "suggested_k_note": "建议 K.run = HERO_K(2.05) 固定：角色渲染身高 113px ≈ 待机 119px（画布 64 -> 131px 高，透明留白可接受）。",
+        "k_auto_if_unchanged_engine": {
+          "value": 1.8898,
+          "note": "若不改 computeHeroScales：run 帧全为 64px 高，公式自动得 k=1.8898（四帧恒定）；角色渲染 104px，比待机(119px) 小约 13%，可接受但不建议。"
+        },
+        "idle": {
+          "file": "base/base_0.png",
+          "imgH": 59,
+          "contentH": 58,
+          "rendered_content_px_at_HERO_K": 119
+        },
+        "new_rendered_body_px_at_HERO_K": [
+          113,
+          113,
+          113,
+          113
+        ],
+        "new_rendered_body_px_at_auto_k": [
+          104,
+          104,
+          104,
+          104
+        ],
+        "old_run_before": {
+          "frames": [
+            {
+              "file": "actions/actions_0.png",
+              "imgW": 45,
+              "imgH": 61,
+              "contentH": 60
+            },
+            {
+              "file": "actions/actions_1.png",
+              "imgW": 41,
+              "imgH": 61,
+              "contentH": 60
+            },
+            {
+              "file": "base/base_1.png",
+              "imgW": 38,
+              "imgH": 48,
+              "contentH": 47
+            },
+            {
+              "file": "base/base_2.png",
+              "imgW": 40,
+              "imgH": 57,
+              "contentH": 56
+            }
+          ],
+          "k_old": 1.9828,
+          "rendered_img_h": [
+            121,
+            121,
+            95,
+            113
+          ],
+          "rendered_content_h": [
+            119,
+            119,
+            93,
+            111
+          ],
+          "delta_img_h": 26,
+          "delta_content_h": 26
+        },
+        "new_run_after": {
+          "rendered_body_h_all_equal": true,
+          "delta_px": 0,
+          "feet_y_all_equal": [
+            63
+          ],
+          "bbox_h": [
+            57
+          ],
+          "body_h": [
+            55
+          ],
+          "body_cx": [
+            48.5,
+            47.5,
+            47.5,
+            47.5
+          ]
+        },
+        "known_flaws": "run_1/run_2 来自 AI 生成：双刀火焰比概念图略小、发梢火焰略高 1~2px；头巾飘带更简化。"
+      }
+    },
+    "hero2_linjing": {
+      "dir": "sprites/heroes/hero2_linjing/run/",
+      "canvas": {
+        "w": 96,
+        "h": 64
+      },
+      "feet_row": 63,
+      "center_x": 48,
+      "face": "right",
+      "frames": [
+        {
+          "file": "run_0.png",
+          "assetKey": "sprites/heroes/hero2_linjing/run/run_0.png",
+          "role": "contact A（盾在前，前腿前伸）",
+          "source": "existing:hero2_linjing_base__base__c1.png",
+          "flip": false,
+          "scale": 0.15517,
+          "bbox": [
+            25,
+            8,
+            71,
+            63
+          ],
+          "bbox_w": 47,
+          "bbox_h": 56,
+          "feet_y": 63,
+          "top_y": 8,
+          "body_top": 9,
+          "body_bottom": 62,
+          "body_h": 54,
+          "body_cx": 48.0,
+          "alpha_pixels": 1255
+        },
+        {
+          "file": "run_1.png",
+          "assetKey": "sprites/heroes/hero2_linjing/run/run_1.png",
+          "role": "passing A（支撑腿垂直，另一膝前顶，剑后摆）",
+          "source": "generated:hero2_run_passingA_v2.png#0",
+          "flip": false,
+          "scale": 0.06327,
+          "bbox": [
+            30,
+            8,
+            65,
+            63
+          ],
+          "bbox_w": 36,
+          "bbox_h": 56,
+          "feet_y": 63,
+          "top_y": 8,
+          "body_top": 9,
+          "body_bottom": 62,
+          "body_h": 54,
+          "body_cx": 47.5,
+          "alpha_pixels": 870
+        },
+        {
+          "file": "run_2.png",
+          "assetKey": "sprites/heroes/hero2_linjing/run/run_2.png",
+          "role": "contact B（镜像自原生朝左素材，剑在前）",
+          "source": "existing:hero2_linjing_moves__moves__c0.png",
+          "flip": true,
+          "scale": 0.08836,
+          "bbox": [
+            28,
+            8,
+            70,
+            63
+          ],
+          "bbox_w": 43,
+          "bbox_h": 56,
+          "feet_y": 63,
+          "top_y": 8,
+          "body_top": 9,
+          "body_bottom": 62,
+          "body_h": 54,
+          "body_cx": 48.5,
+          "alpha_pixels": 978
+        },
+        {
+          "file": "run_3.png",
+          "assetKey": "sprites/heroes/hero2_linjing/run/run_3.png",
+          "role": "passing B（紧凑过渡，盾前收）",
+          "source": "generated:hero2_run_passingB_v2.png#0",
+          "flip": false,
+          "scale": 0.06245,
+          "bbox": [
+            27,
+            8,
+            70,
+            63
+          ],
+          "bbox_w": 44,
+          "bbox_h": 56,
+          "feet_y": 63,
+          "top_y": 8,
+          "body_top": 9,
+          "body_bottom": 62,
+          "body_h": 54,
+          "body_cx": 48.5,
+          "alpha_pixels": 1019
+        }
+      ],
+      "stats": {
+        "frames": 4,
+        "bbox_h_range": [
+          56,
+          56
+        ],
+        "body_h_range": [
+          54,
+          54
+        ],
+        "feet_y_unique": [
+          63
+        ],
+        "body_cx_range": [
+          47.5,
+          48.5
+        ]
+      },
+      "render": {
+        "reference_pixel_height": 56,
+        "character_pixel_height_in_canvas": [
+          54,
+          54
+        ],
+        "suggested_k": 2.05,
+        "suggested_k_note": "建议 K.run = HERO_K(2.05) 固定：角色渲染身高 111px ≈ 待机 117px（画布 64 -> 131px 高，透明留白可接受）。",
+        "k_auto_if_unchanged_engine": {
+          "value": 1.8898,
+          "note": "若不改 computeHeroScales：run 帧全为 64px 高，公式自动得 k=1.8898（四帧恒定）；角色渲染 102px，比待机(117px) 小约 13%，可接受但不建议。"
+        },
+        "idle": {
+          "file": "base/base_0.png",
+          "imgH": 59,
+          "contentH": 57,
+          "rendered_content_px_at_HERO_K": 117
+        },
+        "new_rendered_body_px_at_HERO_K": [
+          111,
+          111,
+          111,
+          111
+        ],
+        "new_rendered_body_px_at_auto_k": [
+          102,
+          102,
+          102,
+          102
+        ],
+        "old_run_before": {
+          "frames": [
+            {
+              "file": "actions/actions_0.png",
+              "imgW": 41,
+              "imgH": 54,
+              "contentH": 54
+            },
+            {
+              "file": "actions/actions_1.png",
+              "imgW": 38,
+              "imgH": 62,
+              "contentH": 60
+            },
+            {
+              "file": "base/base_1.png",
+              "imgW": 41,
+              "imgH": 51,
+              "contentH": 48
+            },
+            {
+              "file": "base/base_2.png",
+              "imgW": 36,
+              "imgH": 57,
+              "contentH": 55
+            }
+          ],
+          "k_old": 2.1219,
+          "rendered_img_h": [
+            115,
+            132,
+            108,
+            121
+          ],
+          "rendered_content_h": [
+            115,
+            127,
+            102,
+            117
+          ],
+          "delta_img_h": 24,
+          "delta_content_h": 25
+        },
+        "new_run_after": {
+          "rendered_body_h_all_equal": true,
+          "delta_px": 0,
+          "feet_y_all_equal": [
+            63
+          ],
+          "bbox_h": [
+            56
+          ],
+          "body_h": [
+            54
+          ],
+          "body_cx": [
+            48.0,
+            47.5,
+            48.5,
+            48.5
+          ]
+        },
+        "known_flaws": "run_1/run_3 来自 AI 生成：盾始终举在胸前（生成模型没有画出「盾后摆」的 passing A），剑在后摆；run_2 由原生朝左素材镜像，裙摆比其它帧宽一点、头部略低。"
+      }
+    },
+    "hero3_yezhi": {
+      "dir": "sprites/heroes/hero3_yezhi/run/",
+      "canvas": {
+        "w": 96,
+        "h": 64
+      },
+      "feet_row": 63,
+      "center_x": 48,
+      "face": "right",
+      "frames": [
+        {
+          "file": "run_0.png",
+          "assetKey": "sprites/heroes/hero3_yezhi/run/run_0.png",
+          "role": "contact A（前腿前伸，后腿折叠）",
+          "source": "existing:hero3_yezhi_actions__actions__c0.png",
+          "flip": false,
+          "scale": 0.13688,
+          "bbox": [
+            26,
+            6,
+            69,
+            63
+          ],
+          "bbox_w": 44,
+          "bbox_h": 58,
+          "feet_y": 63,
+          "top_y": 6,
+          "body_top": 7,
+          "body_bottom": 62,
+          "body_h": 56,
+          "body_cx": 47.5,
+          "alpha_pixels": 981
+        },
+        {
+          "file": "run_1.png",
+          "assetKey": "sprites/heroes/hero3_yezhi/run/run_1.png",
+          "role": "passing A（支撑腿垂直，另一膝前顶，拳收胸前）",
+          "source": "generated:hero3_run_ai_v1.png#0",
+          "flip": false,
+          "scale": 0.06613,
+          "bbox": [
+            31,
+            6,
+            64,
+            63
+          ],
+          "bbox_w": 34,
+          "bbox_h": 58,
+          "feet_y": 63,
+          "top_y": 6,
+          "body_top": 7,
+          "body_bottom": 62,
+          "body_h": 56,
+          "body_cx": 47.5,
+          "alpha_pixels": 910
+        },
+        {
+          "file": "run_2.png",
+          "assetKey": "sprites/heroes/hero3_yezhi/run/run_2.png",
+          "role": "contact B（换腿前伸落地）",
+          "source": "generated:hero3_run_ai_v1.png#1",
+          "flip": false,
+          "scale": 0.06473,
+          "bbox": [
+            26,
+            6,
+            70,
+            63
+          ],
+          "bbox_w": 45,
+          "bbox_h": 58,
+          "feet_y": 63,
+          "top_y": 6,
+          "body_top": 7,
+          "body_bottom": 62,
+          "body_h": 56,
+          "body_cx": 48.0,
+          "alpha_pixels": 997
+        },
+        {
+          "file": "run_3.png",
+          "assetKey": "sprites/heroes/hero3_yezhi/run/run_3.png",
+          "role": "passing B（另一膝前顶，拳收胸前）",
+          "source": "generated:hero3_run_passingB_v1.png#0",
+          "flip": false,
+          "scale": 0.061,
+          "bbox": [
+            31,
+            6,
+            64,
+            63
+          ],
+          "bbox_w": 34,
+          "bbox_h": 58,
+          "feet_y": 63,
+          "top_y": 6,
+          "body_top": 7,
+          "body_bottom": 62,
+          "body_h": 56,
+          "body_cx": 47.5,
+          "alpha_pixels": 914
+        }
+      ],
+      "stats": {
+        "frames": 4,
+        "bbox_h_range": [
+          58,
+          58
+        ],
+        "body_h_range": [
+          56,
+          56
+        ],
+        "feet_y_unique": [
+          63
+        ],
+        "body_cx_range": [
+          47.5,
+          48.0
+        ]
+      },
+      "render": {
+        "reference_pixel_height": 56,
+        "character_pixel_height_in_canvas": [
+          56,
+          56
+        ],
+        "suggested_k": 2.05,
+        "suggested_k_note": "建议 K.run = HERO_K(2.05) 固定：角色渲染身高 115px ≈ 待机 121px（画布 64 -> 131px 高，透明留白可接受）。",
+        "k_auto_if_unchanged_engine": {
+          "value": 1.8898,
+          "note": "若不改 computeHeroScales：run 帧全为 64px 高，公式自动得 k=1.8898（四帧恒定）；角色渲染 106px，比待机(121px) 小约 12%，可接受但不建议。"
+        },
+        "idle": {
+          "file": "base/base_0.png",
+          "imgH": 59,
+          "contentH": 59,
+          "rendered_content_px_at_HERO_K": 121
+        },
+        "new_rendered_body_px_at_HERO_K": [
+          115,
+          115,
+          115,
+          115
+        ],
+        "new_rendered_body_px_at_auto_k": [
+          106,
+          106,
+          106,
+          106
+        ],
+        "old_run_before": {
+          "frames": [
+            {
+              "file": "actions/actions_0.png",
+              "imgW": 39,
+              "imgH": 51,
+              "contentH": 51
+            },
+            {
+              "file": "actions/actions_1.png",
+              "imgW": 32,
+              "imgH": 51,
+              "contentH": 51
+            },
+            {
+              "file": "base/base_1.png",
+              "imgW": 45,
+              "imgH": 58,
+              "contentH": 47
+            },
+            {
+              "file": "moves/moves_0.png",
+              "imgW": 45,
+              "imgH": 69,
+              "contentH": 69
+            }
+          ],
+          "k_old": 2.0853,
+          "rendered_img_h": [
+            106,
+            106,
+            121,
+            144
+          ],
+          "rendered_content_h": [
+            106,
+            106,
+            98,
+            144
+          ],
+          "delta_img_h": 38,
+          "delta_content_h": 46
+        },
+        "new_run_after": {
+          "rendered_body_h_all_equal": true,
+          "delta_px": 0,
+          "feet_y_all_equal": [
+            63
+          ],
+          "bbox_h": [
+            58
+          ],
+          "body_h": [
+            56
+          ],
+          "body_cx": [
+            47.5,
+            47.5,
+            48.0,
+            47.5
+          ]
+        },
+        "known_flaws": "run_1/run_2/run_3 来自 AI 生成：run_3 的兜帽比 run_0 略大一点（约 1px 头部差）；绳圈/腰包位置每帧略有漂移。"
+      }
+    },
+    "hero4_liangzi": {
+      "dir": "sprites/heroes/hero4_liangzi/run/",
+      "canvas": {
+        "w": 96,
+        "h": 64
+      },
+      "feet_row": 63,
+      "center_x": 48,
+      "face": "right",
+      "frames": [
+        {
+          "file": "run_0.png",
+          "assetKey": "sprites/heroes/hero4_liangzi/run/run_0.png",
+          "role": "contact A（前腿前伸落地，全息环在身后）",
+          "source": "existing:hero4_liangzi_base__base__c1.png",
+          "flip": false,
+          "scale": 0.13321,
+          "bbox": [
+            27,
+            8,
+            69,
+            63
+          ],
+          "bbox_w": 43,
+          "bbox_h": 56,
+          "feet_y": 63,
+          "top_y": 8,
+          "body_top": 9,
+          "body_bottom": 62,
+          "body_h": 54,
+          "body_cx": 48.0,
+          "alpha_pixels": 935
+        },
+        {
+          "file": "run_1.png",
+          "assetKey": "sprites/heroes/hero4_liangzi/run/run_1.png",
+          "role": "passing A（支撑腿垂直，另一膝前顶）",
+          "source": "generated:hero4_run_ai_v1.png#0",
+          "flip": false,
+          "scale": 0.07436,
+          "bbox": [
+            30,
+            8,
+            66,
+            63
+          ],
+          "bbox_w": 37,
+          "bbox_h": 56,
+          "feet_y": 63,
+          "top_y": 8,
+          "body_top": 9,
+          "body_bottom": 62,
+          "body_h": 54,
+          "body_cx": 48.0,
+          "alpha_pixels": 972
+        },
+        {
+          "file": "run_2.png",
+          "assetKey": "sprites/heroes/hero4_liangzi/run/run_2.png",
+          "role": "contact B（换腿前伸落地）",
+          "source": "generated:hero4_run_ai_v1.png#1",
+          "flip": false,
+          "scale": 0.0735,
+          "bbox": [
+            22,
+            8,
+            74,
+            63
+          ],
+          "bbox_w": 53,
+          "bbox_h": 56,
+          "feet_y": 63,
+          "top_y": 8,
+          "body_top": 9,
+          "body_bottom": 62,
+          "body_h": 54,
+          "body_cx": 48.0,
+          "alpha_pixels": 1082
+        },
+        {
+          "file": "run_3.png",
+          "assetKey": "sprites/heroes/hero4_liangzi/run/run_3.png",
+          "role": "passing B（前膝前顶 / 后腿蹬地）",
+          "source": "existing:hero4_liangzi_actions__actions__c0.png",
+          "flip": false,
+          "scale": 0.1125,
+          "bbox": [
+            29,
+            8,
+            67,
+            63
+          ],
+          "bbox_w": 39,
+          "bbox_h": 56,
+          "feet_y": 63,
+          "top_y": 8,
+          "body_top": 9,
+          "body_bottom": 62,
+          "body_h": 54,
+          "body_cx": 48.0,
+          "alpha_pixels": 922
+        }
+      ],
+      "stats": {
+        "frames": 4,
+        "bbox_h_range": [
+          56,
+          56
+        ],
+        "body_h_range": [
+          54,
+          54
+        ],
+        "feet_y_unique": [
+          63
+        ],
+        "body_cx_range": [
+          48.0,
+          48.0
+        ]
+      },
+      "render": {
+        "reference_pixel_height": 56,
+        "character_pixel_height_in_canvas": [
+          54,
+          54
+        ],
+        "suggested_k": 2.05,
+        "suggested_k_note": "建议 K.run = HERO_K(2.05) 固定：角色渲染身高 111px ≈ 待机 117px（画布 64 -> 131px 高，透明留白可接受）。",
+        "k_auto_if_unchanged_engine": {
+          "value": 1.8578,
+          "note": "若不改 computeHeroScales：run 帧全为 64px 高，公式自动得 k=1.8578（四帧恒定）；角色渲染 100px，比待机(117px) 小约 14%，可接受但不建议。"
+        },
+        "idle": {
+          "file": "base/base_0.png",
+          "imgH": 58,
+          "contentH": 57,
+          "rendered_content_px_at_HERO_K": 117
+        },
+        "new_rendered_body_px_at_HERO_K": [
+          111,
+          111,
+          111,
+          111
+        ],
+        "new_rendered_body_px_at_auto_k": [
+          100,
+          100,
+          100,
+          100
+        ],
+        "old_run_before": {
+          "frames": [
+            {
+              "file": "actions/actions_0.png",
+              "imgW": 41,
+              "imgH": 60,
+              "contentH": 59
+            },
+            {
+              "file": "actions/actions_1.png",
+              "imgW": 34,
+              "imgH": 62,
+              "contentH": 61
+            },
+            {
+              "file": "base/base_1.png",
+              "imgW": 38,
+              "imgH": 51,
+              "contentH": 50
+            },
+            {
+              "file": "base/base_2.png",
+              "imgW": 36,
+              "imgH": 56,
+              "contentH": 55
+            }
+          ],
+          "k_old": 1.9817,
+          "rendered_img_h": [
+            119,
+            123,
+            101,
+            111
+          ],
+          "rendered_content_h": [
+            117,
+            121,
+            99,
+            109
+          ],
+          "delta_img_h": 22,
+          "delta_content_h": 22
+        },
+        "new_run_after": {
+          "rendered_body_h_all_equal": true,
+          "delta_px": 0,
+          "feet_y_all_equal": [
+            63
+          ],
+          "bbox_h": [
+            56
+          ],
+          "body_h": [
+            54
+          ],
+          "body_cx": [
+            48.0,
+            48.0,
+            48.0,
+            48.0
+          ]
+        },
+        "known_flaws": "全息光环在各帧形状不一致（run_3 是空心环、其余是实心光斑）；run_1 的支撑腿比 run_0 略粗；生成图的护臂颜色比原设定偏黑。"
+      }
+    }
+  },
+  "checks": {
+    "canvas_all_96x64": true,
+    "alpha_binary": true,
+    "colors_20_plus_outline": true,
+    "feet_y_all_63": true,
+    "body_h_delta_le_1px": true,
+    "all_face_right_by_eye": true
+  },
+  "integration": {
+    "js_snippet_HERO_LIST": "// 替换 src/adventure.js 里每个英雄的 frames.run（HF(...) 那一行）：\n// 注意：新帧是自包含 PNG，不需要 HF 拼接；英雄 5「零·影」(dir: hero3_yezhi) 复用 hero3 的新 run 帧\n        run: ['sprites/heroes/hero1_chixiao/run/run_0.png', 'sprites/heroes/hero1_chixiao/run/run_1.png', 'sprites/heroes/hero1_chixiao/run/run_2.png', 'sprites/heroes/hero1_chixiao/run/run_3.png'],  // hero1_chixiao，朝右，96x64，脚底=最后一行\n        run: ['sprites/heroes/hero2_linjing/run/run_0.png', 'sprites/heroes/hero2_linjing/run/run_1.png', 'sprites/heroes/hero2_linjing/run/run_2.png', 'sprites/heroes/hero2_linjing/run/run_3.png'],  // hero2_linjing，朝右，96x64，脚底=最后一行\n        run: ['sprites/heroes/hero3_yezhi/run/run_0.png', 'sprites/heroes/hero3_yezhi/run/run_1.png', 'sprites/heroes/hero3_yezhi/run/run_2.png', 'sprites/heroes/hero3_yezhi/run/run_3.png'],  // hero3_yezhi，朝右，96x64，脚底=最后一行\n        run: ['sprites/heroes/hero4_liangzi/run/run_0.png', 'sprites/heroes/hero4_liangzi/run/run_1.png', 'sprites/heroes/hero4_liangzi/run/run_2.png', 'sprites/heroes/hero4_liangzi/run/run_3.png'],  // hero4_liangzi，朝右，96x64，脚底=最后一行",
+    "scale_tip": "K.run 想完全跟待机一致就在 computeHeroScales 末尾加：h.scales.run = HERO_K;（或 sc.run = HERO_K）\n            不改也行：computed 出来的 run k = HERO_K*idleImgH/64 ≈ 1.89~1.91，四帧恒定，角色略小 ~10%。",
+    "flip": "新帧原生朝右，与现状一致：drawPlayer 里 run 分支的 flip = p.face < 0 保持不变；其它状态（待机/跳/滚/技能）仍为朝左，不动。",
+    "fps": "建议 runT 播放速率 11~12 fps（四帧循环 ≈ 0.33~0.36s/圈），现有 Math.floor(p.runT * 11) % len 可继续用；帧数变了会自动取模。",
+    "build": "build_adventure.py 的 collect_assets() 自动扫 assets/ 下所有 png，collectKeys 从 HERO_LIST 取 key，改完 frames.run 重新打包即可；旧的 16 张 run 帧（actions_0/1、base_1/2、moves_0 等）若不再被引用会自动不内联（跳/滚/技能仍在用它们，不会丢）。"
+  }
+}

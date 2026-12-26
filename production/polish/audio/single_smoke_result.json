@@ -1,0 +1,76 @@
+{
+  "mode": "single",
+  "url": "http://127.0.0.1:8765/%E6%B5%B7%E5%B2%B8%E7%96%BE%E8%B7%91%E5%86%92%E9%99%A9%E7%89%88.html",
+  "chrome": "Chrome/159.0.8154.113",
+  "time": "2026-12-26T04:54:19.017Z",
+  "total": 5,
+  "pass": 5,
+  "fail": 0,
+  "results": [
+    {
+      "id": "A0",
+      "name": "页面加载进入 menu（真实 rAF 主循环）",
+      "pass": true,
+      "detail": {
+        "consoleErrors": 0,
+        "pageErrors": []
+      }
+    },
+    {
+      "id": "A0b",
+      "name": "素材零失败 + 150 图（IMG 键 = 150）",
+      "pass": true,
+      "detail": {
+        "state": "menu",
+        "fails": 0,
+        "imgs": 150,
+        "total": 150,
+        "keys": 150,
+        "muted": false
+      }
+    },
+    {
+      "id": "S1",
+      "name": "单文件版：无外链 script / 无外链样式（内联）",
+      "pass": true,
+      "detail": {
+        "srcScripts": 0,
+        "links": 0,
+        "alog": true
+      }
+    },
+    {
+      "id": "S2",
+      "name": "单文件版：音频总线 + 压缩器 + NOISE 1.6s 可用",
+      "pass": true,
+      "detail": {
+        "osc": 1,
+        "noise": 1,
+        "comp": 1,
+        "bufSec": 1.6,
+        "acState": "running",
+        "acTime": 0.28,
+        "masterGain": 0.85,
+        "cfg": {
+          "threshold": -16,
+          "knee": 12,
+          "ratio": 8,
+          "attack": 0.003000000026077032,
+          "release": 0.11999999731779099
+        }
+      }
+    },
+    {
+      "id": "S3",
+      "name": "单文件版：进入游玩 20 帧无异常",
+      "pass": true,
+      "detail": {
+        "state": "play",
+        "fails": 0
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}

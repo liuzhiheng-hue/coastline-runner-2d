@@ -1,0 +1,26 @@
+[probe] mode=audio url=http://127.0.0.1:8765/adventure.html server=self
+PASS A0 页面加载进入 menu（真实 rAF 主循环） :: {"consoleErrors":0,"pageErrors":[]}
+PASS A0b 素材零失败 + 150 图（IMG 键 = 150） :: {"state":"menu","fails":0,"imgs":150,"total":150,"keys":150,"muted":false}
+PASS V2 静态：connect(ac.destination) 仅 1（ensureBus）；case 42 / 裸 sfx(boss) 0 / TELE_SFX 2 / syncMuteBus 3 :: {"caseN":42,"bareBoss":0,"teleSfx":2,"connectDest":1,"syncMuteBus":3,"ensureBusCalls":2}
+PASS V1 总线存在：comp≥1 且 osc>0 :: {"osc":1,"noise":1,"comp":1,"bufSec":1.6,"acState":"running","acTime":0.16,"masterGain":0.85,"cfg":{"threshold":-16,"knee":12,"ratio":8,"attack":0.003000000026077032,"release":0.11999999731779099},"errs":[]}
+PASS V1b 链路参数：master=0.85，压缩器 threshold=-16 / knee=12 / ratio=8 / attack=3ms / release=120ms :: {"threshold":-16,"knee":12,"ratio":8,"attack":0.003000000026077032,"release":0.11999999731779099}
+PASS V4 NOISE 缓冲 ≥ 1.5s（0.6s → 1.6s） :: {"bufSec":1.6}
+PASS V3a 大招清场叠加：maxPeak ≤ 0.95 :: {"maxPeak":0.5096,"pre":{"stalled":false,"picked":1,"state":"victory","kills":4,"runT":20.2},"scene":{"kills":3,"state":"play","nf0":19,"f0":[180,360,180,360,220,440,1300,1500,1750,1900,120,240,120,240,500,980,1480,660]}}
+PASS V3b 三桶同帧爆炸：3 桶全爆 且 maxPeak ≤ 0.95 :: {"maxPeak":0.4291,"barrels":3,"deadBars":3,"f0":[520,150,450,120,240,180,360,120,240,120,240]}
+PASS V3c 狂暴 4 陨石同帧砸地：maxPeak ≤ 0.95 且 1400 出现 :: {"maxPeak":0.5931,"enraged":true,"hp":59,"maxHp":170,"n1400":1,"nExplode":4,"meteors":0}
+PASS V5a 六招前摇（练习房真实路径，2 Boss × 6 键）：f0 依次 [560,170,320,170,170,320] / [1200,1200,620,1200,340,620] :: [{"boss":"magma","exp":560,"i":0,"action":"meteor","f0":560},{"boss":"magma","exp":170,"i":1,"action":"wave","f0":170},{"boss":"magma","exp":320,"i":2,"action":"summon","f0":320},{"boss":"magma","exp":170,"i":3,"action":"wave","f0":170},{"boss":"magma","exp":170,"i":4,"action":"wave","f0":170},{"boss":"magma","exp":320,"i":5,"action":"summon","f0":320},{"boss":"void","exp":1200,"i":0,"action":"barrage","f0":1200},{"b
+PASS V5b 六招前摇（自然循环真实路径，固定种子）：两 Boss 共观察到 6 种招式，f0 = [560,170,320,1200,340,620]，无兜底 90 :: {"magma":{"boss":"magma","seen":{"meteor":560,"wave":170,"summon":320},"mism":[],"picks":44,"cycle":44},"void":{"boss":"void","seen":{"barrage":1200,"shield":620,"summon":320,"sweep":340},"mism":[],"picks":44,"cycle":44}}
+PASS V6 狂暴：enraged=true 且 f0 含 70（enrage） :: {"enraged":true,"hp":59,"maxHp":170,"f0":[150,450,70,140,400,720]}
+PASS V7 破绽：f0 含 880（vuln），随后含 840（vuln_end） :: {"phase1":[1400,880,1320],"phase2":[840,120,240,120,240,120,240,120,240]}
+PASS V8 陨石落点音：forceAttack(meteor) 后 f0 含 1400（meteor_warn） :: {"phase1":[1400,880,1320],"phase2":[840,120,240,120,240,120,240,120,240]}
+PASS V9 冲击波/紫弧斩生成：wave f0 含 110（wave_fire）；sweep f0 含 430（sweep_fire） :: {"wave":{"f0":[110,880,1320],"waves":2},"sweep":{"f0":[430,880,1320],"waves":4}}
+PASS V10 弹幕出弹：f0 含 700 且 700 出现 ≤2 次（节流合声） :: {"n700":1,"f0":[700,880,1320],"orbs":4}
+PASS V11 小怪前摇：f0 含 900（mob_warn） :: {"ok":true,"wolfX":611,"px":690,"state":"idle","f0":[900,210]}
+PASS V12 岩甲兵抛石：f0 含 210（rock_toss） :: {"ok":true,"golemX":894,"px":990,"rocks":3,"f0":[900,210,180,360]}
+PASS V13 自爆精英：f0 含 220（elite）且含 1300/1500/1750/1900（boom_tick 四滴答） :: {"ok":true,"kind":"wolf","mstate":"boom","boomT":0.586,"hp":0,"f0":[520,900,220,440,1300,1500,1750,1900]}
+PASS V14 落地：f0 中 190（land）恰好 1 次且已着地 :: {"n190":1,"onGround":true,"py":606,"y0":606,"f0":[900,190,210]}
+PASS V15 静音：真 M 键 → muted=true & masterGain=0；静音中跳跃 osc 增量=0；再按 M → muted=false & masterGain=0.85 & ui_on(660) 发声 :: {"unmutedJumpDelta":1,"jumpedOn":true,"muted0":true,"mg0":0,"jumpedMuted":true,"deltaMuted":0,"muted1":false,"mg1":0.85,"deltaUnmute":1,"lastF0":660,"osc":409}
+PASS V0 全程无 console error / 无未捕获异常 / 无网络失败 :: {"consoleErrors":[],"pageErrors":[],"failedRequests":[],"consoleWarns":[]}
+
+===== [audio] total=22 pass=22 fail=0 consoleErrors=0 pageErrors=0 =====
+result -> C:\Users\22792\WorkBuddy\2026-12-25-21-59-09\coastline-runner-2d\production\polish\audio\audio_verify_result.json

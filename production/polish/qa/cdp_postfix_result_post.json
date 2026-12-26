@@ -1,0 +1,576 @@
+{
+  "url": "http://127.0.0.1:8765/adventure.html",
+  "chrome": "Chrome/159.0.8154.113",
+  "time": "2026-12-26T01:56:14.489Z",
+  "total": 26,
+  "pass": 26,
+  "fail": 0,
+  "results": [
+    {
+      "id": "D0",
+      "name": "桌面 1280×720@DPR1：canvas 后备缓冲仍 1280×720、DPR=1、touch=false、image-rendering=pixelated",
+      "pass": true,
+      "detail": {
+        "cw": 1280,
+        "ch": 720,
+        "dpr": 1,
+        "css": [
+          1280,
+          720
+        ],
+        "touch": false,
+        "ir": "pixelated",
+        "imgs": 150,
+        "fails": 0
+      }
+    },
+    {
+      "id": "A1",
+      "name": "BUG-01 暂停→主菜单（goMenu）：coinCount=18 → meta.coins=18、coinCount 清零、存档同步",
+      "pass": true,
+      "detail": {
+        "before": 0,
+        "meta": 18,
+        "coinCount": 0,
+        "state": "menu",
+        "saved": 18
+      }
+    },
+    {
+      "id": "A2",
+      "name": "不双计：金币已入账后再次开/退（coinCount=0）→ meta.coins 不变",
+      "pass": true,
+      "detail": {
+        "m0": 18,
+        "m1": 18,
+        "coinCount": 0
+      }
+    },
+    {
+      "id": "A3",
+      "name": "暂停面板「重新开始」按钮（真实 mousedown 热点 640,455）→ 金币入账 12、继续新局",
+      "pass": true,
+      "detail": {
+        "hot": [
+          "resume",
+          "restart",
+          "menu"
+        ],
+        "meta": 12,
+        "coinCount": 0,
+        "state": "play",
+        "paused": false
+      }
+    },
+    {
+      "id": "A4",
+      "name": "游玩中按 R（真实 KeyR）→ 金币入账 18、新局开始",
+      "pass": true,
+      "detail": {
+        "meta": 18,
+        "coinCount": 0,
+        "state": "play"
+      }
+    },
+    {
+      "id": "A5",
+      "name": "暂停态按 R → 金币入账 9、恢复 play",
+      "pass": true,
+      "detail": {
+        "meta": 9,
+        "coinCount": 0,
+        "state": "play",
+        "paused": false
+      }
+    },
+    {
+      "id": "A6",
+      "name": "dying 态按 R → 金币入账 7、新局 play（不记为失败）",
+      "pass": true,
+      "detail": {
+        "meta": 7,
+        "coinCount": 0,
+        "state": "play"
+      }
+    },
+    {
+      "id": "A7",
+      "name": "胜利结算（15+5=20）后再开新局 → meta 仍 20（不双计）",
+      "pass": true,
+      "detail": {
+        "won": {
+          "state": "victory",
+          "meta": 20,
+          "grade": "S"
+        },
+        "metaAfter": 20,
+        "state": "play"
+      }
+    },
+    {
+      "id": "A8",
+      "name": "练习局（train）按 R → 金币不入账（meta 仍 0）",
+      "pass": true,
+      "detail": {
+        "meta": 0,
+        "coinCount": 0,
+        "train": true,
+        "state": "play"
+      }
+    },
+    {
+      "id": "A9",
+      "name": "局中 startTrain：普通局 9 枚入账；练习局 5 枚不入账",
+      "pass": true,
+      "detail": {
+        "afterTrain": 9,
+        "after": 9,
+        "train": true
+      }
+    },
+    {
+      "id": "B2a",
+      "name": "skip(60,{autoplay:true})×6 种子：6/6 跑到 victory/defeat（无卡死）、stalled=false、每个三选一恰好自动抽 1 张（picked===choices）",
+      "pass": true,
+      "detail": [
+        {
+          "seed": 3000,
+          "state": "victory",
+          "runT": 23,
+          "stalled": false,
+          "picked": 1,
+          "choices": 1,
+          "choice": false,
+          "grade": "A"
+        },
+        {
+          "seed": 3013,
+          "state": "defeat",
+          "runT": 22.3,
+          "stalled": false,
+          "picked": 1,
+          "choices": 1,
+          "choice": false,
+          "grade": "C"
+        },
+        {
+          "seed": 3026,
+          "state": "defeat",
+          "runT": 26.5,
+          "stalled": false,
+          "picked": 1,
+          "choices": 1,
+          "choice": false,
+          "grade": "C"
+        },
+        {
+          "seed": 3039,
+          "state": "defeat",
+          "runT": 14.7,
+          "stalled": false,
+          "picked": 0,
+          "choices": 0,
+          "choice": false,
+          "grade": "C"
+        },
+        {
+          "seed": 3052,
+          "state": "defeat",
+          "runT": 22.8,
+          "stalled": false,
+          "picked": 1,
+          "choices": 1,
+          "choice": false,
+          "grade": "C"
+        },
+        {
+          "seed": 3065,
+          "state": "defeat",
+          "runT": 14.7,
+          "stalled": false,
+          "picked": 0,
+          "choices": 0,
+          "choice": false,
+          "grade": "C"
+        }
+      ]
+    },
+    {
+      "id": "B2b",
+      "name": "skip(...,{autoPick:false}) → 返回 {stalled:true}、不吞卡（G.choice 仍在、pick0-2 热点在）",
+      "pass": true,
+      "detail": {
+        "opts": 3,
+        "hot": [
+          "pick0",
+          "pick1",
+          "pick2"
+        ],
+        "stalled": true,
+        "picked": 0,
+        "stalled2": true,
+        "choiceStill": true,
+        "runT": 0
+      }
+    },
+    {
+      "id": "B2c",
+      "name": "skip(...,{autoPick:true,pick:2}) → 精确抽第 3 张卡（mods 命中该 id）",
+      "pass": true,
+      "detail": {
+        "want": "tripleJump",
+        "picked": 1,
+        "mods": [
+          "tripleJump"
+        ],
+        "choice": false
+      }
+    },
+    {
+      "id": "C1",
+      "name": "Boss 出场：G.cine 生效、G.banner 被清、sub 含「BOSS · 熔岩巨灵」、旧的暗红飘字已删除",
+      "pass": true,
+      "detail": {
+        "hasCine": true,
+        "hasBanner": false,
+        "zoneName": "熔炉深处",
+        "sub": "BOSS · 熔岩巨灵  地底熔岩的暴君",
+        "state": "play",
+        "bossTexts": 0
+      }
+    },
+    {
+      "id": "C2",
+      "name": "像素实测 Boss 大字色带：bandTopY=148 / bandBottomY=325 / bandH=178",
+      "pass": true,
+      "detail": {
+        "bandTopY": 148,
+        "bandBottomY": 325,
+        "bandH": 178
+      }
+    },
+    {
+      "id": "F1",
+      "name": "陨石预警圈：3 个落点、r=70（与伤害判定一致）、tMax=0.95",
+      "pass": true,
+      "detail": {
+        "n": 3,
+        "rings": [
+          {
+            "r": 70,
+            "t": 0.89,
+            "tMax": 0.95,
+            "kind": "meteor",
+            "dropped": false
+          },
+          {
+            "r": 70,
+            "t": 0.89,
+            "tMax": 0.95,
+            "kind": "meteor",
+            "dropped": false
+          },
+          {
+            "r": 70,
+            "t": 0.89,
+            "tMax": 0.95,
+            "kind": "meteor",
+            "dropped": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "F2",
+      "name": "落石生成帧：ring.dropped=true、t≈0.62~0.64（METEOR_FALL）、同时出现 3 条「跳！」",
+      "pass": true,
+      "detail": {
+        "dropRingT": 0.63,
+        "jumpTexts": 3,
+        "meteors": 3,
+        "ringsAfter": [
+          {
+            "dropped": true,
+            "t": 0.63
+          },
+          {
+            "dropped": true,
+            "t": 0.63
+          },
+          {
+            "dropped": true,
+            "t": 0.63
+          }
+        ],
+        "frames": 16
+      }
+    },
+    {
+      "id": "F3",
+      "name": "hitstop 冻结期预警圈 t 完全静止（不闪不抖），解除后单调继续",
+      "pass": true,
+      "detail": {
+        "t0": 0.63,
+        "tHit": 0.63,
+        "tFree": 0.614,
+        "frozen": true,
+        "resumed": true
+      }
+    },
+    {
+      "id": "M0",
+      "name": "手机 844×390@DPR2：后备缓冲 2560×1440、CSS 693×390、touch=true、image-rendering=auto、150 图零失败",
+      "pass": true,
+      "detail": {
+        "cw": 2560,
+        "ch": 1440,
+        "dpr": 2,
+        "cssW": 693.3,
+        "cssH": 390,
+        "left": 75.3,
+        "top": 0,
+        "touch": true,
+        "ir": "auto",
+        "mtp": 1,
+        "imgs": 150,
+        "fails": 0
+      }
+    },
+    {
+      "id": "M1",
+      "name": "DPR2 触屏点「开始冒险」逻辑中心(640,596) → 命中开始按钮进入 play（toLogical 正确）",
+      "pass": true,
+      "detail": {
+        "tap": {
+          "x": 422,
+          "y": 322.8
+        },
+        "before": "menu",
+        "after": "play"
+      }
+    },
+    {
+      "id": "M2",
+      "name": "触屏点 (1108,530)＝第3张卡∩「技」按钮圆心 → 选卡成功、skillCd 仍 0、不误触发技能",
+      "pass": true,
+      "detail": {
+        "tap": {
+          "x": 675.5,
+          "y": 287.1
+        },
+        "opts": [
+          "reflect",
+          "atk",
+          "rollDmg"
+        ],
+        "after": {
+          "choice": false,
+          "mods": [
+            "rollDmg"
+          ],
+          "skillCd": 0,
+          "justSkill": false
+        }
+      }
+    },
+    {
+      "id": "M3",
+      "name": "选卡结束后同一点再点 → 按钮恢复生效（just.skill=true）",
+      "pass": true,
+      "detail": {
+        "tap": {
+          "x": 675.5,
+          "y": 287.1
+        },
+        "after": {
+          "justSkill": true,
+          "justUlt": false,
+          "choice": false
+        }
+      }
+    },
+    {
+      "id": "M4",
+      "name": "触屏「Ⅱ」暂停键(1228,124) → paused；点「继续游戏」(640,387) → 恢复",
+      "pass": true,
+      "detail": {
+        "p1": {
+          "x": 740.5,
+          "y": 67.2
+        },
+        "a": {
+          "paused": true,
+          "justPause": false,
+          "hitstop": 0,
+          "hot": [
+            "mute",
+            "resume",
+            "restart",
+            "menu"
+          ]
+        },
+        "p2": {
+          "x": 422,
+          "y": 209.6
+        },
+        "c": {
+          "paused": false,
+          "state": "play"
+        }
+      }
+    },
+    {
+      "id": "M5",
+      "name": "触屏关键文字（金币/连击/连段/开局保护/Boss 名·副标题·血量·狂暴/选卡提示/暂停按钮与提示）逻辑字号全部 ≥19（≥10.29 CSS px）",
+      "pass": true,
+      "detail": {
+        "k": 0.5417,
+        "audit": {
+          "play": {
+            "min": 19,
+            "minCss": 10.29,
+            "uniq": [
+              19,
+              20,
+              22,
+              23,
+              24,
+              28,
+              30,
+              35
+            ],
+            "keyCount": 8,
+            "keySample": [
+              "22px:开局保护中 2.0s",
+              "24px:× 0",
+              "23px:连击 ×4  +8 分/击",
+              "30px:熔岩巨灵",
+              "19px:地底熔岩的暴君",
+              "19px:170 / 170"
+            ],
+            "small": []
+          },
+          "choice": {
+            "min": 19,
+            "minCss": 10.29,
+            "uniq": [
+              19,
+              20,
+              22,
+              23,
+              24,
+              28,
+              30,
+              35,
+              38,
+              46
+            ],
+            "keyCount": 10,
+            "keySample": [
+              "22px:开局保护中 2.0s",
+              "24px:× 0",
+              "23px:连击 ×4  +8 分/击",
+              "30px:熔岩巨灵",
+              "19px:地底熔岩的暴君",
+              "19px:170 / 170"
+            ],
+            "small": []
+          },
+          "pause": {
+            "min": 19,
+            "minCss": 10.29,
+            "uniq": [
+              19,
+              20,
+              22,
+              23,
+              24,
+              27,
+              28,
+              30,
+              35,
+              56
+            ],
+            "keyCount": 12,
+            "keySample": [
+              "22px:开局保护中 2.0s",
+              "24px:× 0",
+              "23px:连击 ×4  +8 分/击",
+              "30px:熔岩巨灵",
+              "19px:地底熔岩的暴君",
+              "19px:170 / 170"
+            ],
+            "small": []
+          },
+          "menu": {
+            "min": 19,
+            "minCss": 10.29,
+            "uniq": [
+              19,
+              20,
+              21,
+              22,
+              24,
+              26,
+              27,
+              28,
+              56
+            ],
+            "small": []
+          }
+        },
+        "keyFail": []
+      }
+    },
+    {
+      "id": "D1",
+      "name": "桌面端字号未被 ts() 放大：金币行桌面 18px / 手机 24px，连击行桌面 17px / 手机 23px；桌面 menu min=12（skillNote）；手机 play 含 ts 放大档 19/23/28/35",
+      "pass": true,
+      "detail": {
+        "dCoin": 18,
+        "mCoin": 24,
+        "dCombo": 17,
+        "mCombo": 23,
+        "desktop": {
+          "menuMin": 12,
+          "playMin": 14
+        },
+        "mobileUniq": [
+          19,
+          20,
+          22,
+          23,
+          24,
+          28,
+          30,
+          35
+        ]
+      }
+    },
+    {
+      "id": "Z1",
+      "name": "两目标 console.error / pageerror 均为 0",
+      "pass": true,
+      "detail": {
+        "dErr": {
+          "console": [],
+          "page": []
+        },
+        "mErr": {
+          "console": [],
+          "page": []
+        }
+      }
+    }
+  ],
+  "errors": {
+    "desktop": {
+      "console": [],
+      "page": []
+    },
+    "mobile": {
+      "console": [],
+      "page": []
+    }
+  }
+}

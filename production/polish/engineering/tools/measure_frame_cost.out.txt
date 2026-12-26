@@ -1,0 +1,45 @@
+boot 后状态: menu  已加载图片: 150
+
+=== menu 菜单 === 逻辑+render 调用耗时 0.219 ms/帧（node，无光栅化）
+  总 API 调用/帧: 628
+  drawImage: 9  fillRect: 3  fillText: 63  strokeText: 2
+  createLinearGradient: 1  addColorStop: 3  createRadialGradient: 0
+  save: 59  restore: 59  clip: 3  path 顶点操作: 88
+  fill/stroke: 28  状态属性写入: 273
+  字体设置(set.font): 49  composite 切换: 1  smoothing 切换: 9
+  像素覆盖/帧: fillRect 3.00 屏 + drawImage 1.15 屏 = 4.15 屏/帧
+
+=== play 关卡战斗 === 逻辑+render 调用耗时 0.677 ms/帧（node，无光栅化）
+  总 API 调用/帧: 1825.9000000000005
+  drawImage: 11.5  fillRect: 339  fillText: 70.7  strokeText: 15
+  createLinearGradient: 14.7  addColorStop: 39  createRadialGradient: 0
+  save: 97.6  restore: 97.6  clip: 0.1  path 顶点操作: 198.79999999999998
+  fill/stroke: 96.5  状态属性写入: 713.1999999999999
+  字体设置(set.font): 38.9  composite 切换: 12.8  smoothing 切换: 10.5
+  像素覆盖/帧: fillRect 4.17 屏 + drawImage 2.24 屏 = 6.42 屏/帧
+
+=== boss 战（弹幕+陨石+特效） === 逻辑+render 调用耗时 0.404 ms/帧（node，无光栅化）
+  总 API 调用/帧: 1547.5
+  drawImage: 10.1  fillRect: 228.9  fillText: 76.4  strokeText: 13.9
+  createLinearGradient: 11.2  addColorStop: 27.7  createRadialGradient: 0
+  save: 91.5  restore: 91.5  clip: 1.6  path 顶点操作: 190.1
+  fill/stroke: 75.5  状态属性写入: 613.9
+  字体设置(set.font): 45.6  composite 切换: 7.5  smoothing 切换: 9.1
+  像素覆盖/帧: fillRect 4.76 屏 + drawImage 2.14 屏 = 6.90 屏/帧
+
+=== victory 结算面板 === 逻辑+render 调用耗时 0.286 ms/帧（node，无光栅化）
+  总 API 调用/帧: 1576
+  drawImage: 5  fillRect: 202  fillText: 90  strokeText: 7
+  createLinearGradient: 11  addColorStop: 27  createRadialGradient: 0
+  save: 89  restore: 89  clip: 2  path 顶点操作: 242
+  fill/stroke: 87  状态属性写入: 592
+  字体设置(set.font): 55  composite 切换: 4  smoothing 切换: 4
+  像素覆盖/帧: fillRect 3.95 屏 + drawImage 2.09 屏 = 6.04 屏/帧
+
+纯 update 逻辑耗时 (Boss 战链路): 0.0153 ms/步 (含 mock ctx 无 render)
+Boss 战 每帧 JS 堆分配 ≈ 1.9 KB/帧（[0,0] 为未触发 GC 的净增长，含 survivor 噪声）
+  强制 GC 后净增量 ≈ 0.27 KB/帧（≈ 稳态每帧真正存活的对象）
+
+高压 58s 模拟（每 0.62s 一次 Boss 出招，Boss 打不死玩家）对象峰值: {"fx":16,"parts":67,"texts":1,"orbs":3,"warn":6,"meteors":3,"rocks":3,"timers":1,"mobs":40}
+代码中 G.fx / G.parts / G.texts / G.orbs / G.warnRings / G.meteors 均无长度上限，峰值随出招与道具触发频率线性增长
+Boss 死亡瞬间: fx=8 parts=40 texts=1 (drawFxLayer 会遍历 G.fx 两遍: back/front)

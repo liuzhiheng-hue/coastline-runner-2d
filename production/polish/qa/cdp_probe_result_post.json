@@ -1,0 +1,272 @@
+{
+  "url": "http://127.0.0.1:8765/adventure.html",
+  "chrome": "Chrome/159.0.8154.113",
+  "time": "2026-12-26T01:52:24.020Z",
+  "total": 15,
+  "pass": 15,
+  "fail": 0,
+  "results": [
+    {
+      "id": "B0",
+      "name": "页面加载进入 menu（真实 rAF 主循环）",
+      "pass": true,
+      "detail": {
+        "consoleErrors": 0,
+        "pageErrors": []
+      }
+    },
+    {
+      "id": "B1",
+      "name": "素材零加载失败 + 图片键 150 个",
+      "pass": true,
+      "detail": {
+        "state": "menu",
+        "fails": 0,
+        "imgs": 150,
+        "total": 150,
+        "heroes": 5,
+        "maps": 3,
+        "bosses": 2,
+        "mobs": 4,
+        "seed": 0,
+        "meta": {
+          "coins": 17,
+          "hp": 0,
+          "atk": 0,
+          "gauge": 0,
+          "hero5": false
+        },
+        "best": 2444,
+        "muted": false,
+        "touch": false,
+        "vw": 1280,
+        "vh": 720,
+        "canvas": {
+          "w": 1280,
+          "h": 720
+        }
+      }
+    },
+    {
+      "id": "B2",
+      "name": "开局 2s 保护：start(0,0) 静止 120 帧 hp 仍为 5",
+      "pass": true,
+      "detail": {
+        "hp": 5,
+        "guard": 0.08,
+        "x": 260,
+        "mobs": 4
+      }
+    },
+    {
+      "id": "B3",
+      "name": "Boss 出场演出：cine.to=1100 / dur=1.2 / 1.2s 后 cam=1100 且 cine 清空",
+      "pass": true,
+      "detail": {
+        "c": {
+          "to": 1100,
+          "dur": 1.2,
+          "zoneName": "熔炉深处",
+          "sub": "BOSS · 熔岩巨灵  地底熔岩的暴君",
+          "t": 0
+        },
+        "stateAtCine": "play",
+        "awake": true,
+        "cam": 1100,
+        "bossState": "idle",
+        "bossT": 2.22,
+        "afterCine": null
+      }
+    },
+    {
+      "id": "B4",
+      "name": "Boss 出场大字由 G.cine 绘制：bandTopY=148 / bandBottomY=325 / bandH=178、sub 含「BOSS · 熔岩巨灵」、G.banner=null",
+      "pass": true,
+      "detail": {
+        "hasCine": true,
+        "hasBanner": false,
+        "cineZone": "熔炉深处",
+        "cineSub": "BOSS · 熔岩巨灵  地底熔岩的暴君",
+        "bandTopY": 148,
+        "bandBottomY": 325,
+        "bandH": 178,
+        "stateDuringCine": "play",
+        "bannerTitle": null
+      }
+    },
+    {
+      "id": "B5",
+      "name": "三段连击：w 124/142/166，伤害 10/12/18",
+      "pass": true,
+      "detail": {
+        "out": [
+          {
+            "idx": 0,
+            "w": 124,
+            "real": 10
+          },
+          {
+            "idx": 1,
+            "w": 142,
+            "real": 12
+          },
+          {
+            "idx": 2,
+            "w": 166,
+            "real": 18
+          }
+        ],
+        "bossHp": 130
+      }
+    },
+    {
+      "id": "B6",
+      "name": "翻滚无敌帧可穿水平弹幕（hp 保持 5）；站桩吃弹幕 hp 4",
+      "pass": true,
+      "detail": {
+        "rolling": true,
+        "hpRoll": 5,
+        "hpStand": 4
+      }
+    },
+    {
+      "id": "B7",
+      "name": "4 击杀触发三选一（3 选项 / pick0-2 可点 / 选后写 mods）",
+      "pass": true,
+      "detail": {
+        "opts": [
+          "thorns",
+          "lifesteal",
+          "reflect"
+        ],
+        "kills": 4,
+        "boost": 1,
+        "hot": [
+          "pick0",
+          "pick1",
+          "pick2"
+        ],
+        "pick": "thorns",
+        "mods": [
+          "thorns"
+        ],
+        "choiceAfter": false
+      }
+    },
+    {
+      "id": "B8",
+      "name": "工坊：600→买生命上限(-120)→解锁零·影(-400)→不足提示；save 键 coast_adv_v1",
+      "pass": true,
+      "detail": {
+        "afterHp": {
+          "coins": 480,
+          "hp": 1
+        },
+        "afterH5": {
+          "coins": 80,
+          "hero5": true
+        },
+        "poor": {
+          "coins": 80,
+          "atk": 0,
+          "msg": "金币不足"
+        },
+        "hero": 4,
+        "maxHp": 6,
+        "heroId": "ling",
+        "saved": {
+          "hero": 4,
+          "map": 0,
+          "best": 2444,
+          "muted": false,
+          "meta": {
+            "coins": 80,
+            "hp": 1,
+            "atk": 0,
+            "gauge": 0,
+            "hero5": true
+          }
+        }
+      }
+    },
+    {
+      "id": "B9a",
+      "name": "固定种子：同 seed 两次开局的词缀/位置一致",
+      "pass": true,
+      "detail": {
+        "sameAffix": true,
+        "boss1": "magma",
+        "boss2": "magma",
+        "samePatrol": true,
+        "map3SeedBosses": {
+          "magma": 12
+        }
+      }
+    },
+    {
+      "id": "B9b",
+      "name": "固定种子 + map3（Boss 随机）：12 次同 seed 的 Boss 分布",
+      "pass": true,
+      "detail": {
+        "magma": 12
+      }
+    },
+    {
+      "id": "B10",
+      "name": "评级 S/A/B/C 判定与边界",
+      "pass": true,
+      "detail": {
+        "gS": "S",
+        "gA": "A",
+        "gB": "B",
+        "gC": "C",
+        "gNoCombo": "S",
+        "gComboOnly": "B"
+      }
+    },
+    {
+      "id": "B11",
+      "name": "中途返回主菜单：本局金币是否入账",
+      "pass": true,
+      "detail": {
+        "coinCountBeforeQuit": 18,
+        "metaBefore": 0,
+        "metaAfterMenu": 18,
+        "lost": 0
+      }
+    },
+    {
+      "id": "B12",
+      "name": "一击击杀 Boss → 通关结算：状态/金币入账/评级",
+      "pass": true,
+      "detail": {
+        "state": "victory",
+        "coinCount": 15,
+        "coinBonus": 750,
+        "score": 2050,
+        "grade": "S",
+        "meta": 20,
+        "runT": 1.5,
+        "kills": 0
+      }
+    },
+    {
+      "id": "B13",
+      "name": "主循环抛错：console.error 计数与画布错误页（暗底占比）",
+      "pass": true,
+      "detail": {
+        "consoleErrorCount": 1,
+        "errorBanner": {
+          "sample": 925,
+          "darkRatio": 0.68
+        },
+        "lastErr": "TypeError: Cannot read properties of null (reading 'key')\n    at drawBackground (http://127.0.0.1:8765/src/adventure.js:2135:25)\n    at render (http://127.0.0.1:8765/src/adventure.js:3274:5)\n    at fr"
+      }
+    }
+  ],
+  "consoleErrors": [
+    "TypeError: Cannot read properties of null (reading 'key')\n    at drawBackground (http://127.0.0.1:8765/src/adventure.js:2135:25)\n    at render (http://127.0.0.1:8765/src/adventure.js:3274:5)\n    at frame (http://127.0.0.1:8765/src/adventure.js:3321:25)"
+  ],
+  "pageErrors": [],
+  "failedRequests": 0
+}

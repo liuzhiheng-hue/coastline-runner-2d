@@ -1,0 +1,39 @@
+{
+  "phase": "T-6 part 2 · post-fix rerun on workspace (HEAD 858e529 + engineering uncommitted polish fixes)",
+  "time": "2026-12-26T00:30:00+08:00",
+  "env": {
+    "node": "v22.22.2",
+    "chrome": "Chrome/159.0.8154.113 (headless=new)",
+    "playwright_core": "1.49.1 (outside repo, %TEMP%/wb-coastline-qa/node_modules, NODE_PATH shim)",
+    "server": "serve_tuned.py (ThreadingTCPServer request_queue_size=512, 127.0.0.1:8765)"
+  },
+  "official_smoke": {
+    "dev_page": [
+      { "run": 1, "log": "log_official_smoke_post_dev1.txt", "total": 57, "pass": 56, "fail": 1, "exit": 1, "elapsed_ms": 15169, "console_page_errors": 0, "failed": ["B6 精英词缀：每局 1~2 只小怪带 shield/swift/volatile，满血 ×1.2"], "detail": { "affs": ["swift"], "ratio": 1.21 } },
+      { "run": 2, "log": "log_official_smoke_post_dev2.txt", "total": 57, "pass": 56, "fail": 1, "exit": 1, "elapsed_ms": 15364, "console_page_errors": 0, "failed": ["B6 精英词缀：每局 1~2 只小怪带 shield/swift/volatile，满血 ×1.2"], "detail": { "affs": ["swift"], "ratio": 1.21 } }
+    ],
+    "single_file": [
+      { "run": 1, "log": "log_official_smoke_post_single1.txt", "url": "http://127.0.0.1:8765/%E6%B5%B7%E5%B2%B8%E7%96%BE%E8%B7%91%E5%86%92%E9%99%A9%E7%89%88.html", "total": 56, "pass": 55, "fail": 1, "exit": 1, "elapsed_ms": 13844, "console_page_errors": 0, "failed": ["B6 精英词缀：每局 1~2 只小怪带 shield/swift/volatile，满血 ×1.2"], "detail": { "affs": ["swift"], "ratio": 1.21 } }
+    ],
+    "pre_fix_snapshot_control": {
+      "snapshot": "/tmp/wb-coastline-qa/snapshot-858e529",
+      "log": "/tmp/wb-coastline-qa/official_smoke_snapshot_recheck.txt",
+      "total": 57, "pass": 57, "fail": 0, "exit": 0,
+      "B6": { "affs": ["shield", "shield"], "ratio": 1.2 }
+    },
+    "b6_root_cause": "BUG-04 fix switched pick() to seeded rng(), shifting the rng stream; for seed 20261225 the affixed mob is now a 28-hp wolf (Math.round(28*1.2)=34 -> 34/28=1.214 -> ratio 1.21) instead of a mob whose rounded maxHp yields ratio 1.20. Code Math.round(hp*1.2) unchanged; pre-fix snapshot with same env/script passes 57/57."
+  },
+  "cdp_probes": {
+    "cdp_baseline_probe": { "log": "log_baseline_probe_post.txt", "result": "cdp_probe_result.json", "total": 15, "pass": 15, "fail": 0, "games": { "B4": { "hasCine": true, "hasBanner": false, "bandTopY": 148, "bandBottomY": 325, "bandH": 178, "cineZone": "熔炉深处", "cineSub": "BOSS · 熔岩巨灵  地底熔岩的暴君" }, "B9b": { "magma": 12 }, "B11": { "lost": 0, "meta": 18 } }, "note": "B13 intentional console.error (1) + darkRatio 0.68 error screen" },
+    "cdp_claim_probe": { "log": "log_claim_probe_post.txt", "result": "cdp_claim_result.json", "total": 6, "stuck": 0, "claimA_victory": 1, "claimA_defeat": 5, "claimA_stalled_false_all": true, "claimA_runT": [14.7, 26.5], "claimB_autoPick_false": { "stalled": true, "picked": 0, "choiceStill": true }, "claimC_god_true": { "victory": 6, "runT": [26.3, 34.1], "picked_each": 1 } },
+    "cdp_sim_probe": { "log": "log_sim_probe_post.txt", "result": "cdp_sim_result.json", "note": "24 runs (normal 15 + god 9) completed without crash/stall; dps 30.2; normal-mode victories 7/15 (map1 1/5, map2 3/5, map3 3/5)" },
+    "cdp_postfix_probe": { "log": "log_postfix_probe.txt", "result": "cdp_postfix_result.json", "total": 26, "pass": 26, "fail": 0, "evidence": ["evidence/ev_03_boss_cine_banner_fixed.png", "evidence/ev_04_mobile_menu.png", "evidence/ev_05_mobile_pause.png", "evidence/ev_06_mobile_hud.png", "evidence/ev_07_mobile_hud_combo.png", "evidence/ev_08_mobile_choice.png", "evidence/ev_09_mobile_pause.png"] }
+  },
+  "preview_files_rewritten_by_official_script": [
+    "docs/preview/12_adv_menu_v2.png", "docs/preview/13_adv_guard.png", "docs/preview/14_adv_boss_cine.png", "docs/preview/14b_adv_boss_banner.png",
+    "docs/preview/15_adv_boss_fight.png", "docs/preview/16_adv_pause.png", "docs/preview/17_adv_victory.png", "docs/preview/18_adv_defeat.png",
+    "docs/preview/21_adv_mobile_portrait.png", "docs/preview/22_adv_mobile_landscape.png", "docs/preview/23_adv_mobile_joystick.png", "docs/preview/24_adv_mobile_pause.png",
+    "docs/preview/28_adv_choice.png", "docs/preview/29_adv_workshop.png", "docs/preview/30_adv_train.png"
+  ],
+  "preview_files_unchanged": ["19_adv_error_banner.png", "20_adv_load_fail.png", "25_adv_run_right.png", "26_adv_run_left.png", "27_adv_platform_grapple.png"]
+}

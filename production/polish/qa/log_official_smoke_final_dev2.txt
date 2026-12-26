@@ -1,0 +1,61 @@
+PASS P1-10 菜单静音按钮可点（切换 muted）  {"m0":false,"m1":true,"m2":false,"hot":["mute","workshop","trainToggle","hero0","hero1","hero2","hero3","hero4","map0","map1","map2","start"]}
+PASS P0-2 start(0,0) 静止 2s hp===5  {"t0":{"hp":5,"guard":1.92,"invuln":1.92,"mobs":["drone@417","wolf@582","golem@696","wolf@885"]},"t2":{"hp":5,"x0":260,"x1":260,"guard":0,"mobs":["drone@498:18/retreat","wolf@356:28","golem@604:53/volatile","wolf@877:34/swift/patrol"],"score":0}}
+PASS P0-1 唤醒后镜头右推到 BOSS_CAM=1100，Boss/大字帧/弹幕点/冲击波点都在屏内  {"wake":{"awake":true,"cine":{"t":0,"dur":1.2,"from":622,"to":1100},"cam":622,"bossId":"magma"},"mid":{"cineT":0.61,"cam":1043,"bossScr":1077},"after":{"cine":null,"cam":1100,"bossScr":1020,"bigScr":950,"orbScr":936,"waveScr":924,"pScr":60,"px":1160,"state":"play","bossState":"idle"}}
+PASS P0-1 演出期间锁玩家输入（不移动/不出招）  {"x0":1160,"x1":1160,"cineT":0.16,"atkT":0}
+PASS P0-1 弹幕生成点全部在画布内（0..1280）  {"cam":1100,"bossState":"recover","act":"barrage","orbs":[779,779,870],"waves":0}
+PASS P0-1 Boss 战左边界锁在 BOSS_ARENA_L=1136  {"x":1136,"cam":1100}
+PASS P1-4 移动/计分后按 R → x=260, score=0  {"rBefore":{"just":["restart"],"x":900,"score":1234},"rAfter":{"x":260,"score":0,"state":"play","just":[]}}
+PASS P1-5 P 暂停、P 继续、Esc 在暂停态回主菜单  {"p1":{"paused":true,"state":"play"},"p2":{"paused":false,"state":"play"},"p3":{"paused":false,"state":"menu"}}
+PASS P1-6 护盾期间普攻：hp 不变、gauge 不涨；破盾后连段第 2 段 hp-12、gauge≈+5  {"hp0":170,"withShield":{"hp":170,"gauge":0.29,"combo":0,"score":0},"noShield":{"hp":158,"gauge":5.21,"combo":1,"score":2}}
+PASS P1-9 技能：护盾不回能；破盾命中 Boss（skillDmg=12）；reach 独立字段  {"sh":{"hp":170,"gauge":0.08,"combo":0,"reach":240},"ns":{"hp":158,"gauge":5.02,"combo":1},"reaches":["chixiao:240","linjing:170","yezhi:170","liangzi:280","ling:250"],"fxs":[300,300]}
+PASS P1-9 技能 reach 判定：255px 打不到、冲后 88px 能打到（小怪伤害 skillDmg+8=20）  {"far":{"mhp":18,"reach":240},"near":{"mhp":-2}}
+PASS P1-7 狂暴 barrage 延迟弹：大招后 0.6s orbs===0、waves===0  {"pre":{"orbs":1,"timers":2},"post":{"orbs":0,"timers":0,"ultT":0.9,"bossHp":140},"later":{"orbs":0,"waves":0,"meteors":0,"rocks":0}}
+PASS P1-7 狂暴 wave 二连波：大招后 0.6s waves===0  {"pre":{"waves":1,"timers":1},"post":{"waves":0,"timers":0},"later":{"waves":0,"orbs":0}}
+PASS P1-8 贴身 x=1988 吃接触伤害（hp 5→4）；x=1950 安全  {"touch":{"hp":4,"x":1962},"safe":{"hp":5,"x":1950}}
+PASS P2-15 预警圈消失帧 === 陨石落地帧（不再有空窗）  {"spawnF":41,"preRingT":0.63,"ringGoneF":81,"impactF":81,"gapFrames":0,"maxMeteors":3}
+PASS P2-16 通关：score=200+800(击杀)+500(通关)+10×50(金币)=2000，best 更新，评级 S  {"state":"victory","score":2000,"coinBonus":500,"best":2000,"coinCount":10,"grade":"S","runT":1.5}
+PASS 结算 Enter 再来一局：play / score=0 / coinBonus=0  {"state":"play","score":0,"coinBonus":0,"coinCount":0,"x":260}
+PASS P2-16 失败局也更新 best（17777），coinBonus 不计入，评级 C  {"state":"defeat","hp":0,"best":17777,"score":17777,"coinBonus":0,"grade":"C"}
+PASS 胜负态 Esc 回主菜单  {"state":"menu"}
+PASS P2-16 连击：3 次命中 → 连击×3，分数 +2+4+6=12，每次命中回能 +5  {"out":[{"combo":1,"score":2,"gauge":5.21},{"combo":2,"score":6,"gauge":10.42},{"combo":3,"score":12,"gauge":15.6}],"bossHp":130}
+PASS 连击 2.2s 超时后清零  {"combo":0,"comboT":-0.013999999999999999}
+PASS P1-10 游玩中 HUD 静音按钮可点  {"before":false,"after":true}
+PASS 翻滚（S）可穿水平弹幕不掉血；不翻滚会掉血  {"rolling":true,"afterH":{"hp":5,"rolling":false,"orbs":0,"pvx":389},"standH":{"hp":4}}
+PASS A1 命中当帧 G.hitstop>0（0.05~0.10s）；B5 破绽窗口 +35% 伤害；C5 hpShown 白条延迟跟随  {"dmgNormal":10,"hitHs":0.06,"recDmg":14,"normDmg":10,"recHs":0.08,"shownAfterHit":170,"shownAfter3":161.43,"hpNow":160,"gradeUsesHpShown":"number"}
+PASS A4 三段连击：3 次 J 打出 3 段不同判定（w 124/142/166，伤害 10/12/18）；滞空 J 触发下劈（w168/15）；翻滚取消普攻后摇  {"out":[{"idx":0,"w":124,"dmg":10,"real":10,"hs":0.06},{"idx":1,"w":142,"dmg":12,"real":12,"hs":0.06},{"idx":2,"w":166,"dmg":18,"real":18,"hs":0.085}],"air":{"airAtk":true,"w":168,"dur":0.34,"h":112,"real":15},"rc":{"rolling":true,"attackT":0},"comboShown":1}
+PASS B1 单向平台：下方起跳可穿过、下落站稳平台顶面；S+跳可下穿并落回地面  {"passedThrough":true,"landedOn":true,"stand":{"y":456,"groundY":456,"onGround":true,"platY":456},"dropStarted":{"onGround":false,"onPlat":false,"vy":118,"dropT":0.22},"afterDrop":{"y":606,"onGround":true,"onPlat":false},"coyote":{"fell":true,"coyoteT":0,"vy":-802,"onGround":false},"buf":{"buffered":true,"vy":-840,"y":606}}
+PASS A2 土狼时间：离开平台边缘下落 0.1s 内按跳仍能起跳  {"fell":true,"coyoteT":0,"vy":-802,"onGround":false}
+PASS A2 跳跃缓冲：落地前 0.12s 内按跳，落地当帧自动起跳  {"buffered":true,"vy":-840,"y":606}
+PASS A3 镜头前瞻：朝右 camTarget = p.x+96-0.48W，朝左 −96  {"r":{"x":700,"face":1,"target":181.6,"want":181.60000000000002},"l":{"face":-1,"target":0,"want":0}}
+PASS A5 Boss 出场演出：G.cine 携带区域名 + BOSS 大字，期间 Boss 不出招（t 暂停倒计时）  {"c":{"zoneName":"熔炉深处","sub":"BOSS · 熔岩巨灵  地底熔岩的暴君","dur":1.2,"to":1100},"bossState":"idle","bossT":2.3}
+PASS B2 夜织钩点：260px 内按 K → 牵引到钩点另一侧（toX=490），沿途位移，弹幕被清空  {"gs":{"dist":244,"grapple":{"toX":490,"dur":0.42},"orbs":0,"x0":231,"y0":444},"x1":507,"maxX":507,"grappleNow":false,"hero":"yezhi","mode":"leap","g0":{"x":340,"y":210}}
+PASS B2 夜织无钩点区域按 K → 回退原高跃（vy≈-1040）且仍清弹幕  {"vy":-963,"grapple":false,"orbs":0,"x":1100}
+PASS B3 可互动物：木箱掉金币、油桶爆炸伤怪 26、宝箱开箱（金币+5 能量+25）、拉杆开机关门、弹簧板弹飞（vy≈-1080）  {"crate":{"dead":true,"coins":2},"barrel":{"dead":true,"mobHp":14},"chest":{"open":true,"coins":5,"gaugeUp":25},"lever":{"pulled":true,"gateOpen":true},"spring":{"vy":-1080,"onGround":false}}
+PASS B4 区域 zone：入口区名牌 + 地图 5 个 zone + 6 平台 / 4 钩点 / ≥8 可互动物；走进下一区弹该区大字  {"z0":{"zone":0,"name":"入口街区","banner":"入口街区","plats":6,"grapples":4,"inter":10},"affs":["swift"],"affMobs":[{"kind":"wolf","affix":"swift","baseHp":28,"maxHp":34,"hp":34}],"affHpOk":true,"ratio":1.214,"z1":{"zone":1,"name":"坍塌大道","banner":"坍塌大道"},"totalZones":5,"mobCnt":4}
+PASS B6 精英词缀：每局 1~2 只小怪带 shield/swift/volatile，带词缀出生满血 = Math.round(基础血 × 1.2)  {"z0":{"zone":0,"name":"入口街区","banner":"入口街区","plats":6,"grapples":4,"inter":10},"affs":["swift"],"affMobs":[{"kind":"wolf","affix":"swift","baseHp":28,"maxHp":34,"hp":34}],"affHpOk":true,"ratio":1.214,"z1":{"zone":1,"name":"坍塌大道","banner":"坍塌大道"},"totalZones":5,"mobCnt":4}
+PASS B6 预警语言统一：石魔像抛石生成 rock 预警圈（t 0.80s）；自爆精英倒下进入 boom 并生成 blast 预警圈  {"rockWarn":1,"boom":true,"blastRing":1,"mobHp":0}
+PASS B5 Boss 读招：连续 10 次选招不出现相邻重复（不死背同一招）；void 狂暴后按 attacksEnraged 出招（不出 shield）  {"seq":["wave","meteor","wave","summon","meteor","wave","summon","meteor","summon","meteor"],"sameNext":0,"seq2":["summon","barrage","summon","barrage","sweep","barrage","summon","sweep","barrage","sweep"],"voidId":"void","table":["sweep","barrage","summon","sweep","barrage"],"allInEnr":true,"shieldInEnr":0,"normalHasShield":true}
+PASS C1 三选一：累计击杀达到 4 只 → 弹出 3 个强化（G.choice 3 项，热点 pick0/1/2 可点）  {"choice":["tripleJump","reflect","lifesteal"],"kills":4,"boostCount":1,"hot":["pick0","pick1","pick2"],"score":32,"coins":1}
+PASS C1 选完强化：G.choice 关闭，本局 mods 记录所选强化  {"pick":"tripleJump","choiceNow":false,"mods":["tripleJump"]}
+PASS C2 局外成长：600 金币 → 买「生命上限+1」(-120) → 解锁第 5 英雄零·影(-400) → 金币不足提示；第 5 英雄开局 maxHp=6；meta 写入 localStorage  {"afterHp":{"coins":480,"hp":1},"afterH5":{"coins":80,"hero5":true},"poor":{"coins":80,"atk":0,"msg":"金币不足"},"hero":4,"maxHp":6,"heroId":"ling","savedMeta":{"coins":80,"hp":1,"atk":0,"gauge":0,"hero5":true}}
+PASS C3 固定种子：同 seed 两次开局 → 小怪词缀分配完全一致  {"run1":{"seed":424242,"aff":"drone:-,wolf:-,golem:-,wolf:shield","mobs":4},"run2":{"seed":424242,"aff":"drone:-,wolf:-,golem:-,wolf:shield","mobs":4}}
+PASS C4 招式练习：startTrain 直送 Boss 房（x=1156 cam=1100 Banner=招式练习）；1 键强制出招；Boss 锁 1 血；H 回满  {"atStart":{"state":"play","train":true,"bossAwake":true,"x":1156,"cam":1100,"zone":4,"banner":"招式练习","zones":5},"act":{"action":"meteor","state":"windup"},"hpAfter":1,"healOk":{"hp":6,"maxHp":6,"gauge":100}}
+PASS C5 评级：S（≤75s/无伤/连击≥15/金币≥8）、A（4 分）、B（0 分）、失败固定 C  {"gS":"S","gA":"A","gB":"B","gC":"C"}
+PASS 贴图朝向：右移 face=+1（run 帧不翻转）、左移 face=-1（run 帧水平翻转），已截 25/26 对比图  {"r":{"face":1,"vx":310,"runT":0.19},"l":{"face":-1,"vx":-310,"runT":0.38}}
+PASS C2 工坊面板：热点含 meta_hp/meta_atk/meta_gauge/meta_hero5/meta_close；菜单含 workshop/trainToggle  {"menuHot":["mute","workshop","trainToggle","hero0","hero1","hero2","hero3","hero4","map0","map1","map2","start","meta_hp","meta_atk","meta_gauge","meta_hero5","meta_close"]}
+PASS P2-14 主循环抛错：只 console.error 一次 + 画布显示错误提示  {"consoleErrors":1}
+PASS P2-12 失败 9 项(>8) 停在加载页显示重试/继续；点重试后进入菜单  {"f1":{"fails":9,"state":"loading","hot":["retryLoad","continueLoad"]},"f2":{"hot":["retryLoad","continueLoad"]},"f3":{"state":"menu","fails":0,"imgs":150},"fConsoleExpected":9}
+PASS P0-3 竖屏 390×844：识别触屏 + 显示「请横屏游玩」提示  {"touch":true,"portraitCls":true,"tip":"flex","canvas":{"w":390,"h":219.4,"l":0,"t":312.3}}
+PASS P0-3 横屏 844×390：提示消失、canvas 等比铺满高度（693×390，16:9）  {"portraitCls":false,"tip":"none","canvas":{"w":693.328125,"h":389.984375,"l":75.328125,"t":0},"state":"play"}
+PASS P0-3 虚拟摇杆：右推 → 角色右移；松手 inp 复位  {"joyMove":{"x0":260,"x1":349,"inp":{"left":false,"right":true,"up":false,"down":false}},"joyUp":{"inp":{"left":false,"right":false,"up":false,"down":false}}}
+PASS P0-3 触屏「跳」按钮：角色离地  {"y":548,"onGround":false}
+PASS P0-3 触屏「攻」按钮：触发普攻  {"attackT":0.23}
+PASS P0-3 触屏「滚」按钮：触发翻滚  {"rolling":true}
+PASS P0-3 触屏「技」按钮：触发技能（进入冷却）  {"skillCd":6,"skillT":0.5}
+PASS P0-3 触屏「大」按钮：满能量释放大招  {"ultT":0.9}
+PASS P0-3 触屏暂停按钮 → 暂停；点「继续游戏」恢复  {"mp":{"paused":true,"hot":["mute","resume","restart","menu"]},"mp2":{"paused":false}}
+PASS P0-3 菜单触屏点「开始冒险」进入游戏  {"state":"play","score":0}
+
+===== 汇总 =====
+total=57 pass=57 fail=0
+desktop+mobile console/page errors: 0

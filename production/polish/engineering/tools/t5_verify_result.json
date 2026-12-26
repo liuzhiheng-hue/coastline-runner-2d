@@ -1,0 +1,412 @@
+{
+  "time": "2026-12-26T01:34:03.121Z",
+  "chrome": "Chrome/159.0.8154.113",
+  "total": 26,
+  "pass": 26,
+  "fail": 0,
+  "results": [
+    {
+      "id": "D0",
+      "name": "桌面加载：0 失败 / 150 图 / DPR=1 时 backing 仍 1280×720 / touch=false",
+      "pass": true,
+      "detail": {
+        "state": "menu",
+        "fails": 0,
+        "imgs": 150,
+        "touch": false,
+        "dpr": 1,
+        "backing": [
+          1280,
+          720
+        ],
+        "css": [
+          1280,
+          720
+        ],
+        "renderBgr": "pixelated"
+      }
+    },
+    {
+      "id": "T1",
+      "name": "BUG-01 中途退出：coinCount=18 → goMenu → meta.coins +18 且已存档；二次进出不双计",
+      "pass": true,
+      "detail": {
+        "m0": 0,
+        "m1": 18,
+        "m2": 18,
+        "coinAfterQuit": 0,
+        "stateAfterMenu": "menu",
+        "savedCoins": 18
+      }
+    },
+    {
+      "id": "T1b",
+      "name": "暂停面板文案「退出 / 重开都会把本局 N 枚金币存入工坊（不计失败）」+ 练习模式提示；bankRunCoins() 已接 8 处重开/退出路径",
+      "pass": true,
+      "detail": {
+        "len": 192906,
+        "calls": 9,
+        "hasExitReopen": true,
+        "hasTrainNote": true,
+        "hasFn": true
+      }
+    },
+    {
+      "id": "R1",
+      "name": "游玩中按 R：coinCount=18 → meta.coins +18 并存档，新局 coinCount=0 / state=play",
+      "pass": true,
+      "detail": {
+        "justR": true,
+        "before": 0,
+        "after": 18,
+        "coinNow": 0,
+        "state": "play",
+        "saved": 18
+      }
+    },
+    {
+      "id": "R2",
+      "name": "暂停面板「重新开始」按钮：coinCount=12 → meta.coins +12，新局 coinCount=0 / 已取消暂停",
+      "pass": true,
+      "detail": {
+        "after": 12,
+        "coinNow": 0,
+        "paused": false,
+        "state": "play"
+      }
+    },
+    {
+      "id": "R3",
+      "name": "暂停态按 R：coinCount=9 → meta.coins +9，新局 coinCount=0 / paused=false",
+      "pass": true,
+      "detail": {
+        "after": 9,
+        "coinNow": 0,
+        "paused": false,
+        "state": "play"
+      }
+    },
+    {
+      "id": "R4",
+      "name": "dying 态（结算 0.9s 前）按 R：coinCount=7 → meta.coins +7（不吞币、不双计）",
+      "pass": true,
+      "detail": {
+        "after": 7,
+        "coinNow": 0,
+        "state": "play"
+      }
+    },
+    {
+      "id": "R5",
+      "name": "victory 结算后再「再来一局」/ start：settleMeta 已入账（meta = coinCount+5）不再重复入账",
+      "pass": true,
+      "detail": {
+        "stV": "victory",
+        "metaV": 20,
+        "ccV": 15,
+        "afterRestart": 20,
+        "stateAfter": "play",
+        "coinNow": 0
+      }
+    },
+    {
+      "id": "R6",
+      "name": "练习模式（G.train）按 R：金币不入账（同练习退出/结算口径）",
+      "pass": true,
+      "detail": {
+        "after": 0,
+        "state": "play",
+        "train": true
+      }
+    },
+    {
+      "id": "T2",
+      "name": "BUG-02 6 个种子 skip(60,{autoplay:true})：无一卡在三选一（choiceOpen=0），全部推进到 victory/defeat",
+      "pass": true,
+      "detail": {
+        "stuck": 0,
+        "ended": 6,
+        "runs": [
+          {
+            "seed": 3000,
+            "state": "victory",
+            "runT": 32.9,
+            "choiceOpen": false,
+            "picked": 1,
+            "stalled": false,
+            "coins": 10,
+            "kills": 4,
+            "bossHp": 0
+          },
+          {
+            "seed": 3013,
+            "state": "victory",
+            "runT": 26.6,
+            "choiceOpen": false,
+            "picked": 1,
+            "stalled": false,
+            "coins": 10,
+            "kills": 4,
+            "bossHp": 0
+          },
+          {
+            "seed": 3026,
+            "state": "victory",
+            "runT": 34,
+            "choiceOpen": false,
+            "picked": 1,
+            "stalled": false,
+            "coins": 10,
+            "kills": 4,
+            "bossHp": 0
+          },
+          {
+            "seed": 3039,
+            "state": "victory",
+            "runT": 27.1,
+            "choiceOpen": false,
+            "picked": 1,
+            "stalled": false,
+            "coins": 10,
+            "kills": 4,
+            "bossHp": 0
+          },
+          {
+            "seed": 3052,
+            "state": "victory",
+            "runT": 34.1,
+            "choiceOpen": false,
+            "picked": 1,
+            "stalled": false,
+            "coins": 11,
+            "kills": 4,
+            "bossHp": 0
+          },
+          {
+            "seed": 3065,
+            "state": "victory",
+            "runT": 26.3,
+            "choiceOpen": false,
+            "picked": 1,
+            "stalled": false,
+            "coins": 11,
+            "kills": 4,
+            "bossHp": 0
+          }
+        ]
+      }
+    },
+    {
+      "id": "T2b",
+      "name": "BUG-02 opt.autoPick=false 时 skip 返回 stalled=true 且不擅自选卡",
+      "pass": true,
+      "detail": {
+        "stalled": true,
+        "still": true
+      }
+    },
+    {
+      "id": "T3",
+      "name": "BUG-03 drawBanner 走 big 分支：色带 bandTopY=148 / bandH=178，G.cine 携带 区域名 + BOSS 大字",
+      "pass": true,
+      "detail": {
+        "hasCine": true,
+        "hasBanner": false,
+        "zone": "熔炉深处",
+        "sub": "BOSS · 熔岩巨灵  地底熔岩的暴君",
+        "bandTopY": 148,
+        "bandBottomY": 325,
+        "bandH": 178,
+        "stateDuringCine": "play"
+      }
+    },
+    {
+      "id": "T3b",
+      "name": "重拍 docs/preview/14b_adv_boss_banner.png（A5 流程：toBoss → step(1)+step(30) → render）",
+      "pass": true,
+      "detail": {
+        "bytes": 799856
+      }
+    },
+    {
+      "id": "T4",
+      "name": "BUG-04 setSeed(424242)+start(0,2)×12：Boss 固定为同一个",
+      "pass": true,
+      "detail": {
+        "magma": 12
+      }
+    },
+    {
+      "id": "T5",
+      "name": "BUG-08 陨石预警圈 r=70（=伤害判定 70）；落石生成时刻出现「跳！」信号",
+      "pass": true,
+      "detail": {
+        "r0": {
+          "r": 70,
+          "t": 0.934,
+          "tMax": 0.95
+        },
+        "textsBeforeDrop": 0,
+        "meteorSeen": true,
+        "dropTxt": 3,
+        "dropDropped": true
+      }
+    },
+    {
+      "id": "T6",
+      "name": "B4 触屏三选一：点 (1108,530)（第 3 张卡 ∩ 技按钮圆）选中卡片、不触发技能；选完同一点按「技」才触发技能",
+      "pass": true,
+      "detail": {
+        "hasChoice": true,
+        "optName": "烈刃",
+        "modsBefore": 0,
+        "modsAfter": 1,
+        "afterChoice": false,
+        "skillBefore": 0,
+        "skillAfterCardTap": 0,
+        "skillJustAfterCardTap": false,
+        "prevented": true,
+        "skillAfterBtnTap": true,
+        "atkAfterBtnTap": true
+      }
+    },
+    {
+      "id": "T7",
+      "name": "桌面鼠标命中：菜单工坊按钮 / 工坊关闭按钮点击命中与改前一致（toLogical 未受 DPR 影响）",
+      "pass": true,
+      "detail": {
+        "metaOpenAfterWorkshop": true,
+        "metaOpenAfterClose": false
+      }
+    },
+    {
+      "id": "D0b",
+      "name": "重拍 docs/preview/16_adv_pause.png（桌面暂停面板 1280×720，含新文案）",
+      "pass": true,
+      "detail": {
+        "bytes": 498558
+      }
+    },
+    {
+      "id": "D1",
+      "name": "桌面页全程零 console.error / 零 pageerror",
+      "pass": true,
+      "detail": {
+        "consoleErrors": 0,
+        "pageErrors": []
+      }
+    },
+    {
+      "id": "M0",
+      "name": "手机 844×390 @DPR2：canvas 后备缓冲 2560×1440、CSS 仍 693×390、触屏 UI 已切换、image-rendering=auto、viewport 放开缩放",
+      "pass": true,
+      "detail": {
+        "state": "menu",
+        "touch": true,
+        "dpr": 2,
+        "backing": [
+          2560,
+          1440
+        ],
+        "css": [
+          693.3,
+          390
+        ],
+        "imageRendering": "auto",
+        "inlineIR": "auto",
+        "imgs": 150,
+        "fails": 0,
+        "viewport": "width=device-width,initial-scale=1,viewport-fit=cover"
+      }
+    },
+    {
+      "id": "M1",
+      "name": "手机 DPR2 + 触屏：点第 3 张卡（与「技」圆重叠）选中卡片；点「Ⅱ」可暂停（toLogical 命中一致）",
+      "pass": true,
+      "detail": {
+        "before": true,
+        "after": false,
+        "modsB": 0,
+        "modsA": 1,
+        "pausedByTouchBtn": true
+      }
+    },
+    {
+      "id": "M3",
+      "name": "B5 补齐：触屏 菜单/play HUD/暂停/三选一/世界层 全部 fillText 字号 ≥19 逻辑 px（≥10.29 CSS px）；分数/最高=20、称号/徽章/拉杆=19、静音=22、↑=24",
+      "pass": true,
+      "detail": {
+        "count": 175,
+        "smallN": 0,
+        "small": [],
+        "want": {
+          "score": 20,
+          "best": 20,
+          "title": 19,
+          "badge": 19,
+          "mute": 22,
+          "up": 24,
+          "lever": 19,
+          "err": 0
+        }
+      }
+    },
+    {
+      "id": "M2",
+      "name": "手机页全程零 console.error / 零 pageerror",
+      "pass": true,
+      "detail": {
+        "consoleErrors": 0,
+        "pageErrors": []
+      }
+    },
+    {
+      "id": "S0",
+      "name": "单文件 海岸疾跑冒险版.html：menu 正常 / 150 图 / 0 失败 / 两块 script + __ASSET_DATA__ / 1280×720",
+      "pass": true,
+      "detail": {
+        "state": "menu",
+        "fails": 0,
+        "imgs": 150,
+        "backing": [
+          1280,
+          720
+        ],
+        "css": [
+          1280,
+          720
+        ],
+        "blobs": 2,
+        "hasAssetData": true
+      }
+    },
+    {
+      "id": "S1",
+      "name": "单文件内：BUG-01 金币入账 18 / BUG-02 skip 通关不卡三选一 / BUG-03 色带 148+178",
+      "pass": true,
+      "detail": {
+        "metaAfter": 18,
+        "skip2": {
+          "state": "victory",
+          "choiceOpen": false,
+          "picked": 1
+        },
+        "bandTopY": 148,
+        "bandH": 178,
+        "sub": "BOSS · 熔岩巨灵  地底熔岩的暴君"
+      }
+    },
+    {
+      "id": "S2",
+      "name": "单文件页 + 手机页 + 桌面页全程零 console.error / 零 pageerror",
+      "pass": true,
+      "detail": {
+        "consoleErrors": 0,
+        "pageErrors": []
+      }
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": []
+}
