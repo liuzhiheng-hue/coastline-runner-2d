@@ -53,12 +53,15 @@
   // 局外成长（localStorage 持久化）
   var META_DEFS = { hp: { name: '生命上限 +1', cost: [120, 240], max: 2 }, atk: { name: '攻击 +10%', cost: [150, 300], max: 2 }, gauge: { name: '初始能量 +25', cost: [100, 200], max: 2 }, hero5: { name: '解锁第 5 英雄：零·影', cost: [400], max: 1 } };
   var FONT = '"PingFang SC","Microsoft YaHei","Noto Sans SC","Heiti SC",sans-serif';
+  var DPR = 1;   // B5（可访问性 Basic / B-10）：高分屏后备缓冲倍率（boot 时取 clamp(devicePixelRatio, 1, 2)）
+  // B5（B-3）：触屏模式 UI 字号放大 ×1.35（仅在 G.touch 时生效；桌面端原样不变）。逻辑 14px→19px ≈ 10.3 CSS px @844×390
+  function ts(n) { return G.touch ? Math.max(19, Math.round(n * 1.35)) : n; }   // 下限 19 逻辑 px（844×390 下 ≈10.3 CSS px）
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
-  function rand(a, b) { return a + Math.random() * (b - a); }
+  // BUG-12：原来这里还有一份走 Math.random 的 rand 副本，被下方（种子版）rand 的函数提升遮蔽成死代码，已删除；rand 统一走 rng()
   function randi(a, b) { return Math.floor(rand(a, b + 1)); }
-  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function pick(arr) { return arr[Math.floor(rng() * arr.length)]; }   // BUG-04：pick 也走种子 rng()，?seed= 对 map3 的随机 Boss / 巡逻方向生效
   function fmt(n) { return String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function sgn(v) { return v < 0 ? -1 : 1; }
   // 可复现随机数（C3 每日种子）：newRun 时用 G.seed 重置状态；无 ?seed= 时每局随机种子并写进 G.seed
@@ -97,7 +100,7 @@
   }
 
   // ==================== 数据：英雄 ====================
-  // 注意：英雄像素帧原生朝向是「左」，绘制时 face>0 需要水平翻转（flip = face > 0）
+  // 注意：英雄像素帧（idle/jump/roll/cast/dead）原生朝向是「左」，绘制时 face>0 需要水平翻转（flip = face > 0）；仅 run 帧原生朝「右」（drawPlayer 的跑动分支单独用 flip = face < 0）
   // reach：技能作用距离（从角色中心到前方多少 px）。技能判定框、技能特效尺寸、菜单英雄卡标注统一用这个值
   // 技能伤害：对 Boss = skillDmg；对小怪 = skillDmg + 8（清杂更痛）
   var HERO_LIST = [
@@ -108,7 +111,7 @@
       ultName: '烈焰环身', castFx: 'sparks_gold', hitFx: 'fire_ring', ultFx: 'fire_ring', projFx: 'sparks_gold',
       frames: {
         idle: HF('hero1_chixiao', 'base', [0]),
-        run: HF('hero1_chixiao', 'actions', [0, 1]).concat(['sprites/heroes/hero1_chixiao/base/base_1.png', 'sprites/heroes/hero1_chixiao/base/base_2.png']),
+        run: HF('hero1_chixiao', 'run', [0, 1, 2, 3]),   // T-R1 新跑动帧：96×64 统一画布、原生朝右、脚底=画布最后一行、4 帧循环
         jump: HF('hero1_chixiao', 'jump', [0, 1, 2, 3, 4]),
         roll: HF('hero1_chixiao', 'roll', [0, 1, 2, 3, 4]),
         attack: HF('hero1_chixiao', 'cast', [0, 2, 3]),
@@ -124,7 +127,7 @@
       ultName: '冰晶暴风雪', castFx: 'impact_ice', hitFx: 'impact_ice', ultFx: 'ring_ice', projFx: 'sparks_ice',
       frames: {
         idle: HF('hero2_linjing', 'base', [0]),
-        run: HF('hero2_linjing', 'actions', [0, 1]).concat(['sprites/heroes/hero2_linjing/base/base_1.png', 'sprites/heroes/hero2_linjing/base/base_2.png']),
+        run: HF('hero2_linjing', 'run', [0, 1, 2, 3]),   // T-R1 新跑动帧：96×64 统一画布、原生朝右（run_2 由朝左素材镜像）、脚底贴底边
         jump: HF('hero2_linjing', 'jump', [0, 1, 2, 3, 4]),
         roll: HF('hero2_linjing', 'roll', [0, 1, 2, 3, 4]),
         attack: HF('hero2_linjing', 'cast', [0, 2, 3]),
@@ -140,7 +143,7 @@
       ultName: '烟影迷踪', castFx: 'purple_slash', hitFx: 'purple_smoke', ultFx: 'purple_smoke', projFx: 'purple_slash',
       frames: {
         idle: HF('hero3_yezhi', 'base', [0]),
-        run: HF('hero3_yezhi', 'actions', [0, 1]).concat(['sprites/heroes/hero3_yezhi/base/base_1.png', 'sprites/heroes/hero3_yezhi/moves/moves_0.png']),
+        run: HF('hero3_yezhi', 'run', [0, 1, 2, 3]),   // T-R1 新跑动帧：96×64 统一画布、原生朝右、脚底贴底边
         jump: HF('hero3_yezhi', 'jump', [0, 1, 2, 3, 4]),
         roll: HF('hero3_yezhi', 'roll', [0, 1, 2, 3, 4]),
         attack: HF('hero3_yezhi', 'cast', [0, 2, 3]),
@@ -156,7 +159,7 @@
       ultName: '时间凝滞', castFx: 'ring_photon', hitFx: 'vortex_photon', ultFx: 'vortex_photon', projFx: 'sparks_photon',
       frames: {
         idle: HF('hero4_liangzi', 'base', [0]),
-        run: HF('hero4_liangzi', 'actions', [0, 1]).concat(['sprites/heroes/hero4_liangzi/base/base_1.png', 'sprites/heroes/hero4_liangzi/base/base_2.png']),
+        run: HF('hero4_liangzi', 'run', [0, 1, 2, 3]),   // T-R1 新跑动帧：96×64 统一画布、原生朝右、脚底贴底边
         jump: HF('hero4_liangzi', 'jump', [0, 1, 2, 3, 4]),
         roll: HF('hero4_liangzi', 'roll', [0, 1, 2, 3, 4]),
         attack: HF('hero4_liangzi', 'cast', [0, 2, 3]),
@@ -173,7 +176,7 @@
       ultName: '星陨斩', castFx: 'purple_slash', hitFx: 'purple_smoke', ultFx: 'purple_slash', projFx: 'purple_slash',
       frames: {
         idle: HF('hero3_yezhi', 'base', [0]),
-        run: HF('hero3_yezhi', 'actions', [0, 1]).concat(['sprites/heroes/hero3_yezhi/base/base_1.png', 'sprites/heroes/hero3_yezhi/moves/moves_0.png']),
+        run: HF('hero3_yezhi', 'run', [0, 1, 2, 3]),   // T-R1 新跑动帧：96×64 统一画布、原生朝右、脚底贴底边
         jump: HF('hero3_yezhi', 'jump', [0, 1, 2, 3, 4]),
         roll: HF('hero3_yezhi', 'roll', [0, 1, 2, 3, 4]),
         attack: HF('hero3_yezhi', 'cast', [0, 2, 3]),
@@ -333,10 +336,41 @@
   };
 
   // ==================== 音效 ====================
-  var AC = null, NOISE = null;
+  // Phase 6 P0 音频补丁：总线+限幅(A-01) / noise 1.6s+attack(A-08) / 移动端谐波层与层级重标(A-02/A-06)
+  // / 墙钟节流(A-12) / 新增状态与预警音色(A-03/A-04/A-05)。全部 WebAudio 实时合成，零外部文件。
+  var AC = null, NOISE = null, BUS = null, RESUME_P = null;
+  var WARNED = {};
+  var SFX_LOG = {};                         // A-12：name → 上次播放时刻(ms，墙钟 performance.now，不受 hitstop/暂停影响)
+  var SFX_GAP = {                           // A-12：同音最小间隔(ms)；未列出 = 不节流
+    coin: 35, bosshit: 30, break: 40, heal: 60, attack: 30, swing: 30, land: 60,
+    mob_warn: 90, orb_fire: 60, rock_toss: 80, meteor_warn: 150, wave_fire: 120, sweep_fire: 120,
+    tele_meteor: 150, tele_wave: 150, tele_sweep: 150, tele_barrage: 120, tele_summon: 150, tele_shield: 150,
+    enrage: 300, vuln: 150
+  };
+  var TELE_SFX = { meteor: 'tele_meteor', wave: 'tele_wave', summon: 'tele_summon', barrage: 'tele_barrage', sweep: 'tele_sweep', shield: 'tele_shield' };
+  function nowMs() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+  function aWarn(key, e) { if (WARNED[key]) return; WARNED[key] = 1; try { console.info('[audio] ' + key, e); } catch (x) { } }
+  function ensureBus(ac) {
+    if (BUS) return BUS;
+    try {
+      var s = ac.createGain(), m = ac.createGain(), c = ac.createDynamicsCompressor();
+      s.gain.value = 1; m.gain.value = G.muted ? 0 : 0.85;
+      c.threshold.value = -16; c.knee.value = 12; c.ratio.value = 8; c.attack.value = 0.003; c.release.value = 0.12;
+      s.connect(m); m.connect(c); c.connect(ac.destination);
+      BUS = { sfx: s, master: m, lim: c };
+    } catch (e) { BUS = null; aWarn('bus', e); }
+    return BUS;
+  }
+  function outNode(ac) { var b = ensureBus(ac); return (b && b.sfx) ? b.sfx : ac.destination; }
+  function syncMuteBus() { if (BUS && BUS.master) { try { BUS.master.gain.value = G.muted ? 0 : 0.85; } catch (e) { } } }
   function getAC() {
-    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
-    if (AC && AC.state === 'suspended') { try { AC.resume(); } catch (e) { } }
+    if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; aWarn('ac', e); } }
+    if (AC && AC.state === 'suspended' && !RESUME_P) {
+      try {
+        var rp = AC.resume();
+        if (rp && rp.then) RESUME_P = rp.then(function () { RESUME_P = null; }, function (e) { RESUME_P = null; aWarn('resume', e); });
+      } catch (e) { RESUME_P = null; aWarn('resume-throw', e); }
+    }
     return AC;
   }
   function tone(f0, f1, dur, type, vol, when) {
@@ -349,18 +383,18 @@
       o.frequency.setValueAtTime(Math.max(20, f0), t0);
       o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
       g.gain.setValueAtTime(0.0001, t0);
-      g.gain.exponentialRampToValueAtTime(vol || 0.07, t0 + 0.012);
+      g.gain.exponentialRampToValueAtTime(vol || 0.07, t0 + Math.min(0.012, dur * 0.3));
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(ac.destination);
+      o.connect(g); g.connect(outNode(ac));
       o.start(t0); o.stop(t0 + dur + 0.03);
-    } catch (e) { }
+    } catch (e) { aWarn('tone', e); }
   }
   function noiseSnd(dur, vol, when, cutoff) {
     if (G.muted) return;
     var ac = getAC(); if (!ac) return;
     try {
       if (!NOISE) {
-        var len = Math.floor(ac.sampleRate * 0.6);
+        var len = Math.floor(ac.sampleRate * 1.6);        // A-08：0.6s → 1.6s（覆盖 0.9–1.2s 长音，约 307KB@48k）
         NOISE = ac.createBuffer(1, len, ac.sampleRate);
         var d = NOISE.getChannelData(0);
         for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -369,37 +403,62 @@
       var s = ac.createBufferSource(); s.buffer = NOISE;
       var f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cutoff || 1200;
       var g = ac.createGain();
-      g.gain.setValueAtTime(vol || 0.1, t0);
+      g.gain.setValueAtTime(0.0001, t0);                  // A-08：短 attack，消除噪声起始 click
+      g.gain.linearRampToValueAtTime(vol || 0.1, t0 + Math.min(0.005, dur * 0.25));
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      s.connect(f); f.connect(g); g.connect(ac.destination);
+      s.connect(f); f.connect(g); g.connect(outNode(ac));
       s.start(t0); s.stop(t0 + dur + 0.02);
-    } catch (e) { }
+    } catch (e) { aWarn('noise', e); }
   }
   function sfx(name) {
+    if (G.muted) return;
+    var gap = SFX_GAP[name] || 0;
+    if (gap) { var tm = nowMs(); if (SFX_LOG[name] != null && tm - SFX_LOG[name] < gap) return; SFX_LOG[name] = tm; }
     switch (name) {
       case 'jump': tone(330, 560, 0.11, 'square', 0.05); break;
       case 'jump2': tone(480, 760, 0.1, 'square', 0.045); break;
       case 'roll': noiseSnd(0.18, 0.07, 0, 900); break;
       case 'attack': tone(520, 240, 0.09, 'square', 0.05); noiseSnd(0.07, 0.05, 0, 2600); break;
-      case 'coin': tone(980, 980, 0.06, 'square', 0.04); tone(1480, 1480, 0.09, 'square', 0.04, 0.055); break;
-      case 'hurt': tone(200, 60, 0.22, 'sawtooth', 0.1); noiseSnd(0.2, 0.12, 0, 700); break;
-      case 'break': noiseSnd(0.16, 0.1, 0, 1400); tone(180, 90, 0.12, 'square', 0.05); break;
-      case 'skill': tone(300, 880, 0.26, 'sawtooth', 0.06); noiseSnd(0.22, 0.06, 0, 2400); break;
-      case 'ult': tone(180, 720, 0.5, 'sawtooth', 0.07); tone(360, 1440, 0.5, 'square', 0.035); noiseSnd(0.45, 0.1, 0, 3000); break;
-      case 'block': tone(760, 420, 0.12, 'sine', 0.06); break;
-      case 'bosshit': tone(150, 80, 0.1, 'square', 0.07); noiseSnd(0.08, 0.07, 0, 1800); break;
-      case 'explode': noiseSnd(0.4, 0.16, 0, 900); tone(120, 40, 0.35, 'sawtooth', 0.08); break;
-      case 'boss': tone(90, 55, 0.9, 'sawtooth', 0.1); noiseSnd(0.9, 0.1, 0.1, 500); break;
-      case 'win': [523, 659, 784, 1047].forEach(function (f, i) { tone(f, f, 0.18, 'square', 0.055, i * 0.13); }); break;
-      case 'lose': tone(400, 90, 0.7, 'sawtooth', 0.08); break;
-      case 'shieldup': tone(500, 1100, 0.25, 'sine', 0.06); break;
+      case 'coin': tone(980, 980, 0.06, 'square', 0.045); tone(1480, 1480, 0.09, 'square', 0.045, 0.055); break;
+      case 'hurt': tone(200, 60, 0.22, 'sawtooth', 0.09); tone(600, 300, 0.20, 'square', 0.035); noiseSnd(0.20, 0.10, 0, 700); break;
+      case 'break': noiseSnd(0.16, 0.085, 0, 1400); tone(180, 90, 0.12, 'square', 0.045); tone(360, 180, 0.10, 'triangle', 0.035); break;
+      case 'skill': tone(300, 880, 0.26, 'sawtooth', 0.05); tone(600, 1760, 0.26, 'triangle', 0.03); noiseSnd(0.22, 0.05, 0, 2400); break;
+      case 'ult': tone(180, 720, 0.5, 'sawtooth', 0.06); tone(360, 1440, 0.5, 'square', 0.03); noiseSnd(0.45, 0.09, 0, 3000); break;
+      case 'block': tone(760, 420, 0.12, 'sine', 0.07); break;
+      case 'bosshit': tone(150, 80, 0.1, 'square', 0.065); tone(450, 260, 0.08, 'square', 0.03); noiseSnd(0.08, 0.06, 0, 1800); break;
+      case 'explode': noiseSnd(0.4, 0.09, 0, 900); tone(120, 40, 0.35, 'sawtooth', 0.05); tone(240, 120, 0.32, 'triangle', 0.045); break;
+      case 'boss': tone(90, 55, 0.9, 'sawtooth', 0.07); tone(180, 110, 0.9, 'triangle', 0.045); noiseSnd(0.55, 0.07, 0.05, 500); break;   // 兼容兜底（出场/分招改用 boss_wake / TELE_SFX）
+      case 'win': [523, 659, 784, 1047].forEach(function (f, i) { tone(f, f, 0.18, 'square', 0.065, i * 0.13); }); break;
+      case 'lose': tone(400, 90, 0.7, 'sawtooth', 0.07); tone(800, 200, 0.6, 'triangle', 0.045); break;
+      case 'shieldup': tone(500, 1100, 0.25, 'sine', 0.07); break;
       // 阶段 A/B/C 新增音效（全部 WebAudio 合成，无外部文件）
       case 'swing': noiseSnd(0.1, 0.07, 0, 3200); tone(240, 420, 0.1, 'triangle', 0.045); break;   // 重击三段斩
       case 'spring': tone(260, 900, 0.16, 'sine', 0.065); noiseSnd(0.08, 0.04, 0, 2000); break;    // 弹簧板
-      case 'heal': tone(660, 990, 0.16, 'sine', 0.05); tone(990, 1320, 0.14, 'sine', 0.04, 0.08); break;
+      case 'heal': tone(660, 990, 0.16, 'sine', 0.055); tone(990, 1320, 0.14, 'sine', 0.045, 0.08); break;
       case 'grapple': tone(420, 780, 0.14, 'triangle', 0.06); noiseSnd(0.2, 0.05, 0.04, 2600); break;
-      case 'elite': tone(140, 420, 0.24, 'sawtooth', 0.06); break;
-      case 'upgrade': [523, 784, 1047].forEach(function (f, i) { tone(f, f, 0.14, 'triangle', 0.055, i * 0.07); }); break;
+      case 'elite': tone(220, 560, 0.22, 'sawtooth', 0.08); tone(440, 1120, 0.20, 'square', 0.03); break;
+      case 'upgrade': [523, 784, 1047].forEach(function (f, i) { tone(f, f, 0.14, 'triangle', 0.065, i * 0.07); }); break;
+      // ---- P0 新增：状态/分招前摇/预警族（每句第一个 tone 的 f0 即"指纹"，见 §5.3）----
+      case 'boss_wake': tone(95, 58, 0.9, 'sawtooth', 0.08); tone(190, 116, 0.9, 'triangle', 0.045); noiseSnd(0.55, 0.07, 0.05, 500); break;   // 指纹 95
+      case 'enrage': tone(70, 34, 1.1, 'sawtooth', 0.07); tone(140, 69, 1.1, 'square', 0.035); tone(400, 720, 0.5, 'triangle', 0.05, 0.05); tone(720, 520, 0.45, 'triangle', 0.045, 0.55); noiseSnd(0.42, 0.08, 0, 420); break;   // 70（低频轰 + 上扫警笛）
+      case 'vuln': tone(880, 1320, 0.12, 'triangle', 0.075); tone(1320, 1760, 0.14, 'triangle', 0.07, 0.10); break;   // 880（双上行高音「叮铃」）
+      case 'vuln_end': tone(840, 520, 0.10, 'triangle', 0.045); break;   // 840
+      case 'tele_meteor': tone(560, 1120, 0.42, 'sine', 0.06); tone(280, 560, 0.42, 'triangle', 0.05); noiseSnd(0.35, 0.045, 0, 2400); break;   // 560 上行啸叫
+      case 'tele_wave': tone(170, 85, 0.38, 'sawtooth', 0.075); tone(340, 170, 0.38, 'square', 0.04); noiseSnd(0.35, 0.06, 0, 700); break;   // 170 下滑（地面推进）
+      case 'tele_sweep': tone(340, 1500, 0.30, 'triangle', 0.075); noiseSnd(0.28, 0.085, 0, 3600); break;   // 340 上扫「唰」
+      case 'tele_barrage': tone(1200, 900, 0.05, 'square', 0.045); tone(1200, 900, 0.05, 'square', 0.04, 0.08); tone(1200, 900, 0.05, 'square', 0.04, 0.16); tone(600, 450, 0.05, 'square', 0.04, 0.24); break;   // 1200 机械四连点射
+      case 'tele_summon': tone(320, 640, 0.30, 'square', 0.05); tone(640, 320, 0.25, 'triangle', 0.045, 0.30); break;   // 320 往返召唤
+      case 'tele_shield': tone(620, 980, 0.30, 'sine', 0.065); tone(310, 490, 0.30, 'triangle', 0.04); noiseSnd(0.22, 0.04, 0, 1800); break;   // 620 蓄盾嗡鸣
+      case 'meteor_warn': tone(1400, 700, 0.30, 'sine', 0.05); noiseSnd(0.20, 0.04, 0, 2000); break;   // 1400 下坠哨音（落点生成）
+      case 'wave_fire': tone(110, 70, 0.28, 'sawtooth', 0.06); noiseSnd(0.28, 0.07, 0, 800); break;   // 110 冲击波生成
+      case 'sweep_fire': tone(430, 1800, 0.22, 'triangle', 0.07); noiseSnd(0.22, 0.07, 0, 3800); break;   // 430 紫弧斩生成
+      case 'orb_fire': tone(700, 420, 0.06, 'square', 0.045); break;   // 700 弹幕/小怪出弹
+      case 'mob_warn': tone(900, 1150, 0.07, 'square', 0.04); break;   // 900 小怪前摇
+      case 'rock_toss': tone(210, 150, 0.12, 'triangle', 0.055); noiseSnd(0.10, 0.045, 0, 1200); break;   // 210 抛石
+      case 'boom_tick': tone(1300, 1300, 0.035, 'square', 0.045); tone(1500, 1500, 0.035, 'square', 0.05, 0.18); tone(1750, 1750, 0.04, 'square', 0.055, 0.36); tone(1900, 1900, 0.045, 'square', 0.06, 0.54); break;   // 1300 起：0/0.18/0.36/0.54s 递增滴答，覆盖 0.65s 读条
+      case 'bossdie': tone(80, 28, 1.2, 'sawtooth', 0.065); tone(160, 56, 1.2, 'square', 0.035); tone(320, 120, 0.6, 'triangle', 0.04, 0.10); noiseSnd(0.55, 0.09, 0, 380); noiseSnd(0.45, 0.08, 0.5, 900); break;   // 80 长尾 + 二次爆
+      case 'land': tone(190, 90, 0.07, 'triangle', 0.045); noiseSnd(0.06, 0.04, 0, 1300); break;   // 190 落地
+      case 'ui_on': tone(660, 880, 0.10, 'triangle', 0.055); break;   // 660 取消静音确认（OPT-2 用）
     }
   }
 
@@ -673,11 +732,11 @@
           }
         }
         if (landY != null) {
-          p.y = landY; p.vy = 0; p.onGround = true; p.onPlat = landPlat; p.groundY = landY; p.jumps = 1; p.landT = 0.09;
+          var lvP = p.vy; p.y = landY; p.vy = 0; p.onGround = true; p.onPlat = landPlat; p.groundY = landY; p.jumps = 1; p.landT = 0.09; if (lvP > 620) sfx('land');
           addFx('dust', p.x, landY + 2, { w: 100, h: 56, dur: 0.24, ground: true, add: false, alpha: 0.6 });
           tryBufferedJump(p);
         } else if (p.y >= GY) {
-          p.y = GY; p.vy = 0; p.onGround = true; p.onPlat = null; p.groundY = GY; p.jumps = 1; p.landT = 0.09;
+          var lvG = p.vy; p.y = GY; p.vy = 0; p.onGround = true; p.onPlat = null; p.groundY = GY; p.jumps = 1; p.landT = 0.09; if (lvG > 620) sfx('land');
           addFx('dust', p.x, GY + 2, { w: 100, h: 56, dur: 0.24, ground: true, add: false, alpha: 0.6 });
           tryBufferedJump(p);
         }
@@ -1022,6 +1081,7 @@
         G.warnRings.push({ x: m.x, t: 0.65, tMax: 0.65, r: 92, kind: 'blast', dropped: true });
         addText(m.x, GY - 140, '自爆倒计时!', '#ff6b5a', 24);
         sfx('elite');
+        sfx('boom_tick');
         return;
       }
       m.dead = true; m.deadT = 0;
@@ -1101,14 +1161,14 @@
         m.vx = want * D.spd * m.spdMul * m.face;
         m.x = clamp(m.x + (want === 0 ? 0 : (want * m.face) * D.spd * m.spdMul * dt), 80, P_MAX_X);
         m.fireT -= dt * m.spdMul;
-        if (m.fireT <= 0) { m.state = 'windup'; m.stateT = 0.4 / m.spdMul; }
+        if (m.fireT <= 0) { m.state = 'windup'; m.stateT = 0.4 / m.spdMul; sfx('mob_warn'); }
       } else if (m.kind === 'wolf') {
         var spd = adx < 420 ? D.spd * 1.7 * m.spdMul : D.spd * m.spdMul;
         if (adx > 74) m.x = clamp(m.x + m.face * spd * dt, 80, P_MAX_X);
-        if (adx < 110 && Math.abs(GY - p.y) < 90) { m.state = 'windup'; m.stateT = 0.3 / m.spdMul; }
+        if (adx < 110 && Math.abs(GY - p.y) < 90) { m.state = 'windup'; m.stateT = 0.3 / m.spdMul; sfx('mob_warn'); }
       } else {
         if (adx > 80) m.x = clamp(m.x + m.face * D.spd * m.spdMul * dt, 80, P_MAX_X);
-        if (adx < 120 && Math.abs(GY - p.y) < 90) { m.state = 'windup'; m.stateT = 0.32 / m.spdMul; }
+        if (adx < 120 && Math.abs(GY - p.y) < 90) { m.state = 'windup'; m.stateT = 0.32 / m.spdMul; sfx('mob_warn'); }
       }
       // 接触伤害（翻滚可穿过）
       if (!p.dead) {
@@ -1132,6 +1192,7 @@
     if (m.kind === 'golem') {
       var t = 0.85, sx = m.x + m.face * 26, vx = clamp((p.x - m.x) / t, -420, 420);
       G.rocks.push({ x: sx, y: GY - 86, vx: vx, vy: -520, r: 22, t: 0 });
+      sfx('rock_toss');
       // B6 预警语言统一：抛石落点也画一个收缩预警圈（与 Boss 陨石同款，t≈0.80s 正好是石头落地时间）
       G.warnRings.push({ x: clamp(sx + vx * 0.80, 40, P_MAX_X), t: 0.80, tMax: 0.80, r: 56, kind: 'rock', dropped: true });
       addFx('dust', m.x + m.face * 30, GY - 40, { w: 90, h: 80, dur: 0.25, add: false, alpha: 0.7 });
@@ -1159,17 +1220,19 @@
     // 演出结束时 Boss 立绘 / 弹幕生成点(b.x-84) / 冲击波生成点(b.x-96) 全部落在画布内
     var bz = (G.map.zones && G.map.zones[G.map.zones.length - 1]) || { name: 'BOSS 房' };
     G.cine = { t: 0, dur: CINE_DUR, from: G.cam, to: clamp(BOSS_CAM, 0, WORLD_W - W), zoneName: bz.name, sub: 'BOSS · ' + b.def.name + '  ' + (b.def.sub || ''), color: b.def.color || '#ffd166' };   // A5：出场大字（区域名 + Boss 名）
+    G.banner = null;   // BUG-03：Boss 出场大字期间压掉跨区横幅，避免两条横幅抢同一位置
     var p = G.player;
     if (p) { p.vx = 0; if (p.rolling) { p.rolling = false; p.rollT = 0; } }
     G.inp.left = G.inp.right = false;
-    shake(0.5, 12); sfx('boss');
-    addText(b.x - 60, GY - 300, 'BOSS 出现！' + b.def.name, b.def.color, 34);
+    shake(0.5, 12); sfx('boss_wake');
+    // BUG-15 / BUG-03：原来这里还有一行无描边暗红飘字「BOSS 出现！xxx」（y=GY-300 正好压在 178px 大字横幅色带里、与横幅重复且几乎读不出），
+    // Boss 名已由大号横幅 sub（'BOSS · 名称 副标题'）承载，删掉这行飘字
   }
   function startBossAttack(name) {
     var b = G.boss;
     b.action = name; b.state = 'windup'; b.t = 0.75; b.bigT = 0.0; b.bigDur = 0.75;
     addText(b.x - 90, GY - 300, ATTACK_TITLE[name] || '', b.def.color, 30);
-    sfx('boss');
+    sfx(TELE_SFX[name] || 'boss');
   }
   function pickBossAttack() {
     // B5：加权读招（按距离 / 是否滞空 / 护盾冷却 / 上一次招式），狂暴阶段换整张招式表
@@ -1235,10 +1298,11 @@
         // B5：每次出招后进入 recovery 破绽窗口（普通 0.58s / 狂暴 0.42s），窗口内 Boss 受伤 +35%
         b.state = 'recover'; b.t = b.enraged ? 0.42 : 0.58; b.recoverT = b.t;
         addText(b.x - 120, GY - 250, '破绽!', '#ffe066', 26);
+        sfx('vuln');
       }
     } else if (b.state === 'recover') {
       b.t -= dt;
-      if (b.t <= 0) { b.state = 'idle'; b.t = b.enraged ? 0.80 : 1.25; b.action = null; }
+      if (b.t <= 0) { b.state = 'idle'; b.t = b.enraged ? 0.80 : 1.25; b.action = null; sfx('vuln_end'); }
     } else {
       b.t -= dt;
       if (b.t <= 0) startBossAttack(pickBossAttack());
@@ -1254,8 +1318,10 @@
       var offs = b.enraged ? [-170, -60, 60, 170] : [-90, 0, 90];
       for (var i = 0; i < offs.length; i++) {
         var wx = clamp(p.x + offs[i] + rand(-14, 14), 70, P_MAX_X - 10);
-        G.warnRings.push({ x: wx, t: 0.95, tMax: 0.95, r: 62, kind: 'meteor' });
+        // BUG-08：预警圈半径与伤害判定 |p.x - x| < 70 对齐（原 r=62，站圈外 8px 也会被砸）
+        G.warnRings.push({ x: wx, t: 0.95, tMax: 0.95, r: 70, kind: 'meteor' });
       }
+      sfx('meteor_warn');   // 落点圈生成（0.95s 反应窗口起点）；每轮只播一次，不逐圈叠
     } else if (name === 'wave') {
       spawnWave(b.x - 96, b.face, 420, 'lava');
       if (b.enraged) after(0.45, function () { if (b && !b.dead) spawnWave(b.x - 96, b.face, 460, 'lava'); }, 'b');
@@ -1302,6 +1368,7 @@
     if (!b.enraged && b.hp <= b.maxHp * 0.4) {
       b.enraged = true; addText(b.x - 90, GY - 330, '狂暴!', '#ff5a4a', 38); shake(0.4, 10);
       addFx('hit_red', b.x - 86, GY - 130, { w: 360, h: 360, dur: 0.5, add: true, alpha: 0.8 });
+      sfx('enrage');
     }
     return true;
   }
@@ -1316,7 +1383,7 @@
     addFx('hit_red', hx, hy, { w: 480, h: 480, dur: 0.7, add: true, s0: 0.5, s1: 1.4 });
     addFx('impact_burst', hx, hy, { w: 520, h: 520, dur: 0.8, add: true, s0: 0.5, s1: 1.3 });
     addParts(hx, hy, 40, '#ffd166', { spd1: 520, up: 320, life: 1.0, size: 7 });
-    hitStop(0.12); shakeTier('boss'); sfx('explode');
+    hitStop(0.12); shakeTier('boss'); sfx('bossdie');
     G.score += 800;
     G.endT = 1.5;
   }
@@ -1324,10 +1391,12 @@
   // ==================== 弹幕 / 冲击波 / 落石 ====================
   function spawnOrb(x, y, vx, kind) {
     G.orbs.push({ x: x, y: y, vx: vx, r: 15, kind: kind, t: 0 });
+    sfx('orb_fire');
   }
   function spawnWave(x, dir, spd, kind) {
     G.waves.push({ x: x, vx: dir * spd, kind: kind, t: 0 });
     addFx(kind === 'lava' ? 'dust' : 'purple_smoke', x, GY - (kind === 'lava' ? 10 : 60), { w: 170, h: 120, dur: 0.3, add: false, alpha: 0.7 });
+    sfx(kind === 'lava' ? 'wave_fire' : 'sweep_fire');
   }
   function updateProjectiles(dt) {
     var p = G.player, b = G.boss, i, o;
@@ -1378,6 +1447,9 @@
       if (rkind === 'meteor' && !r.dropped && r.t <= METEOR_FALL) {
         r.dropped = true;
         G.meteors.push({ x: r.x, y: -60, vy: 1000, r: 26 });
+        // BUG-08：落石启程（约 0.642s 后砸地）这一刻给「该跳了」信号：圈提亮 + 扩散亮环 + 「跳！」。
+        // 看到后 0.12~0.46s 内起跳落在安全窗内（跳跃 0.7s，h>112 的区间约在砸地前 0.18~0.52s）；不改伤害/跳窗数值
+        addText(r.x, GY - 96, '跳！', '#ffe066', 40);
       }
       if (r.t <= 0) G.warnRings.splice(i, 1);
     }
@@ -1637,16 +1709,23 @@
     }
     saveState();
   }
+  // BUG-01：局中退出（返回主菜单 / 重新开始 / 按 R）不再吞掉本局金币。只把金币入账到 G.meta.coins 并存档；
+  // 不改 G.state / G.grade / G.best，所以不会把中途退出记成一次失败、也不影响评级与最高分（参考 settleMeta）；
+  // G.coinCount 清零 → 随后 clearWorld/goMenu 再走一遍也不会双计。dying 也算局中（正常倒下 0.9s 后会 settleMeta(false)，提前按 R 同口径补上）。
+  function bankRunCoins() {
+    if ((G.state === 'play' || G.state === 'dying') && !G.train && G.meta && G.coinCount > 0) { settleMeta(false); G.coinCount = 0; }
+  }
   function goMenu() {
+    bankRunCoins();
     clearWorld(); G.boss = null; G.player = null; G.state = 'menu'; G.paused = false;
     G.cam = 0; G.heroIdx = G.heroIdx; G.hero = HERO_LIST[G.heroIdx]; G.map = MAP_LIST[G.mapIdx];
   }
 
-  // ---- 缩放归一化（与跑酷版一致：让各状态身高一致） ----
+  // ---- 缩放归一化（与跑酷版一致：让各状态身高一致）；T-R1：跑动用 96×64 统一画布新帧，k 锁定 HERO_K（4 帧恒定、与待机等高） ----
   function computeHeroScales(h) {
     var ref = IMG[h.frames.idle[0]] ? IMG[h.frames.idle[0]].height : 59;
-    var sc = { idle: HERO_K };
-    ['run', 'jump', 'roll', 'attack', 'skill', 'ult', 'dead'].forEach(function (st) {
+    var sc = { idle: HERO_K, run: HERO_K };   // run 锁定 HERO_K：run_0..3 同为 96×64 画布（脚底同一行），渲染身高 ≈ 待机（切状态不跳大小）
+    ['jump', 'roll', 'attack', 'skill', 'ult', 'dead'].forEach(function (st) {
       var hs = h.frames[st].map(function (k) { return IMG[k] ? IMG[k].height : ref; }).sort(function (a, b) { return a - b; });
       var med = hs[Math.floor(hs.length / 2)] || ref;
       sc[st] = clamp(HERO_K * ref / med, HERO_K * 0.7, HERO_K * 1.32);
@@ -1730,7 +1809,7 @@
       if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].indexOf(e.code) >= 0) e.preventDefault();
       if (e.repeat) return;
       getAC();
-      if (a === 'mute') { G.muted = !G.muted; saveState(); return; }
+      if (a === 'mute') { G.muted = !G.muted; saveState(); syncMuteBus(); if (!G.muted) sfx('ui_on'); return; }
       G.just[a] = true;
       if (a === 'left' || a === 'right' || a === 'up' || a === 'down') G.inp[a] = true;
     });
@@ -1817,6 +1896,8 @@
       var pt = toLogical(ev);
       // 菜单 / 暂停 / 胜负 / 加载：直接点界面热点
       if (G.state !== 'play' || G.paused) { tapHotspots(pt); return; }
+      // B4：三选一打开时卡片热点优先（第 3 张卡压在右下「技 / 大」按钮圆上，必须先判卡片，否则点卡片会变成按技能）
+      if (G.choice && tapHotspots(pt)) return;
       var btn = hitTouchBtn(pt);
       if (btn) { btnPtr[ev.pointerId] = btn; pressBtn(btn); return; }
       if (pt.x < 470 && pt.y > 400) { joyId = ev.pointerId; joyFromPt(pt); return; }   // 左下摇杆区
@@ -1864,8 +1945,9 @@
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
       ctx.fillStyle = b.down ? 'rgba(255,170,70,0.62)' : 'rgba(8,12,22,0.68)'; ctx.fill();
       ctx.lineWidth = 3; ctx.strokeStyle = col; ctx.stroke();
-      txt(ctx, b.label, b.x, b.y + (sub ? -1 : 8), b.r >= 50 ? 26 : 21, '#fff', { align: 'center', shadow: false });
-      if (sub) txt(ctx, sub, b.x, b.y + 17, 12, 'rgba(255,255,255,0.92)', { align: 'center', shadow: false, weight: 'normal' });
+      // B5（B-3）：触屏按钮主字/副字放大（触屏模式恒为 true，ts 对桌面不生效）
+      txt(ctx, b.label, b.x, b.y + (sub ? -1 : 8), ts(b.r >= 50 ? 26 : 21), '#fff', { align: 'center', shadow: false });
+      if (sub) txt(ctx, sub, b.x, b.y + (G.touch ? 20 : 17), ts(12), 'rgba(255,255,255,0.92)', { align: 'center', shadow: false, weight: 'normal' });
       ctx.restore();
     }
     ctx.restore();
@@ -1881,9 +1963,9 @@
     if (id.indexOf('map') === 0) { G.mapIdx = parseInt(id.slice(3), 10); G.map = MAP_LIST[G.mapIdx]; saveState(); sfx('coin'); return; }
     if (id === 'start') { newRun(G.heroIdx, G.mapIdx); return; }
     if (id === 'resume') { G.paused = false; return; }
-    if (id === 'restart') { newRun(G.heroIdx, G.mapIdx); return; }
+    if (id === 'restart') { bankRunCoins(); newRun(G.heroIdx, G.mapIdx); return; }   // 暂停面板「重新开始」走这里；结算面板点「再来一局」时 state 是 victory/defeat → bankRunCoins 不做事（不双计）
     if (id === 'menu') { goMenu(); return; }
-    if (id === 'mute') { G.muted = !G.muted; saveState(); return; }
+    if (id === 'mute') { G.muted = !G.muted; saveState(); syncMuteBus(); if (!G.muted) sfx('ui_on'); return; }
     if (id === 'retryLoad') { if (G.state === 'loading') startLoading(); return; }
     if (id === 'continueLoad') { if (G.state === 'loading') enterMenu(); return; }
     // C2 强化工坊（菜单内）
@@ -1919,7 +2001,7 @@
     // Esc：真正返回主菜单（与按钮文案一致）；P / Enter：继续游戏
     if (G.just.esc || G.just.menu) { goMenu(); return; }
     if (G.just.pause || G.just.confirm) { G.paused = false; return; }
-    if (G.just.restart) { newRun(G.heroIdx, G.mapIdx); return; }
+    if (G.just.restart) { bankRunCoins(); newRun(G.heroIdx, G.mapIdx); return; }   // 暂停态按 R：同 BUG-01，先存金币
   }
   function handleEndInput() {
     if (G.just.confirm || G.just.restart) { newRun(G.heroIdx, G.mapIdx); return; }
@@ -1935,7 +2017,7 @@
     else { if (name === 'meteor' || name === 'wave') name = 'barrage'; if (name === 'summon') name = 'shield'; }
     b.action = name; b.state = 'windup'; b.t = 0.55; b.bigT = 0; b.bigDur = 0.55;
     addText(b.x - 90, GY - 300, (ATTACK_TITLE[name] || name) + '（练习）', b.def.color, 30);
-    sfx('boss');
+    sfx(TELE_SFX[name] || 'boss');
   }
   // C2：结算时把本局金币存入局外账户（失败也记），用于工坊永久强化
   function settleMeta(win) {
@@ -1961,7 +2043,7 @@
     // 暂停键：P 暂停；Esc 在游玩中同样暂停，在暂停态则直接回主菜单（见 handlePauseInput）
     if ((G.just.pause || G.just.esc) && G.state === 'play') { G.paused = true; G.just = {}; sfx('coin'); return; }
     if (G.state === 'play') {
-      if (G.just.restart) { newRun(G.heroIdx, G.mapIdx); G.just = {}; return; }
+      if (G.just.restart) { bankRunCoins(); newRun(G.heroIdx, G.mapIdx); G.just = {}; return; }   // 游玩中按 R：先存金币再重开
       // C1 三选一强化：世界暂停，点卡片或按 1 / 2 / 3 选择
       if (G.choice) {
         G.choice.t += dt;
@@ -1981,7 +2063,7 @@
         else if (G.just.t6) forceTrainAttack(5);
         if (G.just.god) { G.debug.invincible = !G.debug.invincible; addText(G.player.x, G.player.y - 150, G.debug.invincible ? '无敌：开' : '无敌：关', '#9fe8ff', 22); }
         if (G.just.heal) { G.player.hp = G.player.maxHp; G.player.gauge = 100; G.player.invuln = 1.0; addText(G.player.x, G.player.y - 150, '状态回满', '#9fe8ff', 22); sfx('heal'); }
-        if (G.just.train) { G.train = false; goMenu(); G.just = {}; return; }
+        if (G.just.train) { goMenu(); G.train = false; G.just = {}; return; }   // 先 goMenu（G.train 仍为 true → 练习局金币不入账），再关训练标记
       }
       // P0-1 / A5 Boss 出场演出：锁玩家输入、冻结世界，只推进镜头右推 + 特效/计时器；区域名 + Boss 名大字见 drawBanner
       if (G.cine) {
@@ -2033,7 +2115,7 @@
         }
       }
     } else if (G.state === 'dying') {
-      if (G.just.restart) { newRun(G.heroIdx, G.mapIdx); G.just = {}; return; }
+      if (G.just.restart) { bankRunCoins(); newRun(G.heroIdx, G.mapIdx); G.just = {}; return; }   // 倒下瞬间按 R：同口径把本局金币先存入（正常等 0.9s 也是 settleMeta(false)）
       updateFx(dt); updateTimers(dt);
       if (G.player) { G.player.deadT += dt; G.player.vx = 0; }
       G.dyingT += dt;
@@ -2253,7 +2335,7 @@
         ctx.globalAlpha = 0.26; ctx.setLineDash([8, 10]); ctx.lineWidth = 4; ctx.strokeStyle = '#e2ccff';
         ctx.beginPath(); ctx.arc(g.x, g.y, 260, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]); ctx.restore();
-        txt(ctx, '钩索', g.x, g.y - 28, 16, '#e2ccff', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
+        txt(ctx, '钩索', g.x, g.y - 28, ts(16), '#e2ccff', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });   // B5 补齐：世界层提示字触屏 16→22
       }
     }
     // 夜织正在摆荡：画钩索连线
@@ -2316,7 +2398,7 @@
     // 弹板
     ctx.fillStyle = '#ff8a3d'; ctx.fillRect(x - 30, top, 60, 8);
     ctx.fillStyle = '#ffe0a0'; ctx.fillRect(x - 30, top, 60, 3);
-    txt(ctx, '↑', x, top - 6, 18, '#ffe0a0', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+    txt(ctx, '↑', x, top - 6, ts(18), '#ffe0a0', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });   // B5 补齐：触屏 18→24
   }
   function drawGate(ctx, it) {
     var x = it.x, y = it.y, h = it.h || 100;
@@ -2342,7 +2424,7 @@
     ctx.fillStyle = '#c8ccd8'; ctx.fillRect(-3, -34, 6, 34);
     ctx.fillStyle = it.pulled ? '#9fe8ff' : '#ff8a3d'; ctx.beginPath(); ctx.arc(0, -36, 7, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
-    txt(ctx, it.pulled ? '已拉下' : '拉杆', x, y - 62, 14, it.pulled ? '#9fe8ff' : '#ffe0a0', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+    txt(ctx, it.pulled ? '已拉下' : '拉杆', x, y - 62, ts(14), it.pulled ? '#9fe8ff' : '#ffe0a0', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });   // B5 补齐：触屏 14→19
   }
   function drawInteractables(ctx) {
     for (var i = 0; i < G.interactables.length; i++) {
@@ -2425,7 +2507,7 @@
       k = K.jump;
     } else if (p.landT > 0) { key = F.jump[4]; k = K.jump; }
     else if (Math.abs(p.vx) > 30) {
-      // 贴图修正：跑步帧（actions_0/1、base_1/2、moves_0）素材原生朝「右」，与待机/跳跃/施法帧（原生朝左）相反
+      // 贴图修正：跑步帧（T-R1 新 sprites/heroes/<hero>/run/run_0..3.png，96×64 统一画布）素材原生朝「右」，与待机/跳跃/施法帧（原生朝左）相反
       // → 跑动时向右移动不翻、向左移动才翻（flip = face < 0），与移动方向一致
       var i2 = Math.floor(p.runT * 11) % F.run.length; key = F.run[i2]; k = K.run; flip = p.face < 0;
     }
@@ -2494,14 +2576,15 @@
       }
       var tag = guardOn ? '格挡' : (m.state === 'patrol' ? '巡逻' : (m.state === 'retreat' ? '后撤' : ''));
       var tagY = cy - D.hh - 30;
-      if (tag) { txt(ctx, tag, cx, tagY, 14, guardOn ? '#9fd8ff' : 'rgba(255,255,255,0.68)', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 }); tagY -= 18; }
+      // B5（B-3）：敌人状态标签 / 精英名 14→19（触屏放大），行距同步 18→21 防叠字
+      if (tag) { txt(ctx, tag, cx, tagY, ts(14), guardOn ? '#9fd8ff' : 'rgba(255,255,255,0.68)', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 }); tagY -= (G.touch ? 21 : 18); }
       // B6 精英词缀：光环 + 词缀名 + 护盾泡
       if (m.affix) {
         var AD = AFFIX_DEFS[m.affix];
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 + 0.2 * Math.sin(G.tGlobal * 5 + m.bob);
         ctx.strokeStyle = AD.color; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.ellipse(cx, GY + 4, D.hw + 18, 10, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
-        txt(ctx, '精英·' + AD.name, cx, tagY, 14, AD.color, { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 3 });
+        txt(ctx, '精英·' + AD.name, cx, tagY, ts(14), AD.color, { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 3 });
         if (m.affix === 'shield' && m.shieldCharge > 0) {
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.42;
           var sim = IMG[FXK('shield_blue')];
@@ -2602,7 +2685,9 @@
       var fillC, ringC, innerC, mark, markSize, markC;
       if (kind === 'rock') { fillC = 'rgba(255,150,60,0.26)'; ringC = 'rgba(255,170,90,0.95)'; innerC = 'rgba(255,230,160,0.95)'; mark = '落石'; markSize = 22; markC = 'rgba(255,190,110,' + (0.7 + 0.3 * pulse) + ')'; }
       else if (kind === 'blast') { fillC = 'rgba(255,60,150,0.24)'; ringC = 'rgba(255,90,190,0.95)'; innerC = 'rgba(255,200,235,0.95)'; mark = '自爆'; markSize = 22; markC = 'rgba(255,130,210,' + (0.7 + 0.3 * pulse) + ')'; }
-      else { fillC = r.dropped ? 'rgba(255,80,50,0.30)' : 'rgba(255,70,50,0.16)'; ringC = r.dropped ? 'rgba(255,150,90,1)' : 'rgba(255,90,70,0.95)'; innerC = 'rgba(255,220,120,0.95)'; mark = '!'; markSize = 40; markC = 'rgba(255,90,70,' + (0.7 + 0.3 * pulse) + ')'; }
+      // BUG-08：r.dropped（落石已启程）→ 陨石预警圈整体提亮 + 圈内标「跳！」提示此刻起跳
+      else if (r.dropped) { fillC = 'rgba(255,150,60,0.40)'; ringC = 'rgba(255,235,130,1)'; innerC = 'rgba(255,255,200,1)'; mark = '跳！'; markSize = 42; markC = '#ffe066'; }
+      else { fillC = 'rgba(255,70,50,0.16)'; ringC = 'rgba(255,90,70,0.95)'; innerC = 'rgba(255,220,120,0.95)'; mark = '!'; markSize = 40; markC = 'rgba(255,90,70,' + (0.7 + 0.3 * pulse) + ')'; }
       var ry = GY + 4;
       ctx.save();
       ctx.globalAlpha = 0.55 + 0.35 * pulse;
@@ -2612,7 +2697,16 @@
       ctx.beginPath(); ctx.ellipse(r.x, ry, r.r, r.r * 0.34, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.lineWidth = 2.5; ctx.strokeStyle = innerC;
       ctx.beginPath(); ctx.ellipse(r.x, ry, Math.max(4, r.r * k), Math.max(1.4, r.r * 0.34 * k), 0, 0, Math.PI * 2); ctx.stroke();
-      txt(ctx, mark, r.x, GY - (kind === 'meteor' ? 34 : 54), markSize, markC, { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
+      if (kind === 'meteor' && r.dropped) {
+        // BUG-08：落石下落期间一圈向外扩散的亮环（随 r.t 单调变化，不用随机数：hitstop 冻结时静止不闪，低端机掉帧也不抖）
+        ctx.save();
+        var pk = clamp(r.t / METEOR_FALL, 0, 1);
+        ctx.globalAlpha = 0.28 + 0.55 * pk;
+        ctx.lineWidth = 3; ctx.strokeStyle = '#ffe066';
+        ctx.beginPath(); ctx.ellipse(r.x, ry, r.r * (1 + (1 - pk) * 0.7), r.r * 0.34 * (1 + (1 - pk) * 0.7), 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+      txt(ctx, mark, r.x, GY - (kind === 'meteor' ? (r.dropped ? 84 : 34) : 54), markSize, markC, { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
       ctx.restore();
     }
   }
@@ -2751,7 +2845,8 @@
       ctx.beginPath(); ctx.arc(ix + 7, iy, 13, -0.75, 0.75); ctx.stroke();
     }
     ctx.restore();
-    txt(ctx, G.muted ? '音效:关 (M)' : '音效:开 (M)', x + 44, y + h / 2 + 6, 16, '#fff', { shadow: false });
+    // B5 补齐：触屏静音按钮字号 16→22（≈11.9 CSS px），按钮由调用方同步加宽（HUD 168×38、菜单同），文案基线随 h 下移
+    txt(ctx, G.muted ? '音效:关 (M)' : '音效:开 (M)', x + 44, y + h / 2 + (G.touch ? 8 : 6), ts(16), '#fff', { shadow: false });
     hotspot('mute', x, y, w, h);
   }
   function drawHUD(ctx) {
@@ -2765,46 +2860,52 @@
     var im = IMG[h.frames.idle[0]];
     if (im) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, 26, 22, 46, 62); }
     txt(ctx, h.name, 86, 46, 24, '#fff');
-    txt(ctx, '· ' + h.title + ' ·', 86 + h.name.length * 25 + 6, 45, 14, h.color, { shadow: false });
+    txt(ctx, '· ' + h.title + ' ·', 86 + h.name.length * 25 + 6, 45, ts(14), h.color, { shadow: false });   // B5 补齐：触屏 14→19（≥10 CSS px），x 公式按 24px 英雄名不变
     for (var i = 0; i < p.maxHp; i++) drawHeart(ctx, 96 + i * 30, 60, 1.2, i < p.hp);
     // 静音按钮（可见可点）+ 开局保护提示
-    drawMuteBtn(ctx, 18, 104, 128, 34);
+    // B5 补齐：触屏按钮 128×34 → 168×38（容纳 22px 文案），开局保护文字随按钮右缘右移
+    var mw = G.touch ? 168 : 128, mh = G.touch ? 38 : 34;
+    drawMuteBtn(ctx, 18, 104, mw, mh);
     if (p.guardT > 0) {
-      txt(ctx, '开局保护中 ' + p.guardT.toFixed(1) + 's', 156, 127, 16, '#9fe8ff', { stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+      txt(ctx, '开局保护中 ' + p.guardT.toFixed(1) + 's', 18 + mw + 10, G.touch ? 131 : 127, ts(16), '#9fe8ff', { stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
     }
     // C1：本局已获得的三选一强化徽章（名字 + 颜色）
-    var mpx = 156;
+    // B5 补齐：触屏徽章名 14→19（≥10 CSS px），盒同步 62×24→70×26、间距 68→76、起点右移到静音按钮右侧（桌面数值不变）
+    var mpx = G.touch ? 196 : 156;
+    var mbw = G.touch ? 70 : 62, mbh = G.touch ? 26 : 24, mbg = G.touch ? 76 : 68, mby = G.touch ? 167 : 163;
     for (var ui = 0; ui < UPGRADE_DEFS.length; ui++) {
       var ud = UPGRADE_DEFS[ui];
       if (!p.mods[ud.id]) continue;
-      roundRect(ctx, mpx, 146, 62, 24, 7); ctx.fillStyle = 'rgba(8,10,18,0.80)'; ctx.fill();
+      roundRect(ctx, mpx, 146, mbw, mbh, 7); ctx.fillStyle = 'rgba(8,10,18,0.80)'; ctx.fill();
       ctx.lineWidth = 1.5; ctx.strokeStyle = ud.color; ctx.stroke();
-      txt(ctx, ud.name, mpx + 31, 163, 14, ud.color, { align: 'center', shadow: false });
-      mpx += 68;
+      txt(ctx, ud.name, mpx + mbw / 2, mby, ts(14), ud.color, { align: 'center', shadow: false });
+      mpx += mbg;
     }
 
     // ---- 右上：分数 ----
     roundRect(ctx, W - 264, 14, 246, 84, 12);
     ctx.fillStyle = 'rgba(8,10,18,0.78)'; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.stroke();
-    txt(ctx, '分数', W - 248, 44, 15, 'rgba(255,255,255,0.82)', { weight: 'normal' });
+    txt(ctx, '分数', W - 248, 44, ts(15), 'rgba(255,255,255,0.82)', { weight: 'normal' });   // B5 补齐：触屏 15→20
     txt(ctx, fmt(G.score), W - 34, 52, 30, '#fff', { align: 'right' });
     // 金币
     ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(W - 232, 74, 9, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#b07a10'; ctx.beginPath(); ctx.arc(W - 232, 74, 4.5, 0, Math.PI * 2); ctx.fill();
-    txt(ctx, '× ' + G.coinCount, W - 214, 81, 18, '#ffe27a');
-    txt(ctx, '最高 ' + fmt(G.best), W - 34, 81, 15, 'rgba(255,255,255,0.80)', { align: 'right', weight: 'normal' });
+    txt(ctx, '× ' + G.coinCount, W - 214, 81, ts(18), '#ffe27a');
+    txt(ctx, '最高 ' + fmt(G.best), W - 34, 81, ts(15), 'rgba(255,255,255,0.80)', { align: 'right', weight: 'normal' });   // B5 补齐：触屏 15→20
     // 连击加成（2 连起显示：N 连 ×2 分/击，单次最高 +20）
     if (p.hitCombo >= 2) {
-      txt(ctx, '连击 ×' + p.hitCombo + '  +' + Math.min(10, p.hitCombo) * 2 + ' 分/击', W - 250, 125, 17, '#ffd166', { stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+      // B5（B-3）：连击 17→23；触屏放大后改为右对齐（仍留在分数面板下方）避免顶到画布右边
+      txt(ctx, '连击 ×' + p.hitCombo + '  +' + Math.min(10, p.hitCombo) * 2 + ' 分/击', W - (G.touch ? 24 : 250), G.touch ? 176 : 125, ts(17), '#ffd166', { align: G.touch ? 'right' : 'left', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });   // B5：触屏放不下同一行，右对齐并下移到暂停按钮下方
     }
 
     // ---- 顶部中间：Boss 血条（Boss 醒来后显示）----
     var b = G.boss;
     if (b && b.awake) {
-      var bw = 640, bx = (W - bw) / 2, by = 22;
-      txt(ctx, b.def.name, bx, by - 2, 22, b.def.color, { stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
-      txt(ctx, b.def.sub, bx + bw, by - 2, 14, 'rgba(255,255,255,0.78)', { align: 'right', weight: 'normal' });
+      var bw = 640, bx = (W - bw) / 2, by = G.touch ? 40 : 22;   // B5：触屏字号放大后整块下移 18px，Boss 名不再顶出画布上沿
+      // B5（B-3）：Boss 名 / 副标题 / 血量数值 / 状态行在触屏放大（22→30、14→19、13→19、18→24）
+      txt(ctx, b.def.name, bx, by - 2, ts(22), b.def.color, { stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
+      txt(ctx, b.def.sub, bx + bw, by - 2, ts(14), 'rgba(255,255,255,0.78)', { align: 'right', weight: 'normal' });
       roundRect(ctx, bx, by + 6, bw, 18, 9);
       ctx.fillStyle = 'rgba(0,0,0,0.62)'; ctx.fill();
       var k = clamp(b.hp / b.maxHp, 0, 1);
@@ -2833,7 +2934,7 @@
       ctx.fillStyle = '#fff'; ctx.fillRect(enrX - 1, by + 4, 2, 22);
       ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.32)';
       roundRect(ctx, bx, by + 6, bw, 18, 9); ctx.stroke();
-      txt(ctx, Math.ceil(b.hp) + ' / ' + b.maxHp, W / 2, by + 21, 13, '#fff', { align: 'center' });
+      txt(ctx, Math.ceil(b.hp) + ' / ' + b.maxHp, W / 2, by + 21, ts(13), '#fff', { align: 'center' });
       // 状态字（优先级：训练房 > 破绽 > 护盾 > 被控 > 狂暴）
       var stx = W / 2, sty = by + 52, st = '', stc = '#ffb3a8';
       if (G.train) { st = '招式练习 · Boss 锁 1 血 · 当前招式：' + (b.lastAction || '—'); stc = '#9fe8ff'; }
@@ -2841,7 +2942,7 @@
       else if (b.shield) { st = '护盾中（打不动）'; stc = '#9fd8ff'; }
       else if (b.stunT > 0) { st = '被控制 ' + b.stunT.toFixed(1) + 's'; stc = '#9fd8ff'; }
       else if (b.enraged) { st = '狂暴！换整套招式表（冷却 0.80s · 破绽 0.42s）'; stc = '#ffb3a8'; }
-      if (st) txt(ctx, st, stx, sty, 18, stc, { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
+      if (st) txt(ctx, st, stx, sty, ts(18), stc, { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
     }
 
     // ---- 底部：先铺一层由下往上的暗色渐变（技能栏不再贴着地面糊成一片）----
@@ -2853,8 +2954,9 @@
     // ---- A4：连段显示（当前连段 N/3 + 连段窗口倒计时条 + 空中下劈提示）----
     var curChain = (p.chainT > 0 && p.chainIdx > 0) ? p.chainIdx : 0;
     var chainTxt = p.airAtk > 0 ? '空中下劈！' : ('连段 ' + curChain + '/3' + (curChain > 0 ? ' · 窗口 ' + p.chainT.toFixed(2) + 's' : ''));
-    txt(ctx, chainTxt, 28, y0 - 8, 17, p.airAtk > 0 ? '#9fe8ff' : (curChain > 0 ? '#ffe066' : 'rgba(255,255,255,0.85)'), { stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
-    if (curChain > 0) {
+    // B5：触屏字号放大后连段文字更长 → 整行右移到摇杆（x 88..212）右侧；倒计时条触屏不画（文字里已有「窗口 Xs」）
+    txt(ctx, chainTxt, G.touch ? 236 : 28, y0 - 8, ts(17), p.airAtk > 0 ? '#9fe8ff' : (curChain > 0 ? '#ffe066' : 'rgba(255,255,255,0.85)'), { stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+    if (curChain > 0 && !G.touch) {
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(196, y0 - 21, 110, 8);
       ctx.fillStyle = '#ffe066'; ctx.fillRect(196, y0 - 21, 110 * clamp(p.chainT / CHAIN_WIN, 0, 1), 8);
     }
@@ -2897,7 +2999,8 @@
     roundRect(ctx, x, y, w, h, 14);
     ctx.fillStyle = primary ? (hov ? '#ffb347' : '#ff8a3d') : (hov ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.08)'); ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = primary ? 'rgba(255,240,200,0.9)' : 'rgba(255,255,255,0.3)'; ctx.stroke();
-    txt(ctx, label, x + w / 2, y + h / 2 + 7, 20, '#fff', { align: 'center' });
+    // B5（B-3）：触屏按钮文字放大
+    txt(ctx, label, x + w / 2, y + h / 2 + (G.touch ? 9 : 7), ts(20), '#fff', { align: 'center' });
     hotspot(id, x, y, w, h);
   }
   // C2：工坊面板（局外成长：用金币永久升级 / 解锁第 5 位英雄）
@@ -2946,21 +3049,22 @@
 
     txt(ctx, '海 岸 疾 跑', W / 2, 82, 56, '#fff', { align: 'center', stroke: 'rgba(0,0,0,0.55)', strokeW: 8 });
     txt(ctx, '冒险版 · 2D 像素横版动作 · 末世废墟', W / 2, 114, 21, '#ffb347', { align: 'center' });
-    txt(ctx, '← → 选英雄　↑ ↓ 选地图　Enter 开始　（也可以直接点卡片）', W / 2, 140, 15, 'rgba(255,255,255,0.88)', { align: 'center', weight: 'normal', shadow: false });
-    drawMuteBtn(ctx, W - 150, 24, 128, 34);
+    txt(ctx, G.touch ? '点英雄卡选人 · 点地图卡选图 · 点「开始冒险」出发' : '← → 选英雄　↑ ↓ 选地图　Enter 开始　（也可以直接点卡片）', W / 2, 140, ts(15), 'rgba(255,255,255,0.88)', { align: 'center', weight: 'normal', shadow: false });
+    // B5 补齐：触屏菜单右上角静音按钮同 HUD 加宽（168×38，右缘仍留 22px）
+    drawMuteBtn(ctx, G.touch ? W - 190 : W - 150, 24, G.touch ? 168 : 128, G.touch ? 38 : 34);
     // 工坊 / 招式练习 入口按钮
     roundRect(ctx, 22, 24, 140, 34, 10); ctx.fillStyle = isHover('workshop') ? 'rgba(255,179,71,0.35)' : 'rgba(10,14,24,0.88)'; ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = '#ffd166'; ctx.stroke();
-    txt(ctx, '工坊 (B)', 92, 47, 16, '#ffe27a', { align: 'center', shadow: false });
+    txt(ctx, G.touch ? '工坊' : '工坊 (B)', 92, 47, ts(16), '#ffe27a', { align: 'center', shadow: false });
     hotspot('workshop', 22, 24, 140, 34);
     roundRect(ctx, 170, 24, 150, 34, 10); ctx.fillStyle = G.train ? 'rgba(255,138,61,0.88)' : (isHover('trainToggle') ? 'rgba(110,232,255,0.25)' : 'rgba(10,14,24,0.88)'); ctx.fill();
     ctx.lineWidth = 2; ctx.strokeStyle = '#6ee8ff'; ctx.stroke();
-    txt(ctx, G.train ? '练习:开 (T)' : '招式练习 (T)', 245, 47, 16, '#c8f4ff', { align: 'center', shadow: false });
+    txt(ctx, G.touch ? (G.train ? '练习:开' : '招式练习') : (G.train ? '练习:开 (T)' : '招式练习 (T)'), 245, 47, ts(16), '#c8f4ff', { align: 'center', shadow: false });
     hotspot('trainToggle', 170, 24, 150, 34);
 
     // 英雄卡（5 张：前 4 位默认可用，第 5 位「零·影」需工坊 400 金币解锁）
     var maxHero = G.meta.hero5 ? 4 : 3;
-    txt(ctx, '选择英雄（' + (maxHero + 1) + ' / 5 已解锁）　每张卡标注：技能名 · 技能范围 · 特性', 108, 170, 16, 'rgba(255,255,255,0.82)', { weight: 'normal' });
+    txt(ctx, G.touch ? ('选择英雄（' + (maxHero + 1) + ' / 5 已解锁）　点卡片选人') : ('选择英雄（' + (maxHero + 1) + ' / 5 已解锁）　每张卡标注：技能名 · 技能范围 · 特性'), 108, 170, ts(16), 'rgba(255,255,255,0.82)', { weight: 'normal' });
     var cw = 226, ch = 238, gap = 10, hx0 = (W - (cw * 5 + gap * 4)) / 2, hy = 180;
     for (var i = 0; i < HERO_LIST.length; i++) {
       var h = HERO_LIST[i], x = hx0 + i * (cw + gap), locked = i > maxHero, sel = i === G.heroIdx, hov = isHover('hero' + i);
@@ -2979,24 +3083,25 @@
       if (locked) {
         txt(ctx, '未 解 锁', x + cw / 2, hy + 96, 26, '#ffb3a8', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 5 });
         txt(ctx, h.name + ' · ' + h.title, x + cw / 2, hy + 132, 20, 'rgba(255,255,255,0.82)', { align: 'center' });
-        txt(ctx, '工坊花费 400 金币解锁', x + cw / 2, hy + 164, 15, '#ffe27a', { align: 'center', weight: 'normal', shadow: false });
-        txt(ctx, '（当前金币 ' + G.meta.coins + '）', x + cw / 2, hy + 188, 14, 'rgba(255,255,255,0.72)', { align: 'center', weight: 'normal', shadow: false });
-        txt(ctx, '点击卡片前往工坊', x + cw / 2, hy + 214, 13, 'rgba(159,232,255,0.85)', { align: 'center', weight: 'normal', shadow: false });
+        txt(ctx, '工坊花费 400 金币解锁', x + cw / 2, hy + (G.touch ? 166 : 164), ts(15), '#ffe27a', { align: 'center', weight: 'normal', shadow: false });
+        txt(ctx, '（当前金币 ' + G.meta.coins + '）', x + cw / 2, hy + (G.touch ? 191 : 188), ts(14), 'rgba(255,255,255,0.72)', { align: 'center', weight: 'normal', shadow: false });
+        txt(ctx, '点击卡片前往工坊', x + cw / 2, hy + (G.touch ? 218 : 214), ts(13), 'rgba(159,232,255,0.85)', { align: 'center', weight: 'normal', shadow: false });
         hotspot('hero' + i, x, hy, cw, ch);
         continue;
       }
       txt(ctx, h.name, x + cw / 2, hy + 132, 24, '#fff', { align: 'center' });
-      txt(ctx, h.title, x + cw / 2, hy + 151, 14, h.color, { align: 'center', shadow: false });
-      txt(ctx, 'K ' + h.skillName, x + cw / 2, hy + 172, 14, 'rgba(255,255,255,0.92)', { align: 'center', weight: 'normal', shadow: false });
-      txt(ctx, 'L ' + h.ultName, x + cw / 2, hy + 190, 14, 'rgba(255,255,255,0.86)', { align: 'center', weight: 'normal', shadow: false });
+      // B5（B-3）：触屏下技能卡小字 ×1.35（14/13→19）并下移行距；触屏用「技 / 大」代替 K / L 键名；特性长句（skillNote）触屏不画，避免与范围行叠字
+      txt(ctx, h.title, x + cw / 2, hy + (G.touch ? 153 : 151), ts(14), h.color, { align: 'center', shadow: false });
+      txt(ctx, G.touch ? ('技 ' + h.skillName) : ('K ' + h.skillName), x + cw / 2, hy + (G.touch ? 179 : 172), ts(14), 'rgba(255,255,255,0.92)', { align: 'center', weight: 'normal', shadow: false });
+      txt(ctx, G.touch ? ('大 ' + h.ultName) : ('L ' + h.ultName), x + cw / 2, hy + (G.touch ? 204 : 190), ts(14), 'rgba(255,255,255,0.86)', { align: 'center', weight: 'normal', shadow: false });
       // 技能作用范围（与 activateSkill 的 h.reach、技能特效尺寸一致）
-      txt(ctx, '技能范围：前方 ' + h.reach + 'px', x + cw / 2, hy + 209, 13, '#ffe08a', { align: 'center', weight: 'normal', shadow: false });
-      txt(ctx, h.skillNote || '', x + cw / 2, hy + 227, 12, 'rgba(255,255,255,0.78)', { align: 'center', weight: 'normal', shadow: false });
+      txt(ctx, G.touch ? ('范围 ' + h.reach + 'px') : ('技能范围：前方 ' + h.reach + 'px'), x + cw / 2, hy + (G.touch ? 228 : 209), ts(13), '#ffe08a', { align: 'center', weight: 'normal', shadow: false });
+      if (!G.touch) txt(ctx, h.skillNote || '', x + cw / 2, hy + 227, 12, 'rgba(255,255,255,0.78)', { align: 'center', weight: 'normal', shadow: false });
       hotspot('hero' + i, x, hy, cw, ch);
     }
 
     // 地图卡
-    txt(ctx, '选择地图（决定本局 Boss、小怪与 5 个 zone）　每局随机种子：' + G.seed + (G.seedFixed ? '（URL 固定）' : ''), 108, 444, 15, 'rgba(255,255,255,0.82)', { weight: 'normal' });
+    txt(ctx, '选择地图（决定本局 Boss、小怪与 5 个 zone）　每局随机种子：' + G.seed + (G.seedFixed ? '（URL 固定）' : ''), 108, 444, ts(15), 'rgba(255,255,255,0.82)', { weight: 'normal' });
     var mw = 342, mh = 90, mgap = 16, mx0 = (W - (mw * 3 + mgap * 2)) / 2, my = 454;
     for (var k = 0; k < MAP_LIST.length; k++) {
       var m = MAP_LIST[k], mx = mx0 + k * (mw + mgap), sel2 = k === G.mapIdx, hov2 = isHover('map' + k);
@@ -3005,17 +3110,19 @@
       ctx.lineWidth = sel2 ? 3 : 2; ctx.strokeStyle = sel2 ? m.accent : 'rgba(255,255,255,0.14)'; ctx.stroke();
       var mim = IMG[m.key];
       if (mim) { ctx.save(); roundRect(ctx, mx + 10, my + 9, 112, 72, 8); ctx.clip(); ctx.imageSmoothingEnabled = true; ctx.drawImage(mim, mx + 10, my + 9, 112, 72); ctx.restore(); }
-      txt(ctx, m.name, mx + 134, my + 34, 21, '#fff');
-      txt(ctx, 'BOSS：' + m.bossName + '　' + (m.zones ? m.zones.length : 5) + ' 个区域', mx + 134, my + 56, 14, m.accent, { shadow: false });
+      txt(ctx, m.name, mx + 134, my + 34, ts(21), '#fff');
+      // B5（B-3）：触屏下地图卡三行字号 ×1.35 并下移行距；BOSS 行改短版避免顶到卡片右缘
+      txt(ctx, G.touch ? ('BOSS ' + m.bossName) : ('BOSS：' + m.bossName + '　' + (m.zones ? m.zones.length : 5) + ' 个区域'), mx + 134, my + (G.touch ? 57 : 56), ts(14), m.accent, { shadow: false });
       var mnames = m.mobs.map(function (id2) { return MOB_DEFS[id2].name; }).filter(function (v, ii, arr) { return arr.indexOf(v) === ii; });
-      txt(ctx, '小怪：' + mnames.slice(0, 2).join(' / ') + (mnames.length > 2 ? ' 等' : ''), mx + 134, my + 77, 13, 'rgba(255,255,255,0.82)', { shadow: false, weight: 'normal' });
+      txt(ctx, '小怪：' + mnames.slice(0, 2).join(' / ') + (mnames.length > 2 ? ' 等' : ''), mx + 134, my + (G.touch ? 80 : 77), ts(13), 'rgba(255,255,255,0.82)', { shadow: false, weight: 'normal' });
       hotspot('map' + k, mx, my, mw, mh);
     }
 
     // 开始按钮
-    drawButton(ctx, 'start', W / 2 - 190, 568, 380, 56, '开 始 冒 险 （Enter）', true);
-    txt(ctx, 'A/D 移动 · W 跳（土狼时间 + 跳跃缓冲 + 二段跳） · S 翻滚（无敌帧 · 可取消普攻后摇 · 穿水平弹幕） · J 三段连击（滞空=下劈） · K 技能 · L 大招 · S+跳 下穿平台', W / 2, 648, 14, 'rgba(255,255,255,0.92)', { align: 'center', weight: 'normal', shadow: false });
-    txt(ctx, '每张地图 5 个区域（路牌指引）· 可破坏油桶/木箱 · 宝箱 · 弹簧板 · 拉杆机关门 · 累计击杀 4/8 只弹出三选一强化 · Boss 出招后有 0.4~0.6s 破绽窗口（+35% 伤害）', W / 2, 672, 13, 'rgba(255,255,255,0.84)', { align: 'center', weight: 'normal', shadow: false });
+    drawButton(ctx, 'start', W / 2 - 190, 568, 380, 56, G.touch ? '开 始 冒 险' : '开 始 冒 险 （Enter）', true);
+    // B5（B-3）：触屏用一句触屏操作说明替换整行键盘提示（按钮/摇杆功能）；第二行地图说明触屏用短版 + 放大字号
+    txt(ctx, G.touch ? '左下摇杆移动（上推跳 / 空中再推二段跳）· 右下按钮：跳 / 攻 / 滚 / 技 / 大 · 右上「Ⅱ」暂停 · 落地前看红圈与「跳！」' : 'A/D 移动 · W 跳（土狼时间 + 跳跃缓冲 + 二段跳） · S 翻滚（无敌帧 · 可取消普攻后摇 · 穿水平弹幕） · J 三段连击（滞空=下劈） · K 技能 · L 大招 · S+跳 下穿平台', W / 2, G.touch ? 650 : 648, ts(14), 'rgba(255,255,255,0.92)', { align: 'center', weight: 'normal', shadow: false });
+    txt(ctx, G.touch ? '5 个区域（路牌指引）· 可破坏油桶/木箱 · 宝箱 · 弹簧板 · 拉杆门 · 击杀 4/8 只弹三选一 · Boss 出招后有 0.4~0.6s 破绽（+35% 伤害）' : '每张地图 5 个区域（路牌指引）· 可破坏油桶/木箱 · 宝箱 · 弹簧板 · 拉杆机关门 · 累计击杀 4/8 只弹出三选一强化 · Boss 出招后有 0.4~0.6s 破绽窗口（+35% 伤害）', W / 2, G.touch ? 680 : 672, ts(13), 'rgba(255,255,255,0.84)', { align: 'center', weight: 'normal', shadow: false });
     if (G.metaOpen) drawWorkshop(ctx);
   }
   // 结算面板（C5：评级大字 S/A/B/C + 用时 / 最高连击 / 受伤 / 金币）
@@ -3024,7 +3131,7 @@
     roundRect(ctx, px, py, pw, ph, 20); ctx.fillStyle = 'rgba(10,12,20,0.94)'; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = color; ctx.stroke();
     txt(ctx, title, px + 46, py + 68, 46, color, { stroke: 'rgba(0,0,0,0.6)', strokeW: 6 });
-    txt(ctx, sub, px + 48, py + 100, 17, 'rgba(255,255,255,0.85)', { weight: 'normal', shadow: false });
+    txt(ctx, sub, px + 48, py + 100, ts(17), 'rgba(255,255,255,0.85)', { weight: 'normal', shadow: false });
     var p = G.player, win = G.state === 'victory';
     var rows = [
       ['英雄', p.def.name + ' · ' + p.def.title],
@@ -3041,9 +3148,9 @@
     for (var i = 0; i < rows.length; i++) {
       var y = py + 120 + i * 35;
       roundRect(ctx, rowsX, y, rowsW, 30, 8); ctx.fillStyle = 'rgba(255,255,255,0.055)'; ctx.fill();
-      txt(ctx, rows[i][0], rowsX + 16, y + 21, 17, 'rgba(255,255,255,0.82)', { weight: 'normal', shadow: false });
+      txt(ctx, rows[i][0], rowsX + 16, y + 21, ts(17), 'rgba(255,255,255,0.82)', { weight: 'normal', shadow: false });
       var isScore = i === rows.length - 1, isCoin = i === rows.length - 2;
-      txt(ctx, rows[i][1], rowsX + rowsW - 16, y + 21, 17, isScore ? '#ffe066' : (isCoin && win ? '#ffe27a' : '#fff'), { align: 'right', weight: 'normal' });
+      txt(ctx, rows[i][1], rowsX + rowsW - 16, y + 21, ts(17), isScore ? '#ffe066' : (isCoin && win ? '#ffe27a' : '#fff'), { align: 'right', weight: 'normal' });
     }
     // 评级大字（右栏）
     var gx = px + pw - 234, gy = py + 118, gw = 196, gh = 252;
@@ -3057,9 +3164,9 @@
     txt(ctx, gr, 0, 44, 128, gcol, { align: 'center', stroke: 'rgba(0,0,0,0.75)', strokeW: 10 });
     ctx.restore();
     var gtxt = gr === 'S' ? '完美演出' : (gr === 'A' ? '干净利落' : (gr === 'B' ? '合格冒险者' : '再接再厉'));
-    txt(ctx, gtxt, gx + gw / 2, gy + 226, 17, gcol, { align: 'center', weight: 'normal', shadow: false });
-    // 金币存入提示（局外成长）
-    txt(ctx, '本局金币 +' + (G.coinCount + (win ? 5 : 0)) + ' 已存入工坊（持有 ' + G.meta.coins + '）', gx + gw / 2, gy + gh + 22, 13, 'rgba(255,226,122,0.9)', { align: 'center', weight: 'normal', shadow: false });
+    txt(ctx, gtxt, gx + gw / 2, gy + 226, ts(17), gcol, { align: 'center', weight: 'normal', shadow: false });
+    // 金币存入提示（局外成长）；B5：触屏放大后移到面板底（行区下方、按钮上方）居中，不再压住「金币 / 得分」两行
+    txt(ctx, '本局金币 +' + (G.coinCount + (win ? 5 : 0)) + ' 已存入工坊（持有 ' + G.meta.coins + '）', G.touch ? px + pw / 2 : gx + gw / 2, G.touch ? py + ph - 100 : gy + gh + 22, ts(13), 'rgba(255,226,122,0.9)', { align: 'center', weight: 'normal', shadow: false });
     return { px: px, py: py, pw: pw, ph: ph };
   }
   function drawOverlay(ctx) {
@@ -3074,7 +3181,7 @@
     if (G.choice && st === 'play') {
       ctx.fillStyle = 'rgba(4,6,12,0.78)'; ctx.fillRect(0, 0, W, H);
       txt(ctx, '战 利 强 化 · 三 选 一', W / 2, 150, 46, '#ffe066', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 8 });
-      txt(ctx, '按 1 / 2 / 3 或点击卡片选择（本局生效，选完继续）', W / 2, 196, 18, 'rgba(255,255,255,0.88)', { align: 'center', shadow: false, weight: 'normal' });
+      txt(ctx, G.touch ? '点卡片选择（本局生效，选完继续）' : '按 1 / 2 / 3 或点击卡片选择（本局生效，选完继续）', W / 2, G.touch ? 200 : 196, ts(18), 'rgba(255,255,255,0.88)', { align: 'center', shadow: false, weight: 'normal' });
       var cw2 = 330, ch2 = 300, gap2 = 26, cx0 = (W - (cw2 * 3 + gap2 * 2)) / 2, cy2 = 240;
       for (var ci = 0; ci < G.choice.opts.length; ci++) {
         var cd = G.choice.opts[ci], cxp = cx0 + ci * (cw2 + gap2), hov = isHover('pick' + ci);
@@ -3084,9 +3191,11 @@
         roundRect(ctx, cxp + cw2 / 2 - 34, cy2 + 22, 68, 42, 10); ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fill();
         txt(ctx, String(ci + 1), cxp + cw2 / 2, cy2 + 53, 28, '#fff', { align: 'center' });
         txt(ctx, cd.name, cxp + cw2 / 2, cy2 + 118, 38, cd.color, { align: 'center', stroke: 'rgba(0,0,0,0.75)', strokeW: 6 });
-        var lines = cd.desc.match(/.{1,13}/g) || [cd.desc];
-        for (var wi = 0; wi < lines.length; wi++) txt(ctx, lines[wi], cxp + cw2 / 2, cy2 + 168 + wi * 30, 18, 'rgba(255,255,255,0.92)', { align: 'center', weight: 'normal', shadow: false });
-        txt(ctx, hov ? '点击选择' : '按 ' + (ci + 1) + ' 选择', cxp + cw2 / 2, cy2 + ch2 - 24, 16, cd.color, { align: 'center', shadow: false, weight: 'normal' });
+        // B5（B-3）：触屏字号放大后每行 11 字（避免顶到卡片边）
+        var lines = cd.desc.match(new RegExp('.{1,' + (G.touch ? 11 : 13) + '}', 'g')) || [cd.desc];
+        for (var wi = 0; wi < lines.length; wi++) txt(ctx, lines[wi], cxp + cw2 / 2, cy2 + 168 + wi * (G.touch ? 32 : 30), ts(18), 'rgba(255,255,255,0.92)', { align: 'center', weight: 'normal', shadow: false });
+        // B4/B5：触屏没有 1/2/3 键，统一写「点击选择」
+        txt(ctx, (hov || G.touch) ? '点击选择' : '按 ' + (ci + 1) + ' 选择', cxp + cw2 / 2, cy2 + ch2 - 24, ts(16), cd.color, { align: 'center', shadow: false, weight: 'normal' });
         hotspot('pick' + ci, cxp, cy2, cw2, ch2);
       }
       return;
@@ -3094,10 +3203,12 @@
     if (G.paused && st === 'play') {
       ctx.fillStyle = 'rgba(4,6,12,0.72)'; ctx.fillRect(0, 0, W, H);
       txt(ctx, '已 暂 停', W / 2, 270, 56, '#fff', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 8 });
-      txt(ctx, 'P / Enter 继续 · R 重新开始 · Esc 返回主菜单', W / 2, 316, 18, 'rgba(255,255,255,0.85)', { align: 'center', shadow: false, weight: 'normal' });
-      drawButton(ctx, 'resume', W / 2 - 170, 360, 340, 54, '继续游戏 (P)', true);
-      drawButton(ctx, 'restart', W / 2 - 170, 428, 340, 54, '重新开始 (R)', false);
-      drawButton(ctx, 'menu', W / 2 - 170, 496, 340, 54, '返回主菜单 (Esc)', false);
+      txt(ctx, G.touch ? '点下方按钮继续 / 重开 / 返回主菜单' : 'P / Enter 继续 · R 重新开始 · Esc 返回主菜单', W / 2, 316, ts(18), 'rgba(255,255,255,0.85)', { align: 'center', shadow: false, weight: 'normal' });
+      drawButton(ctx, 'resume', W / 2 - 170, 360, 340, 54, G.touch ? '继续游戏' : '继续游戏 (P)', true);
+      drawButton(ctx, 'restart', W / 2 - 170, 428, 340, 54, G.touch ? '重新开始' : '重新开始 (R)', false);
+      drawButton(ctx, 'menu', W / 2 - 170, 496, 340, 54, G.touch ? '返回主菜单' : '返回主菜单 (Esc)', false);
+      // BUG-01 / R 修复：中途退出或重新开始（R / 面板「重新开始」）都会先把本局金币存入工坊（不计失败），在按钮下明确告知
+      txt(ctx, G.coinCount > 0 && !G.train ? ('退出 / 重开都会把本局 ' + G.coinCount + ' 枚金币存入工坊（不计失败）') : (G.train ? '练习模式：本局金币不计入工坊' : '退出 / 重开不计失败'), W / 2, 580, ts(16), G.coinCount > 0 && !G.train ? '#ffe27a' : 'rgba(255,255,255,0.72)', { align: 'center', shadow: false, weight: 'normal' });
     }
     if (st === 'victory') {
       var P = drawPanel(ctx, '任 务 完 成', '#ffe066', 'BOSS「' + G.boss.def.name + '」已被击破！');
@@ -3115,8 +3226,9 @@
   // A5 / B4：区域名大字横幅（Boss 出场演出时显示 区域名 + BOSS 大字；进入新 zone 时淡入淡出）
   function drawBanner(ctx) {
     var t = 0, dur = 2.4, title = '', sub = '', col = '#ffe066', big = false;
-    if (G.state === 'cine' && G.cine) {
-      dur = G.cine.dur + 0.8; t = G.cine.t; title = G.cine.zoneName || ''; sub = G.cine.sub || ''; col = G.cine.color || '#ffd166'; big = true;
+    // BUG-03：状态机里没有 'cine' 态（演出期间 G.state 仍是 'play'），原判 G.state==='cine' 是死代码 → 直接判 G.cine（bossWake 已清 G.banner，二者不打架）
+    if (G.cine) {
+      dur = G.cine.dur; t = G.cine.t; title = G.cine.zoneName || ''; sub = G.cine.sub || ''; col = G.cine.color || '#ffd166'; big = true;   // 横幅淡出与镜头演出同长，不再在 G.cine 清空时硬切
     } else if (G.banner) {
       t = G.banner.t; dur = G.banner.dur; title = G.banner.title; sub = G.banner.sub || ''; col = G.banner.color || '#ffe066';
     } else return;
@@ -3136,7 +3248,7 @@
   // ==================== 总渲染 ====================
   function render() {
     var ctx = G.ctx;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);   // B5（B-10）：后备缓冲按 DPR 放大，逻辑坐标仍是 1280×720
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = '#0a0b10'; ctx.fillRect(0, 0, W, H);
     G.hotspots = [];
@@ -3192,7 +3304,7 @@
   var last = 0, runtimeErr = '';
   // P2-14：主循环抛错后只 console.error 一次，之后固定在画布上显示错误信息（不再静默刷屏）
   function drawErrorBanner(ctx, msg) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);   // B5（B-10）：与 render() 同一基准变换
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
     ctx.fillStyle = 'rgba(12,7,9,0.96)'; ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(255,80,80,0.14)'; ctx.fillRect(80, 230, W - 160, 260);
@@ -3274,7 +3386,7 @@
     G: G, IMG: IMG, HERO_LIST: HERO_LIST, MAP_LIST: MAP_LIST, BOSS_DEFS: BOSS_DEFS, MOB_DEFS: MOB_DEFS,
     render: render,
     step: function (n) { for (var i = 0; i < (n || 1); i++) update(0.016); },
-    start: function (hi, mi) { newRun(hi == null ? G.heroIdx : hi, mi == null ? G.mapIdx : mi); },
+    start: function (hi, mi) { bankRunCoins(); newRun(hi == null ? G.heroIdx : hi, mi == null ? G.mapIdx : mi); },   // 调试接口：局中直接开新局同样先存金币（同 BUG-01 / R 口径）
     menu: goMenu,
     toBoss: function () { if (G.player) { G.player.x = BOSS_AWAKE_X + 20; G.cam = clamp(G.player.x - W * 0.42, 0, WORLD_W - W); G.camTarget = G.cam; } },
     god: function (v) { G.debug.invincible = v !== false; },
@@ -3291,22 +3403,32 @@
     skip: function (sec, opt) {
       opt = opt || {};
       if (opt.god) G.debug.invincible = true;
-      var n = Math.floor(sec / 0.016);
+      // BUG-02：三选一面板打开时 update() 直接 return（世界冻结，G.state 仍是 'play'），原来 skip 循环永远等不到 victory/defeat。
+      // 现在自动（或按 opt.pick 指定索引）选一张卡再继续；默认在 autoplay 下开启，opt.autoPick 可显式开关。
+      var autoPick = opt.autoPick != null ? !!opt.autoPick : !!opt.autoplay;
+      var n = Math.floor(sec / 0.016), res = { stalled: false, picked: 0 };
       for (var i = 0; i < n; i++) {
+        if (G.choice && G.state === 'play') {
+          if (!autoPick) { res.stalled = true; break; }   // 不自动选卡：提前退出，调用方可用 res.stalled 断言
+          pickUpgrade(opt.pick != null ? clamp(opt.pick | 0, 0, G.choice.opts.length - 1) : Math.floor(rng() * G.choice.opts.length));
+          res.picked++;
+          continue;
+        }
         if (opt.autoplay) autoplayStep();
         update(0.016);
         if (G.state === 'victory' || G.state === 'defeat') break;
       }
       if (opt.god === false) G.debug.invincible = false;
+      return res;
     },
     setInput: function (o) { for (var k in o) { if (k in G.inp) G.inp[k] = !!o[k]; } },
     assetKeys: collectKeys,
-    enterMenu: function () { computeAllScales(); G.state = 'menu'; last = performance.now(); },
+    enterMenu: function () { bankRunCoins(); computeAllScales(); G.state = 'menu'; last = performance.now(); },   // 调试接口：局中直接回菜单也先存金币
     // —— 阶段 B/C 新增调试方法 ——
     setSeed: function (s) { G.seed = (s >>> 0); G.seedFixed = true; },
     pickUpgrade: function (i) { pickUpgrade(i); },
     openChoice: openChoice,
-    startTrain: function (hi, mi) { G.train = true; newRun(hi == null ? G.heroIdx : hi, mi == null ? G.mapIdx : mi); },
+    startTrain: function (hi, mi) { bankRunCoins(); G.train = true; newRun(hi == null ? G.heroIdx : hi, mi == null ? G.mapIdx : mi); },   // 局中直接进练习房：先把普通局金币存了（练习局本身不入账）
     trainAttack: forceTrainAttack,
     buyMeta: buyMeta,
     computeGrade: computeGrade,
@@ -3356,6 +3478,12 @@
   function boot() {
     var canvas = document.getElementById('game');
     if (!canvas) return;
+    // B5（B-10）：按 devicePixelRatio 提高后备缓冲（上限 2×；桌面 DPR=1 时仍是 1280×720，观感不变）。
+    // 逻辑坐标仍是 1280×720（所有绘制/命中都用逻辑坐标），只在 render()/drawErrorBanner() 用 setTransform(DPR,0,0,DPR,0,0) 放大
+    DPR = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    // 高分屏下让浏览器对整幅画布做平滑缩放（文字不再呈块状锯齿）；DPR=1 时保留 CSS 的 pixelated（像素画硬边）
+    if (DPR > 1) canvas.style.imageRendering = 'auto';
     G.ctx = canvas.getContext('2d');
     loadSave();
     // C3：URL 参数 ?seed=123 固定随机种子（复现同一局：小怪词缀 / 三选一 / Boss 选招顺序）

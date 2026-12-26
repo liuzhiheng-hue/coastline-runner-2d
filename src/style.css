@@ -25,6 +25,7 @@ body {
   height: auto;
   aspect-ratio: 16 / 9;
   background: #0a0b10;
+  /* B5（B-10）：1x 屏保留像素硬边；DPR>1 时 adventure.js boot() 会把内联 image-rendering 设为 auto（canvas 后备缓冲已按 DPR 放大） */
   image-rendering: pixelated;
   box-shadow: 0 0 60px rgba(0, 0, 0, 0.8);
   user-select: none;

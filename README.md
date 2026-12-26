@@ -10,7 +10,7 @@
 
 ## 冒险版（2D 横版动作冒险）
 
-直接双击 **`海岸疾跑冒险版.html`**（单文件离线，只内联实际用到的 150 个素材，约 2.2 MB；素材数据 `window.__ASSET_DATA__` 与游戏代码分成两个 `<script>` 块）。
+直接双击 **`海岸疾跑冒险版.html`**（单文件离线，只内联实际用到的 150 个素材，约 **2.34 MB**（2,450,285 字节；gzip 约 1.64 MB / brotli 约 1.57 MB）；素材数据 `window.__ASSET_DATA__` 与游戏代码分成两个 `<script>` 块）。
 
 | 选人 / 选图 | 关卡战斗（普攻 + 小怪） |
 | --- | --- |
@@ -46,7 +46,7 @@
 - **横版冒险流程**：一路清掉 4～5 只小怪（机械蜂 / 冲锋铁狼 / 咒符浮士 / 岩甲投掷兵）→ 走到右侧 `BOSS →` 提示区唤醒 Boss → 打掉 Boss 通关（+800 分 + 通关 500 + 金币结算）。
 - **开局保护 2 秒**：出生自带 2.0s 无敌（HUD 显示「开局保护中 X.Xs」），第一只小怪固定为飞行怪且离出生点 320px，静止 2 秒不会掉血。
 - **Boss 出场演出 1.2 秒**：唤醒 Boss 时镜头从当前位置右推到 `BOSS_CAM=1100`（期间锁玩家输入、冻结世界），Boss 站屏幕 x≈1020，大字帧中心 950/970、弹幕点 936、冲击波点 924 全部在 1280 画布内；Boss 战玩家左边界锁在 1136。
-- **贴图朝向修复（跑步反向 bug）**：素材里英雄 `run` 帧（`actions_0/1`、`base_1/2`、`moves_0`）原生朝**右**，而 `idle / jump / roll / cast` 帧原生朝**左**；原代码对全部帧用 `flip = face > 0`，导致跑动时贴图朝反方向。现 `drawPlayer` 的跑动分支改为 `flip = p.face < 0`（其余状态仍 `face > 0`），往右跑脸朝右、往左跑脸朝左；Boss 出招大字帧按玩家方位翻转，弹幕 / 挥砍方向跟着走。对比图见 `docs/preview/25_adv_run_right.png`、`26_adv_run_left.png`。
+- **跑动帧重做 + 朝向修复**：英雄 `run` 帧改用 T-R1 新做的 **4 帧真跑循环**（`assets/sprites/heroes/<hero>/run/run_0..3.png` = contact A → passing A → contact B → passing B，11fps ≈ 0.36s/圈；4 英雄各 4 张，第 5 英雄「零·影」复用 hero3_yezhi），**全部原生朝右**、统一 96×64 画布（脚底落在画布最后一行 y=63、水平重心 x≈48）、同一英雄 4 帧像素高度完全一致；`drawPlayer` 跑动分支保持 `flip = p.face < 0`（其余 `idle / jump / roll / cast / dead` 仍原生朝左、`face > 0`），`computeHeroScales` 里 `sc.run = HERO_K`（2.05）锁定跑步 k，跑动渲染身高 115~119px ≈ 待机 117~121px（切状态高度差 2px）；旧的 `actions_0/1 + base_1/2 + moves_0` 混搭（混入朝左帧 / 跳跃帧、逐帧 k 跳变）已不再被 run 引用。对比图见 `docs/preview/25_adv_run_right.png`、`26_adv_run_left.png`。
 - **手感五件套（阶段 A）**：
   - **命中停顿 hitstop**：`G.hitstop` 计时，期间 `update(dt=0)` 逻辑冻结、画面照常渲染。普攻三段 0.05 / 0.06 / 0.085s，下劈 0.075s，技能 0.07s，大招与 Boss 击破 0.12s，受击 0.08s。
   - **土狼时间 + 跳跃缓冲**：离开平台边缘 0.10s 内仍可一段跳（`coyoteT`）；落地前 0.12s 内按跳，落地当帧自动起跳（`jumpBufT`）；与短跳 `canCut`、二段跳兼容。
@@ -62,8 +62,8 @@
   - **精英词缀 + 统一预警**：每局随机 1~2 只小怪带「护盾 / 迅捷 / 自爆」词缀（满血 ×1.2）；石魔像抛石、自爆精英都用和 Boss 陨石同款 `warnRings` 预警圈。
 - **系统与留存（阶段 C）**：
   - **三选一强化**：累计击杀 4 / 8 只弹 3 选 1（烈刃 +25% 攻、刃滚、三段跃、弹幕反弹、吸血、护盾反伤），本局生效，按 `1/2/3` 或点击选择。
-  - **金币工坊**：通关金币存入局外（localStorage `coast_adv_v1`），主菜单「强化工坊（B）」可买生命上限 +1（120/240）、攻击 +10%（150/300）、初始能量（100/200）、解锁第 5 英雄「零·影」（400）；结算金币 ×50 换分；失败局也更新最高分。
-  - **随机种子**：URL 加 `?seed=12345` 复现同一局词缀 / 小怪分配（`__adv.setSeed(n)` 也可）。
+  - **金币工坊**：通关金币存入局外（localStorage `coast_adv_v1`），主菜单「强化工坊（B）」可买生命上限 +1（120/240）、攻击 +10%（150/300）、初始能量（100/200）、解锁第 5 英雄「零·影」（400）；结算金币 ×50 换分；失败局也更新最高分；**局中退出（暂停 → 返回主菜单 / Esc）或重新开始（暂停面板「重新开始」/ 暂停态按 `R` / 游玩中按 `R` / 倒下瞬间按 `R`）都会先把本局金币存入工坊**（不记失败、不改评级与最高分，练习局不入账，不会重复入账）；暂停面板会写明「退出 / 重开都会把本局 N 枚金币存入工坊（不计失败）」。
+  - **随机种子**：URL 加 `?seed=12345` 复现同一局词缀 / 小怪分配 / 地图 3 的随机 Boss（`pick()` 也走种子 rng）与三选一抽卡（`__adv.setSeed(n)` 也可）。
   - **招式练习房**：主菜单「招式练习（T）」直接进 Boss 房，按 `1~6` 强制 Boss 出对应招式、`G` 开关无敌、`H` 回满状态与能量、`T` 返回菜单。
   - **结算评级**：按用时 / 无伤 / 最高连击 / 金币给 S / A / B（失败 C）；Boss 血条改 4 段式 + 白色延迟条；震屏分 4 档。
 - **新增普通攻击**：`J` 近战挥砍（身前 124×100 判定，10 伤，能砍掉水平弹幕，命中回能 +5）。
@@ -72,7 +72,7 @@
 - **护盾不能刷能量**：`damageBoss()` 返回是否真正造成伤害，护盾挡住时普攻 / 技能都不计命中、不回能、不加连击。
 - **连击加分**：2.2s 内连续命中不断连，连击 1～10 层每层 +2 分（单次最高 +20），HUD 右上显示「连击 ×N  +M 分/击」。
 - **金币有用处**：通关时每枚金币 ×50 换分（结算面板单列）；失败局也会更新最高分 `best`。
-- **触屏可玩**：触屏设备自动显示左下虚拟摇杆（上推跳）+ 右下 跳 / 攻 / 滚 / 技 / 大 按钮 + 右上「Ⅱ」暂停；竖屏时提示「请横屏游玩」，横屏 canvas 按 16:9 等比铺满。桌面端键鼠逻辑不变。
+- **触屏可玩**：触屏设备自动显示左下虚拟摇杆（上推跳）+ 右下 跳 / 攻 / 滚 / 技 / 大 按钮 + 右上「Ⅱ」暂停；竖屏时提示「请横屏游玩」，横屏 canvas 按 16:9 等比铺满。桌面端键鼠逻辑不变。触屏 UI 字号 ×1.35（844×390 横屏下 HUD 全部文字与按钮 / 提示字 ≥10 CSS px：含「分数 / 最高 / 英雄称号 / 强化徽章 / 静音按钮（按钮同步加宽 168×38）」以及世界层「钩索 / 拉杆 / ↑」提示；仅工坊面板内文与练习房底部键位提示仍为桌面字号）；按 `devicePixelRatio` 用 ≤2× 后备缓冲（高分屏文字不再成块状锯齿，1× 屏仍保留像素硬边）；页面允许双指缩放（viewport 不再锁 `maximum-scale` / `user-scalable`）；三选一在触屏上直接点卡片（卡片热点优先于右下「技 / 大」按钮）。
 - **素材容错**：单张图加载失败不再静默；失败超过 8 项时停在加载页显示「素材加载失败 N 项」并提供「重试加载 / 继续游玩」。主循环抛错只记一次 console.error，并在画布上显示错误页（不再静默）。
 
 ### 冒险版英雄技能范围
@@ -100,7 +100,7 @@
 | `L` / `C` | 大招（能量满 100% 才能放） |
 | `P` | 暂停；暂停态再按 `P` 或 `Enter` 继续 |
 | `Esc` | 暂停态：返回主菜单；菜单 / 结算态：返回主菜单 |
-| `R` | 重新开始（游玩 / 暂停 / 结算都生效） |
+| `R` | 重新开始（游玩 / 暂停 / 结算都生效；局中按 `R` 会先把本局金币存入工坊，不计失败） |
 | `M` / 界面「音效:开/关」按钮 | 静音 / 取消静音（主菜单右上角与 HUD 左上角都有可点按钮） |
 | `Enter` | 菜单开始 / 结算再来一局 |
 | `B` | 主菜单：打开 / 关闭「强化工坊」（金币局外成长、解锁第 5 英雄） |
@@ -121,16 +121,16 @@
 
 补充修正：
 - Boss 身体接触判定阈值 44 → **64**（玩家最右 1988 距 Boss 判定中心 b.x-82=2038 恒为 50px，原阈值永远打不到；现在 x≥1974 贴身掉血，x≈1950 挥砍安全位不碰）。
-- 陨石：预警圈 `t=0.95` 收缩，`t≤0.642`（`METEOR_FALL`）时生成落石（y=-60, vy=1000），预警圈持续到落石砸地同一帧才消失（原圈消失后还要空等 0.64s）。
+- 陨石：预警圈 `t=0.95` 收缩，`t≤0.642`（`METEOR_FALL`）时生成落石（y=-60, vy=1000），预警圈持续到落石砸地同一帧才消失（原圈消失后还要空等 0.64s）。预警圈半径 **70** 与伤害判定 `|p.x - x| < 70` 一致；落石启程那一刻圈整体提亮 + 一圈向外扩散的亮环 + 圈内「跳！」字与飘字（此时起跳经 0.12~0.46s 反应正好落在 `h>112` 的安全窗内；伤害与跳窗数值未改）。
 - 狂暴 barrage / wave 的延迟弹与二连波由 tag `'b'` 定时器排队，大招清场时一并 `clearTimers('b')`。
 
 ### 冒险版构建与调试
 
 - 开发入口 `adventure.html`（引用 `src/adventure.js`）；打包：`python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`。
-- 打包脚本会用 `node` 在 vm 沙箱里跑一遍 `src/adventure.js`，取 `window.__adv.assetKeys()`（即 `collectKeys()` 的 150 个 key），只内联用到的素材（300 → 150，base64 约 2.88MB → 2.16MB）；`node` 不可用时自动回退为内联全部。输出的单文件里素材与代码是两个独立 `<script>`（`#asset-data` / `#game-code`）。
-- 自动验收脚本 `tools/adv_smoke_test.js`（Playwright + 本机 Chrome）：覆盖 P0～P2 + 阶段 A/B/C 共 57 项断言（开发页）/ 56 项（单文件版，data URI 无法拦素材请求），含触屏 CDP 真实触摸事件；用法见脚本头部注释，退出码 0 表示全部通过且控制台零报错（脚本会重写 `docs/preview/12~30_adv_*.png`）。
-- 调试接口 `window.__adv`：`start(英雄, 地图)`、`menu()`、`enterMenu()`、`setX(x)`、`toBoss()`、`god(true)`、`gauge(100)`、`hp(5)`、`hitBoss(50)`、`forceAttack('meteor'|'wave'|'summon'|'barrage'|'sweep'|'shield')`、`skip(秒, {autoplay:true, god:true})`、`setInput({right:true})`、`assetKeys()`、`render()`；阶段 A/B/C 新增 `setSeed(n)`、`pickUpgrade(i)`、`openChoice()`、`startTrain(英雄, 地图)`、`trainAttack(i)`、`buyMeta('hp'|'atk'|'gauge'|'hero5')`、`computeGrade(true|false)`。
-- `snapshot()` 新增字段：`chainIdx / chainT / airAtk / onPlat / groundY / maxHp / hitstop / zone / zoneName / banner / choice / grade / train / seed / timers / meta / mods / platforms / grapples / inter`，`boss` 子对象加 `lastAction / recoverT / hpShown / enraged`，`mobs` 行加词缀与状态（如 `wolf@890:34/swift/patrol`）。自动演示 `skip(60,{autoplay:true})` 不开无敌能打通第一张图。
+- 打包脚本会用 `node` 在 vm 沙箱里跑一遍 `src/adventure.js`，取 `window.__adv.assetKeys()`（即 `collectKeys()` 的 150 个 key），只内联用到的素材（316 → 150，base64 约 2941 KB → 2171 KB）；`node` 不可用时自动回退为内联全部。输出的单文件里素材与代码是两个独立 `<script>`（`#asset-data` / `#game-code`）。当前单文件 **2.34 MB**（2,450,285 字节；gzip 1.64 MB / brotli 1.57 MB），内联 150 张素材（原始 1,664,629 字节 → base64 2,219,728 字符，约占文件 91%），代码与 `src/adventure.js`、CSS 与 `src/style.css` 逐字节一致（可复跑 `production/polish/engineering/tools/verify_build_logic.js`、`measure_bundle.js` 复核）。单文件音频为 WebAudio 现场合成（P0 打磨已加 总线 + 限幅 / NOISE 1.6s / Boss 六招前摇分声 / 狂暴·破绽·预警音；无 BGM、无外部音频文件）。
+- 自动验收脚本 `tools/adv_smoke_test.js`（Playwright + 本机 Chrome）：覆盖 P0～P2 + 阶段 A/B/C 共 57 项断言（开发页）/ 56 项（单文件版，data URI 无法拦素材请求），含触屏 CDP 真实触摸事件；用法见脚本头部注释，退出码 0 表示全部通过且控制台零报错（脚本会重写 `docs/preview/12~30_adv_*.png`）。**终验已实跑**（仓库外临时 `playwright-core` + 本机 Chrome）：开发页 **57/57 ×2**、单文件版 **56/56**，零 console / page 报错（注意用 `ThreadingHTTPServer` / 大 backlog 起静态服务，避免默认 `http.server` backlog=5 偶发假红）；B6 断言已改为 `maxHp === Math.round(baseHp*1.2)`。另有零依赖 CDP 探针 `production/polish/engineering/tools/t5_verify.mjs`（26/26 通过，含单文件版、R 重开入账 6 项与触屏 HUD 全文字号扫描）可做无 playwright 时的快速冒烟；跑动帧接入另有 `production/polish/engineering/tools/runfix_verify.mjs`（14/14 通过：5 英雄右/左跑动只画 run_0..3 且按 0→1→2→3 循环、drawImage 变换 ±1、逐帧像素脚底与总高恒定、跑↔待机高度差 2px、左右镜像 IoU=1、单文件版同样生效，并重拍 25/26 截图）。
+- 调试接口 `window.__adv`：`start(英雄, 地图)`、`menu()`、`enterMenu()`、`setX(x)`、`toBoss()`、`god(true)`、`gauge(100)`、`hp(5)`、`hitBoss(50)`、`forceAttack('meteor'|'wave'|'summon'|'barrage'|'sweep'|'shield')`、`skip(秒, {autoplay:true, god:true, autoPick:true, pick:i})`（三选一打开时自动选卡，返回 `{stalled, picked}`）、`setInput({right:true})`、`assetKeys()`、`render()`；阶段 A/B/C 新增 `setSeed(n)`、`pickUpgrade(i)`、`openChoice()`、`startTrain(英雄, 地图)`、`trainAttack(i)`、`buyMeta('hp'|'atk'|'gauge'|'hero5')`、`computeGrade(true|false)`。
+- `snapshot()` 新增字段：`chainIdx / chainT / airAtk / onPlat / groundY / maxHp / hitstop / zone / zoneName / banner / choice / grade / train / seed / timers / meta / mods / platforms / grapples / inter`，`boss` 子对象加 `lastAction / recoverT / hpShown / enraged`，`mobs` 行加词缀与状态（如 `wolf@890:34/swift/patrol`）。自动演示 `skip(60,{autoplay:true})` 遇三选一会自动抽一张卡继续（`opt.autoPick` 默认随 `autoplay` 开启，`autoPick:false` 时提前返回 `{stalled:true}`）；实测种子 3000+13i（i=0..5）同批 6 局：开无敌 `skip(60,{autoplay:true,god:true})` 6/6 通关（用时 26.3~34.1s，各抽 1 张卡）；不开无敌 `skip(60,{autoplay:true})` 1/6 通关、5 负（14.7~26.5s，抽 0~1 张卡），两组均 0 卡死（`stalled=false`、无 `G.choice` 残留）。
 
 ---
 
@@ -232,7 +232,7 @@ D:\战斗
 │  └─ style.css           ← 画布自适应样式 + 触屏竖屏提示
 ├─ assets/
 │  ├─ sprites/            ← 像素风角色素材（本游戏实际使用）
-│  │  ├─ heroes/          ← 4 英雄：base / actions / cast / moves / jump / roll / turnaround
+│  │  ├─ heroes/          ← 4 英雄：base / actions / cast / moves / jump / roll / run / turnaround（run = T-R1 新做的 4 帧真跑循环，96×64，原生朝右）
 │  │  ├─ bosses/          ← 2 Boss：actions / cast / state / turnaround
 │  │  ├─ mobs/            ← 4 小怪：actions / state / turnaround
 │  │  └─ weapons/         ← 4 把像素武器
@@ -257,16 +257,16 @@ D:\战斗
 
 - 改玩法 / 数值：编辑 `src/game.js` 顶部的 `HERO_LIST`（英雄）、`MAP_LIST`（地图）、`BOSS_DEFS`（Boss）、`MOB_DEFS`（小怪）。
 - 开发时用任意本地服务器打开 `index.html`（例如在项目根目录跑 `python -m http.server 8765`，访问 `http://127.0.0.1:8765/index.html`），改完刷新就生效。
-- 改完要出单文件：在项目根目录跑 `python build.py`，会覆盖 `海岸疾跑2D.html`（素材全部内联为 data URI，当前 300 个素材、约 2.9 MB）。
-- 冒险版同理：改 `src/adventure.js` → `python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`（只内联 150 个用到的素材，约 2.23 MB）；改完可跑 `node tools/adv_smoke_test.js` 回归。
+- 跑酷版**已冻结、仅作存档**：`index.html` / `src/game.js` / `build.py` / `海岸疾跑2D.html`（素材全部内联为 data URI，300 个素材、约 2.9 MB）在打磨期不再修改、也不重跑 `build.py`；下面「素材管线」第 5 步与所有打包流程只针对冒险版。跑酷版说明见上一节。
+- 冒险版：改 `src/adventure.js`（或 `src/style.css` / `adventure.html`）→ `python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`（只内联 150 个用到的素材，实测 **2.34 MB / 2,450,285 字节**）；改完可跑 `node tools/adv_smoke_test.js` 回归（需 playwright；无 playwright 时可用 `node production/polish/engineering/tools/t5_verify.mjs` + 本机 Chrome 做冒烟）。
 
 ## 素材管线（想换素材时照这个顺序）
 
 1. 生成 / 拿到设定图 → `tools/cut_sheets.py` 切成单姿态 PNG。
 2. `tools/pixelize_all.py` 统一像素化输出到 `assets/sprites/`。
-3. 跳跃 / 翻滚 AI 关键帧 → `tools/process_ai_frames.py` → `assets/sprites/heroes/*/jump|roll/`。
+3. 跳跃 / 翻滚 AI 关键帧 → `tools/process_ai_frames.py` → `assets/sprites/heroes/*/jump|roll/`；跑动 4 帧真跑循环见 `production/polish/runfix/`（`scripts/build_run_frames.py`，96×64 统一画布、脚底贴底边、朝右）。
 4. 特效与地图 → `tools/prepare_game_assets.py` → `assets/fx/`、`assets/maps/`。
-5. `python build.py` 重新打包。
+5. `python build_adventure.py` 重新打包冒险版（跑酷版已冻结，`build.py` 不再重跑）。
 
 ## 调试接口
 
@@ -284,6 +284,6 @@ __game.snapshot();               // 当前状态快照（血量、Boss 血量、
 ## 已知限制
 
 - 跑酷版只做了键盘 + 鼠标；冒险版已支持手机触屏（虚拟摇杆 + 按钮）与竖屏提示。
-- 冒险版 `world 2400px`；`build.py`（跑酷版）仍内联全部 300 个素材，`build_adventure.py` 只内联冒险版用到的 150 个。
+- 冒险版 `world 2400px`；`build.py`（跑酷版，已冻结、不再重跑）仍内联全部 300 个素材，`build_adventure.py` 只内联冒险版用到的 150 个。
 - 音效是 WebAudio 现场合成的，没有独立音频文件；首次按键后才允许出声。
 - 素材来自 AI 生成后切图 + 像素化，少数帧（技能施法中间帧）是复用关键帧过渡，动作不是逐帧手绘。

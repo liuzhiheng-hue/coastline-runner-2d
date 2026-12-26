@@ -532,19 +532,22 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
     G.just = {}; a.setSeed(20261225); a.start(0, 0); G.just = {}; a.god(true);
     const s0 = a.snapshot();
     const z0 = { zone: s0.zone, name: s0.zoneName, banner: s0.banner, plats: s0.platforms, grapples: s0.grapples, inter: s0.inter };
-    const affs = G.mobs.map(m => m.affix).filter(Boolean);
-    const am = G.mobs.filter(m => m.affix)[0];
-    const ratio = am ? +(am.maxHp / am.def.hp).toFixed(2) : 0;
+    // T-9（用户批准）：不再拿 maxHp/base 的比值硬等 1.2（Math.round(base*1.2) 取整后 28->34 比值为 1.214、18->22 为 1.222）；
+    // 改为精确关系断言：带词缀小怪出生满血 maxHp === Math.round(基础血 * 1.2) 且 hp === maxHp。基础血取 src 同一份定义 m.def.hp。
+    const affMobs = G.mobs.filter(m => m.affix).map(m => ({ kind: m.kind, affix: m.affix, baseHp: m.def.hp, maxHp: m.maxHp, hp: m.hp }));
+    const affs = affMobs.map(o => o.affix);
+    const ratio = affMobs.length ? +(affMobs[0].maxHp / affMobs[0].baseHp).toFixed(3) : 0;   // 仅作信息展示，不再参与断言
+    const affHpOk = affMobs.length > 0 && affMobs.every(o => o.maxHp === Math.round(o.baseHp * 1.2) && o.hp === o.maxHp);
     G.player.x = 400; G.just = {}; a.step(1);
     const z1 = { zone: G.zoneIdx, name: G.map.zones[G.zoneIdx].name, banner: G.banner ? G.banner.title : null };
     const totalZones = G.map.zones.length;
     G.seedFixed = false;
-    return { z0, affs, ratio, z1, totalZones, mobCnt: G.mobs.length };
+    return { z0, affs, affMobs, affHpOk, ratio, z1, totalZones, mobCnt: G.mobs.length };
   });
   check('B4 区域 zone：入口区名牌 + 地图 5 个 zone + 6 平台 / 4 钩点 / ≥8 可互动物；走进下一区弹该区大字',
     zoneT.z0.zone === 0 && zoneT.z0.name === '入口街区' && zoneT.z0.banner === '入口街区' && zoneT.totalZones === 5 && zoneT.z0.plats === 6 && zoneT.z0.grapples === 4 && zoneT.z0.inter >= 8 &&
     zoneT.z1.zone === 1 && zoneT.z1.name === zoneT.z1.banner && zoneT.z1.banner !== '入口街区', zoneT);
-  check('B6 精英词缀：每局 1~2 只小怪带 shield/swift/volatile，满血 ×1.2', zoneT.affs.length >= 1 && zoneT.affs.length <= 2 && zoneT.affs.every(k => ['shield', 'swift', 'volatile'].indexOf(k) >= 0) && zoneT.ratio === 1.2, zoneT);
+  check('B6 精英词缀：每局 1~2 只小怪带 shield/swift/volatile，带词缀出生满血 = Math.round(基础血 × 1.2)', zoneT.affs.length >= 1 && zoneT.affs.length <= 2 && zoneT.affs.every(k => ['shield', 'swift', 'volatile'].indexOf(k) >= 0) && zoneT.affHpOk === true && zoneT.affMobs.every(o => o.maxHp === Math.round(o.baseHp * 1.2) && o.hp === o.maxHp), zoneT);
 
   const b6 = await page.evaluate(() => {
     const a = window.__adv, G = a.G;
