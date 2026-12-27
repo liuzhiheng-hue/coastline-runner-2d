@@ -13,9 +13,9 @@
   var GRAV = 2400, P_SPEED = 310, P_ACC = 3800, JUMP_V = -840, DJUMP_V = -760;
   var ROLL_TIME = 0.40, ROLL_V = 450, ROLL_CD = 0.55;
   var P_MIN_X = 40, BOSS_X = 2900, P_MAX_X = BOSS_X - 132, BOSS_AWAKE_X = 1800;
-  // Boss 战镜头：Boss 站屏幕 x≈1020（cam=1100），立绘/大字帧/弹幕与冲击波生成点全部落在画面内
-  var BOSS_CAM = BOSS_X - 1020;             // 1100
-  var BOSS_ARENA_L = BOSS_CAM + 36;         // 1136：Boss 醒来后玩家左边界，防止跑出画面
+  // Boss 战镜头：Boss 站屏幕 x≈1020（cam=1880），立绘/大字帧/弹幕与冲击波生成点全部落在画面内
+  var BOSS_CAM = BOSS_X - 1020;             // 1880
+  var BOSS_ARENA_L = BOSS_CAM + 36;         // 1916：Boss 醒来后玩家左边界，防止跑出画面
   var CINE_DUR = 1.2;                       // Boss 出场镜头右推演出时长(秒)，期间锁玩家输入
   var GUARD_TIME = 2.0;                     // 开局无敌保护(秒)
   // 陨石 y=-60、vy=1000 落到地面(y>=GY-24)所需 ≈0.642s（落石在生成当帧就会走一步，所以按 0.642 对齐帧数：
@@ -80,14 +80,12 @@
 
   // ==================== 素材 ====================
   function HF(dir, st, arr) { return arr.map(function (i) { return 'sprites/heroes/' + dir + '/' + st + '/' + st + '_' + i + '.png'; }); }
-  function BK(dir, st, i) { return 'sprites/bosses/' + dir + '/' + st + '/' + st + '_' + i + '.png'; }
-  function MK(dir, st, i) { return 'sprites/mobs/' + dir + '/' + st + '/' + st + '_' + i + '.png'; }
   function FXK(name) { return 'fx/' + name + '.webp'; }
   // 英雄专属像素特效帧（第 6 英雄：sprites/heroes/<dir>/fx/<name>_<i>.png）
   function HFX(dir, name, n) { var a = []; for (var i = 0; i < n; i++) a.push('sprites/heroes/' + dir + '/fx/' + name + '_' + i + '.png'); return a; }
-  // 末世废土 6 主题 Boss / 小怪切片帧（webp，透明底；Boss f01~f07 / 小怪 f01~f04）
-  function WBF(i, n) { return 'sprites/bosses/wb' + i + '/f0' + n + '.webp'; }
-  function WMF(i, n) { return 'sprites/mobs/wm' + i + '/f0' + n + '.webp'; }
+  // 冒险版 Boss / 小怪动作帧（webp，透明底；Boss f01~f07 / 小怪 f01~f04）
+  function WBF(i, n) { return 'sprites/bosses/' + (typeof i === 'number' ? 'wb' + i : i) + '/f0' + n + '.webp'; }
+  function WMF(i, n) { return 'sprites/mobs/' + (typeof i === 'number' ? 'wm' + i : i) + '/f0' + n + '.webp'; }
 
   var IMG = {};
   function assetUrl(key) {
@@ -381,7 +379,7 @@
     }
   ];
 
-  // ==================== 数据：Boss（6 只末世废土 Boss，帧：wb<i>/f01~f07 = 待机/前摇/普攻A/普攻B/技能A/技能B/大招）====================
+  // ==================== 数据：Boss（8 只 Boss，帧：f01~f07 = 待机/前摇/普攻A/普攻B/技能A/技能B/大招）====================
   function BF7(i) {
     return {
       idle: [WBF(i, 1)], windup: [WBF(i, 2)],
@@ -392,7 +390,7 @@
   // 每种招式对应的出手帧（cast 状态画这个帧）：陨石/冲击波用普攻A，召唤用普攻B，弹幕用技能A，弧斩用技能B
   var BCAST = { meteor: 'slam', wave: 'slam', summon: 'slam2', barrage: 'skillA', sweep: 'skillB', shield: 'windup' };
 
-  // ==================== Boss 专属技能表（6 只新 Boss）====================
+  // ==================== Boss 专属技能表（8 只 Boss）====================
   // frame：出招时显示的关键帧槽（BF7）：slam=f03 普攻A / slam2=f04 普攻B / skillA=f05 技能A / skillB=f06 技能B / enrage=f07 大招
   // kind（出招形态）：
   //   breath  横向吐息（贴地光焰带，跳过去或跑出射程）
@@ -404,19 +402,33 @@
   //   meteor  落石雨（预警圈 + 落点爆炸，带主题配色；poolStyle 可让落点留池）
   //   wave    贴地冲击波（主题配色）
   //   stomp   踏地双向震波
+  //   rift    裂隙先牵引地面角色，再向上爆发
   //   summon  召唤本图小怪
   // pick：far = 玩家远时更爱出 / near = 玩家近时更爱出 / any = 不挑距离
   var BOSS_SKILLS = {
+    // 坍塌都市：依次升起的熔岩柱迫使玩家换位，投弹封路，近身踏地可跳过。
+    mg_fault: { name: '熔脉破地!', frame: 'slam', kind: 'spikes', style: 'lava', n: 4, w: 86, spread: 74, hgt: 126, delay: .7, stagger: .16, pick: 'near', sfx: 'tele_meteor' },
+    mg_lob: { name: '熔核投掷!', frame: 'skillB', kind: 'lob', orb: 'fire', n: 2, spread: 140, T: 1.12, pool: { style: 'lava', w: 112, dur: 1.65 }, pick: 'far', sfx: 'tele_meteor' },
+    mg_guard: { name: '唤醒岩卫!', frame: 'slam2', kind: 'summon', mob: 'golem', n: 1, pick: 'far', sfx: 'tele_summon' },
+    mg_quake: { name: '地核震荡!', frame: 'skillA', kind: 'stomp', style: 'lava', spd: 460, pick: 'near', sfx: 'tele_wave' },
+    mg_eruption: { name: '火山崩落!', frame: 'enrage', kind: 'meteor', style: 'lava', offs: [-185, 0, 185], poolStyle: 'lava', poolW: 100, poolDur: 1.6, pick: 'any', sfx: 'tele_meteor' },
+    // 断裂高架：眼球开合对应弹道；裂隙延迟坍缩，保留撤离窗口。
+    vo_rift: { name: '重力裂隙!', frame: 'slam', kind: 'rift', style: 'void', w: 208, delay: .9, pick: 'near', sfx: 'tele_wave' },
+    vo_gaze: { name: '凝视脉冲!', frame: 'skillA', kind: 'orbs', orb: 'void', ys: [-48,-155], n: 2, spd: 390, wob: 21, pick: 'far', sfx: 'tele_barrage' },
+    vo_call: { name: '裂界祭仪!', frame: 'slam2', kind: 'summon', mob: 'cultist', n: 1, pick: 'any', sfx: 'tele_summon' },
+    vo_edge: { name: '幽影刃!', frame: 'skillB', kind: 'wave', style: 'void', spd: 535, pick: 'near', sfx: 'tele_wave' },
+    vo_eclipse: { name: '双星坍缩!', frame: 'enrage', kind: 'rift', style: 'void', w: 176, delay: .95, twin: true, pick: 'any', sfx: 'tele_meteor' },
+
     // —— 1 沙暴巨蝎·锈钳（废土公路）：沙 + 余烬 ——
     sc_spikes:  { name: '尾刺破地!', frame: 'slam', kind: 'spikes', style: 'sand', n: 4, w: 56, spread: 80, hgt: 96, delay: 0.72, pick: 'near', sfx: 'tele_meteor' },
-    sc_breath:  { name: '沙炎吐息!', frame: 'skillA', kind: 'breath', style: 'fire', len: 580, h: 108, dur: 0.95, cast: 0.95, pick: 'far', sfx: 'tele_barrage' },
+    sc_breath:  { name: '沙炎吐息!', frame: 'skillA', kind: 'breath', style: 'fire', mouth: [244,196,526], len: 580, h: 108, dur: 0.95, cast: 0.95, pick: 'far', sfx: 'tele_barrage' },
     sc_tornado: { name: '沙暴旋风!', frame: 'skillB', kind: 'tornado', style: 'sand', n: 2, spd: 300, dur: 2.5, h: 170, pick: 'any', sfx: 'tele_wave' },
     sc_storm:   { name: '沙暴崩裂!', frame: 'enrage', kind: 'meteor', style: 'sand', offs: [-210, -105, 0, 105, 210], pick: 'far', sfx: 'tele_meteor' },
     sc_summon:  { name: '唤沙豺!', frame: 'slam2', kind: 'summon', mob: 'hyena', n: 2, pick: 'far', sfx: 'tele_summon' },
 
     // —— 2 熔炉泰坦·炉心（工业废墟）：火 + 熔核 ——
     ti_slam:    { name: '熔炉震击!', frame: 'slam', kind: 'wave', style: 'fire', spd: 520, pick: 'near', sfx: 'tele_wave' },
-    ti_breath:  { name: '熔炉烈焰!', frame: 'skillA', kind: 'breath', style: 'fire', len: 620, h: 122, dur: 1.0, cast: 1.0, pick: 'far', sfx: 'tele_barrage' },
+    ti_breath:  { name: '熔炉烈焰!', frame: 'skillA', kind: 'breath', style: 'fire', mouth: [202,161,523], len: 620, h: 122, dur: 1.0, cast: 1.0, pick: 'far', sfx: 'tele_barrage' },
     ti_fireball:{ name: '熔火弹幕!', frame: 'skillB', kind: 'orbs', orb: 'fire', ys: [-70, -130, -190], n: 3, spd: 430, pick: 'far', sfx: 'tele_barrage' },
     ti_overload:{ name: '熔炉过载!', frame: 'enrage', kind: 'meteor', style: 'fire', offs: [-230, -140, -50, 40, 130, 220], poolStyle: 'lava', poolDur: 2.4, pick: 'far', sfx: 'tele_meteor' },
     ti_summon:  { name: '召唤爬行者!', frame: 'slam2', kind: 'summon', mob: 'crab', n: 2, pick: 'far', sfx: 'tele_summon' },
@@ -431,7 +443,7 @@
 
     // —— 4 霜核巨像·凛冬（核冬雪原）：冰 ——
     co_punch:   { name: '重拳冰爆!', frame: 'slam', kind: 'stomp', style: 'ice', spd: 560, pick: 'near', sfx: 'tele_wave' },
-    co_breath:  { name: '凛冬吐息!', frame: 'skillA', kind: 'breath', style: 'ice', len: 600, h: 116, dur: 1.0, cast: 1.0, pick: 'far', sfx: 'tele_barrage' },
+    co_breath:  { name: '凛冬吐息!', frame: 'skillA', kind: 'breath', style: 'ice', mouth: [219,60,486], len: 600, h: 116, dur: 1.0, cast: 1.0, pick: 'far', sfx: 'tele_barrage' },
     co_mist:    { name: '霜雾冻结!', frame: 'skillB', kind: 'pool', style: 'ice', w: 230, dur: 3.4, tickIv: 0.9, pick: 'any', sfx: 'tele_wave' },
     co_icefall: { name: '冰刺丛生!', frame: 'enrage', kind: 'spikes', style: 'ice', n: 5, w: 58, spread: 100, hgt: 104, delay: 0.7, stagger: 0.08, pick: 'any', sfx: 'tele_meteor' },
     co_summon:  { name: '唤冰刺猬!', frame: 'slam2', kind: 'summon', mob: 'hedgehog', n: 2, pick: 'far', sfx: 'tele_summon' },
@@ -468,72 +480,51 @@
   var BOSS_DEFS = {
     scorpion: { id: 'scorpion', name: '沙暴巨蝎·锈钳', sub: '废土公路的沙暴之王', hp: 200, targetH: 320, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
       color: '#ff9a3d', color2: '#ffd166', minion: 'hyena', waveKind: 'lava', orbCol: 'rgba(255,170,90,',
-      frames: BF7(1), castFrames: BCAST,
+      frames: BF7(1),
       attacks: ['sc_spikes', 'sc_breath', 'sc_tornado', 'sc_summon'], attacksEnraged: ['sc_storm', 'sc_breath', 'sc_tornado', 'sc_spikes', 'sc_summon'],
       arena: { cols: ['#ff9a3d', '#ffd166', '#3a1a08'], platforms: [{ x: 1980, y: 434, w: 150 }, { x: 2340, y: 384, w: 150 }], fissures: [{ x: 2150, w: 170 }, { x: 2500, w: 160 }] }
     },
     titan: { id: 'titan', name: '熔炉泰坦·炉心', sub: '工业废墟的熔核暴君', hp: 230, targetH: 360, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
       color: '#ff6a3d', color2: '#ffd166', minion: 'crab', waveKind: 'lava', orbCol: 'rgba(255,138,70,',
-      frames: BF7(2), castFrames: BCAST,
+      frames: BF7(2),
       attacks: ['ti_slam', 'ti_fireball', 'ti_breath', 'ti_summon'], attacksEnraged: ['ti_overload', 'ti_breath', 'ti_fireball', 'ti_slam', 'ti_summon'],
       arena: { cols: ['#ff6a3d', '#ffd166', '#2e1008'], platforms: [{ x: 1996, y: 430, w: 150 }, { x: 2352, y: 382, w: 150 }], fissures: [{ x: 2160, w: 166 }, { x: 2520, w: 152 }] }
     },
     toad: { id: 'toad', name: '毒沼蟾王·孢母', sub: '生化毒沼的瘴气女王', hp: 180, targetH: 300, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
       color: '#8fe04a', color2: '#d2ff9e', minion: 'toadlet', waveKind: 'sweep', orbCol: 'rgba(150,224,90,',
-      frames: BF7(3), castFrames: BCAST,
+      frames: BF7(3),
       attacks: ['to_tongue', 'to_poison', 'to_miasma', 'to_summon'], attacksEnraged: ['to_spores', 'to_poison', 'to_miasma', 'to_tongue', 'to_stomp', 'to_summon'],
       arena: { cols: ['#8fe04a', '#d2ff9e', '#122c08'], platforms: [{ x: 1988, y: 438, w: 150 }, { x: 2336, y: 388, w: 150 }], fissures: [{ x: 2144, w: 172 }, { x: 2496, w: 158 }] }
     },
     colossus: { id: 'colossus', name: '霜核巨像·凛冬', sub: '核冬雪原的冰封巨像', hp: 240, targetH: 360, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
       color: '#9fd8ff', color2: '#e6f6ff', minion: 'hedgehog', waveKind: 'sweep', orbCol: 'rgba(160,220,255,',
-      frames: BF7(4), castFrames: BCAST,
+      frames: BF7(4),
       attacks: ['co_punch', 'co_breath', 'co_mist', 'co_summon'], attacksEnraged: ['co_icefall', 'co_breath', 'co_mist', 'co_punch', 'co_summon'],
       arena: { cols: ['#9fd8ff', '#e6f6ff', '#0e1e2c'], platforms: [{ x: 1992, y: 434, w: 150 }, { x: 2344, y: 384, w: 150 }], fissures: [{ x: 2152, w: 168 }, { x: 2504, w: 156 }] }
     },
     worm: { id: 'worm', name: '沙海巨虫·噬沙', sub: '沙海遗迹的深渊掘客', hp: 210, targetH: 320, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
       color: '#e8c07a', color2: '#ffe8b0', minion: 'hermit', waveKind: 'lava', orbCol: 'rgba(232,192,122,',
-      frames: BF7(5), castFrames: BCAST,
+      frames: BF7(5),
       attacks: ['wo_charge', 'wo_rock', 'wo_eruption', 'wo_summon'], attacksEnraged: ['wo_vortex', 'wo_rock', 'wo_eruption', 'wo_charge', 'wo_summon'],
       arena: { cols: ['#e8c07a', '#ffe8b0', '#2e220c'], platforms: [{ x: 1986, y: 436, w: 150 }, { x: 2340, y: 386, w: 150 }], fissures: [{ x: 2148, w: 170 }, { x: 2508, w: 154 }] }
     },
     spider: { id: 'spider', name: '地铁蛛后·轨蛛', sub: '地铁暗窟的丝网猎手', hp: 200, targetH: 320, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
       color: '#b07cff', color2: '#e2ccff', minion: 'rat', waveKind: 'sweep', orbCol: 'rgba(176,124,255,',
-      frames: BF7(6), castFrames: BCAST,
+      frames: BF7(6),
       attacks: ['sp_legs', 'sp_acid', 'sp_web', 'sp_summon'], attacksEnraged: ['sp_net', 'sp_acid', 'sp_web', 'sp_legs', 'sp_summon'],
       arena: { cols: ['#b07cff', '#e2ccff', '#1c0e34'], platforms: [{ x: 1990, y: 434, w: 150 }, { x: 2336, y: 380, w: 150 }], fissures: [{ x: 2146, w: 172 }, { x: 2502, w: 158 }] }
     },
-    // ===== 旧 2 只 Boss（保留：原像素帧 BK，bigW/bigDx/bigFlip 供前摇大字帧）=====
-    magma: { id: 'magma', name: '熔岩巨灵', sub: '地底熔岩的暴君', hp: 170, targetH: 300, bigW: 560, bigDx: -70, bigFlip: false,
+    // ===== 都市与高架的七帧角色=====
+    magma: { id: 'magma', name: '熔岩巨灵', sub: '地底熔岩的暴君', hp: 170, targetH: 320, artRight: true, flatScale: true, bigDx: 0,
       color: '#ff7a3c', color2: '#ffd166', minion: 'golem', waveKind: 'lava', orbCol: 'rgba(255,150,70,', orbKind: 'fire',
-      frames: {
-        idle: [BK('boss1_rongyan', 'actions', 0), BK('boss1_rongyan', 'actions', 5)],
-        windup: [BK('boss1_rongyan', 'actions', 2), BK('boss1_rongyan', 'actions', 3)],
-        slam: BK('boss1_rongyan', 'actions', 1),
-        big: BK('boss1_rongyan', 'cast', 0),
-        hurt: BK('boss1_rongyan', 'state', 0),
-        enrage: BK('boss1_rongyan', 'state', 1),
-        burst: BK('boss1_rongyan', 'state', 2),
-        rise: BK('boss1_rongyan', 'state', 3)
-      },
-      castFrames: { meteor: 'slam', wave: 'slam', summon: 'slam', barrage: 'slam', sweep: 'slam', shield: 'windup' },
-      attacks: ['meteor', 'wave', 'summon'], attacksEnraged: ['meteor', 'wave', 'summon', 'meteor', 'wave'],
+      frames: BF7('magma'),
+      attacks: ['mg_fault', 'mg_lob', 'mg_guard', 'mg_quake'], attacksEnraged: ['mg_eruption', 'mg_fault', 'mg_lob', 'mg_quake'],
       arena: { theme: 'lava', cols: ['#ff7a3c', '#ffd166', '#3a1408'], platforms: [{ x: 1980, y: 436, w: 150 }, { x: 2340, y: 384, w: 150 }], fissures: [{ x: 2150, w: 170 }, { x: 2500, w: 160 }] }
     },
-    void: { id: 'void', name: '虚空吞噬者', sub: '裂隙彼端的凝视者', hp: 190, targetH: 300, bigW: 540, bigDx: -50, bigFlip: true,
+    void: { id: 'void', name: '虚空吞噬者', sub: '裂隙彼端的凝视者', hp: 190, targetH: 320, artRight: true, flatScale: true, bigDx: 0,
       color: '#b07cff', color2: '#e2ccff', minion: 'cultist', waveKind: 'sweep', orbCol: 'rgba(176,124,255,',
-      frames: {
-        idle: [BK('boss2_xukong', 'actions', 0)],
-        windup: [BK('boss2_xukong', 'actions', 1), BK('boss2_xukong', 'actions', 3)],
-        slam: BK('boss2_xukong', 'actions', 4),
-        big: BK('boss2_xukong', 'cast', 0),
-        rise: BK('boss2_xukong', 'actions', 1),
-        shield: BK('boss2_xukong', 'state', 3),
-        hurt: BK('boss2_xukong', 'state', 2),
-        enrage: BK('boss2_xukong', 'state', 2),
-        burst: BK('boss2_xukong', 'state', 2)
-      },
-      castFrames: { meteor: 'slam', wave: 'slam', summon: 'slam', barrage: 'slam', sweep: 'slam', shield: 'shield' },
-      attacks: ['barrage', 'sweep', 'shield', 'barrage', 'summon'], attacksEnraged: ['sweep', 'barrage', 'summon', 'sweep', 'barrage'],
+      frames: BF7('void'),
+      attacks: ['vo_rift', 'vo_gaze', 'vo_call', 'vo_edge'], attacksEnraged: ['vo_eclipse', 'vo_rift', 'vo_gaze', 'vo_edge'],
       arena: { theme: 'void', cols: ['#b07cff', '#e2ccff', '#241040'], platforms: [{ x: 2010, y: 420, w: 140 }, { x: 2380, y: 392, w: 150 }], fissures: [{ x: 2200, w: 160 }, { x: 2560, w: 150 }] }
     }
 
@@ -554,21 +545,21 @@
     });
   })();
 
-  // ==================== 数据：小怪（6 只主题小怪，帧：wm<i>/f01~f04 = 待机A/待机B/攻击A/攻击B）====================
+  // ==================== 数据：小怪（10 只小怪，帧：f01~f04 = 待机A/待机B/攻击A/攻击B）====================
   function MF4(i) { return { idle: [WMF(i, 1), WMF(i, 2)], attack: [WMF(i, 3), WMF(i, 4)], dead: [WMF(i, 1)] }; }
   var MOB_DEFS = {
     hyena:     { k: 0.72, hw: 30, hh: 24, cy: 24, fly: false, ai: 'charge', hp: 30, spd: 155, name: '锈爪沙豺', frames: MF4(1) },
     crab:      { k: 0.78, hw: 34, hh: 22, cy: 22, fly: false, ai: 'melee',  hp: 48, spd: 52,  name: '焦渣爬行者', frames: MF4(2) },
     toadlet:   { k: 0.70, hw: 24, hh: 22, cy: 22, fly: false, ai: 'ranged', hp: 24, spd: 55,  name: '毒囊蛙', frames: MF4(3), projCol: 'rgba(150,224,90,', orbKind: 'poison' },
     hedgehog:  { k: 0.70, hw: 28, hh: 18, cy: 18, fly: false, ai: 'charge', hp: 26, spd: 175, name: '冰棘刺猬', frames: MF4(4) },
-    hermit:    { k: 0.78, hw: 32, hh: 20, cy: 20, fly: false, ai: 'melee',  hp: 46, spd: 46,  name: '沙壳寄居蟹', frames: MF4(5) },
+    hermit:    { artRight: true, k: 0.78, hw: 32, hh: 20, cy: 20, fly: false, ai: 'melee',  hp: 46, spd: 46,  name: '沙壳寄居蟹', frames: MF4(5) },
     rat:       { k: 0.68, hw: 22, hh: 20, cy: 20, fly: false, ai: 'charge', hp: 22, spd: 165, name: '菌背巨鼠', frames: MF4(6) },
-    // ===== 旧 4 只小怪（保留：机械蜂 / 冲锋铁狼 / 咒符浮士 / 岩甲投掷兵）=====
+    // ===== 四帧小怪（机械蜂 / 冲锋铁狼 / 咒符浮士 / 岩甲投掷兵）=====
     // artRight：素材原生朝右（drawMobs 的默认约定是「素材朝左」）；atkArtRight：攻击帧与待机帧方向相反
-    drone:   { k: 1.48, hw: 26, hh: 18, cy: 96, fly: true, ai: 'melee', hp: 18, spd: 85, name: '机械蜂', orbKind: 'fire', frames: { idle: [MK('mob1_drone', 'actions', 0)], attack: [MK('mob1_drone', 'actions', 2)], dead: [MK('mob1_drone', 'state', 3)] } },
-    wolf:    { k: 1.75, hw: 30, hh: 24, cy: 24, fly: false, ai: 'charge', hp: 28, spd: 130, name: '冲锋铁狼', artRight: true, frames: { idle: [MK('mob2_ironwolf', 'actions', 0)], attack: [MK('mob2_ironwolf', 'actions', 2)], dead: [MK('mob2_ironwolf', 'state', 3)] } },
-    cultist: { k: 1.85, hw: 20, hh: 30, cy: 84, fly: true, ai: 'ranged', hp: 20, spd: 60, name: '咒符浮士', artRight: true, orbKind: 'void', frames: { idle: [MK('mob3_cultist', 'actions', 0)], attack: [MK('mob3_cultist', 'actions', 2)], dead: [MK('mob3_cultist', 'state', 3)] }, projCol: 'rgba(176,124,255,' },
-    golem:   { k: 2.25, hw: 30, hh: 30, cy: 30, fly: false, ai: 'ranged', hp: 44, spd: 48, name: '岩甲投掷兵', artRight: true, orbKind: 'sand', frames: { idle: [MK('mob4_stonegolem', 'actions', 0)], attack: [MK('mob4_stonegolem', 'actions', 2)], dead: [MK('mob4_stonegolem', 'state', 3)] }, projCol: 'rgba(214,170,110,' }
+    drone:   { k: 0.39, hw: 26, hh: 18, cy: 96, fly: true, ai: 'melee', hp: 18, spd: 85, name: '机械蜂', orbKind: 'fire', artRight: true, frames: MF4('drone') },
+    wolf:    { k: 0.42, hw: 30, hh: 24, cy: 24, fly: false, ai: 'charge', hp: 28, spd: 130, name: '冲锋铁狼', artRight: true, frames: MF4('wolf') },
+    cultist: { k: 0.58, hw: 20, hh: 30, cy: 84, fly: true, ai: 'ranged', hp: 20, spd: 60, name: '咒符浮士', artRight: true, orbKind: 'void', frames: MF4('cultist'), projCol: 'rgba(176,124,255,' },
+    golem:   { k: 0.55, hw: 30, hh: 30, cy: 30, fly: false, ai: 'ranged', hp: 44, spd: 48, name: '岩甲投掷兵', artRight: true, orbKind: 'sand', frames: MF4('golem'), projCol: 'rgba(214,170,110,' }
 
   };
 
@@ -763,7 +754,7 @@
   function drawSprite(ctx, key, cx, feetY, k, flip, alpha) {
     var img = IMG[key]; if (!img) return;
     var w = img.width * k, h = img.height * k;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = key.endsWith('.webp');
     if (alpha != null) ctx.globalAlpha = alpha;
     if (flip) {
       ctx.save(); ctx.translate(cx, 0); ctx.scale(-1, 1);
@@ -774,7 +765,7 @@
   function drawSpriteC(ctx, key, cx, cy, k, flip, alpha) {
     var img = IMG[key]; if (!img) return;
     var w = img.width * k, h = img.height * k;
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = key.endsWith('.webp');
     if (alpha != null) ctx.globalAlpha = alpha;
     if (flip) {
       ctx.save(); ctx.translate(cx, 0); ctx.scale(-1, 1);
@@ -929,7 +920,7 @@
     if (p.dead) { p.deadT += dt; p.vx = 0; return; }
 
     // ---- 翻滚（可取消普攻后摇）----
-    if (j.down && !p.rolling && p.onGround && p.rollCd <= 0 && p.skillT <= 0 && p.ultT <= 0) startRoll();
+    if (j.down && !(j.up && p.onPlat) && !p.rolling && p.onGround && p.rollCd <= 0 && p.skillT <= 0 && p.ultT <= 0) startRoll();
     if (p.rolling) {
       p.rollT += dt;
       p.vx = p.face * ROLL_V;
@@ -1053,7 +1044,7 @@
     // B3 机关门：关闭时挡住水平通过（跳得够高可从门顶越过）
     for (var gi = 0; gi < G.interactables.length; gi++) {
       var gt = G.interactables[gi];
-      if (gt.kind !== 'gate' || gt.open) continue;
+      if (gt.kind !== 'gate' || gt.open || gt.x < lmin) continue;
       if (p.y > gt.y + 4 && p.y - 78 < gt.y + gt.h) {
         if (prevX <= gt.x - 16 && p.x > gt.x - 16) { p.x = gt.x - 16; p.vx = 0; }
         else if (prevX >= gt.x + 16 && p.x < gt.x + 16) { p.x = gt.x + 16; p.vx = 0; }
@@ -1115,6 +1106,12 @@
   //   空中下劈：身下宽 168 / 伤害 15 / 击退 26
   function doAttack() {
     var p = G.player, h = p.def;
+    // 贴门时拉杆在脚后，允许地面普攻顺手拨动，不扩大对敌人或箱子的攻击范围。
+    if (p.onGround && !p.airAtk) {
+      G.interactables.forEach(function (it) {
+        if (it.kind === 'lever' && !it.pulled && Math.abs(p.x - it.x) <= 40 && Math.abs(p.y - it.y) < 60) pullLever(it);
+      });
+    }
     // 第 6 英雄「雷戈」雷力状态：地面普攻改为远程雷电（bolt 帧 + 光束，见 doThunderBolt）
     if (h.id === 'leige' && p.thunderT > 0 && !p.airAtk) { doThunderBolt(p, h); return; }
     var spec = p.attackSpec || AIR_SLAM;
@@ -1325,9 +1322,10 @@
   function perfectDodge(p) {
     if ((p.pdT || 0) > 0) return;
     p.pdT = 0.9;
-    p.gauge = Math.min(100, p.gauge + 14);
+    var bonus = Math.min(14, 100 - p.gauge);
+    p.gauge += bonus;
     p.invuln = Math.max(p.invuln, 0.25);
-    addText(p.x, p.y - 128, '完美闪避! 能量 +14', '#ffe066', 26);
+    addText(p.x, p.y - 128, '完美闪避' + (bonus >= 1 ? '  能量 +' + Math.floor(bonus) : ''), '#ffe066', 26);
     addFx('ring_white', p.x, p.y - 34, { w: 160, h: 120, dur: 0.26, add: true, alpha: 0.9 });
     addParts(p.x, p.y - 40, 10, '#ffe066', { spd1: 240, up: 80 });
     G.flashT = 0.12; G.flashColor = '255,224,102';
@@ -1379,7 +1377,7 @@
     var D = MOB_DEFS[kind];
     var hx = clamp(x, 80, P_MAX_X - 40);
     var m = {
-      kind: kind, def: D, x: hx, homeX: hx, hp: D.hp, maxHp: D.hp, face: -1,
+      kind: kind, def: D, fly: D.fly, x: hx, homeX: hx, hp: D.hp, maxHp: D.hp, face: -1,
       t: rand(0, 2), fireT: rand(1.2, 2.2), state: 'idle', stateT: 0, vx: 0, dead: false, hitFlash: 0, bob: rand(0, 6),
       affix: null, shieldCharge: 0, spdMul: 1, guardCd: rand(2.5, 4.0), flung: 0, boomT: 0, patrolDir: pick([-1, 1]), retreatDir: 0, stunT: 0
     };
@@ -1550,8 +1548,15 @@
       spawnOrb(m.x + m.face * 26, GY - D.cy - 4, m.face * 340, D.orbKind || 'void', D.projCol);
       return;
     }
+    if (m.kind === 'golem') {
+      var target = clamp(p.x, arenaLeft(), P_MAX_X);
+      var flight = .8, y0 = GY - 80;
+      G.warnRings.push({kind:'rock', x:target, r:62, t:flight, tMax:flight});
+      G.rocks.push({x:m.x, y:y0, vx:(target-m.x)/flight, vy:(GY-24-y0)/flight-750*flight, t:0, target:target});
+      sfx('meteor_warn'); return;
+    }
     if (D.ai === 'ranged') {
-      // 地面远程吐弹（毒囊蛙毒液弹 / 岩甲投掷兵沙岩弹）
+      // 地面远程吐弹（毒囊蛙毒液弹）
       spawnOrb(m.x + m.face * 26, GY - D.hh - 30, m.face * 340, D.orbKind || 'void', D.projCol || 'rgba(255,170,90,');
       return;
     }
@@ -1580,7 +1585,7 @@
     G.cine = { t: 0, dur: CINE_DUR, from: G.cam, to: clamp(BOSS_CAM, 0, WORLD_W - W), zoneName: bz.name, sub: b.def.name + (b.def.sub ? ' · ' + b.def.sub : ''), color: b.def.color || '#ffd166' };   // A5：出场大字（区域名 + Boss 名）
     G.banner = null;   // BUG-03：Boss 出场大字期间压掉跨区横幅，避免两条横幅抢同一位置
     var p = G.player;
-    if (p) { p.vx = 0; if (p.rolling) { p.rolling = false; p.rollT = 0; } }
+    if (p) { p.vx = 0; p.grapple = null; if (p.rolling) { p.rolling = false; p.rollT = 0; } }
     G.inp.left = G.inp.right = false;
     shake(0.5, 12); sfx('boss_wake');
     // BUG-15 / BUG-03：原来这里还有一行无描边暗红飘字「BOSS 出现！xxx」（y=GY-300 正好压在 178px 大字横幅色带里、与横幅重复且几乎读不出），
@@ -1590,7 +1595,7 @@
     var b = G.boss;
     var sk = BOSS_SKILLS[name];
     var wu = (sk && sk.windup) || 0.75;
-    b.action = name; b.state = 'windup'; b.t = wu; b.bigT = 0.0; b.bigDur = wu;
+    b.recoverT = 0; b.action = name; b.state = 'windup'; b.t = wu; b.bigT = 0.0; b.bigDur = wu;
     addText(b.x - 90, GY - 300, sk ? sk.name : (ATTACK_TITLE[name] || ''), b.def.color, 30);
     sfx((sk && sk.sfx) || TELE_SFX[name] || 'boss');
   }
@@ -1657,26 +1662,26 @@
       b.t -= dt;
       if (b.t <= 0) {
         // B5：每次出招后进入 recovery 破绽窗口（普通 0.58s / 狂暴 0.42s），窗口内 Boss 受伤 +35%
-        b.state = 'recover'; b.t = b.enraged ? 0.42 : 0.58; b.recoverT = b.t;
+        b.state = 'recover'; b.t = b.enraged ? 0.42 : 0.58; b.recoverT = b.t; b.recoverDur = b.t;
         addText(b.x - 120, GY - 250, '破绽!', '#ffe066', 26);
         sfx('vuln');
       }
     } else if (b.state === 'recover') {
-      b.t -= dt;
+      b.t -= dt; b.recoverT = Math.max(0, b.t);
       if (b.t <= 0) { b.state = 'idle'; b.t = b.enraged ? 0.80 : 1.25; b.action = null; sfx('vuln_end'); }
     } else {
       b.t -= dt;
       if (b.t <= 0) startBossAttack(pickBossAttack());
     }
-    // 身体接触：Boss 判定中心 b.x-82；玩家最右 P_MAX_X=1988 距其 50px，阈值必须 >50 才生效（原 44 永远打不到）
-    // 阈值取 64：贴身（p.x≥1974）会吃接触伤害，站在普攻安全位（1970±18）不碰
+    // 身体接触：Boss 判定中心 b.x-82；玩家最右 P_MAX_X=2768 距其 50px，阈值必须 >50 才生效（原 44 永远打不到）
+    // 阈值取 64：贴身（p.x≥2755）会吃接触伤害，站在普攻安全位（2730±18）不碰
     var p = G.player;
     if (!p.dead && Math.abs(p.x - (b.x - 82)) < 64 && p.y > GY - 190) hitPlayer(1, b.x, 'h');
   }
   function executeBossAttack(name) {
     var b = G.boss, p = G.player;
     var sk = BOSS_SKILLS[name];
-    if (sk) { castBossSkill(b, sk); return; }      // 6 只新 Boss：专属技能（见 BOSS_SKILLS / castBossSkill）
+    if (sk) { castBossSkill(b, sk); return; }      // 专属技能（见 BOSS_SKILLS / castBossSkill）
     if (name === 'meteor') {
       var offs = b.enraged ? [-170, -60, 60, 170] : [-90, 0, 90];
       for (var i = 0; i < offs.length; i++) {
@@ -1715,10 +1720,16 @@
     var style = sk.style || sk.orb || (sk.pool && sk.pool.style) || 'fire', pal = SKILL_PAL[style] || SKILL_PAL.fire;
     var i, xmin = arenaLeft() + 30, xmax = P_MAX_X - 10;
     if (sk.kind === 'breath') {
-      var my = GY - (b.def.targetH || 300) * 0.52;
-      G.haz.push({ kind: 'breath', x: bx + dir * 96, y: my, dir: dir, len: sk.len || 560, h: sk.h || 110, t: 0, dur: sk.dur || 0.9, style: style, seed: rng() * 10, pt: 0 });
-      addFx('ring_white', bx + dir * 110, my, { w: 170, h: 170, dur: 0.24, add: true, alpha: 0.8 });
-      shake(0.22, 6);
+      var jet = breathShape(b, sk);
+      G.haz.push(jet);
+      addFx('ring_white', jet.x, jet.y, { w: 90, h: 90, dur: .22, add: true, alpha: .65 });
+      shake(.16, 4);
+    } else if (sk.kind === 'rift') {
+      var center = clamp(p.x, xmin + sk.w / 2, xmax - sk.w / 2);
+      for (i = 0; i < (sk.twin ? 2 : 1); i++) {
+        var offset = i ? (center < (xmin+xmax)/2 ? 280 : -280) : 0;
+        G.haz.push({ kind: 'rift', x: center + offset, w: sk.w, t: 0, delay: sk.delay + i*.36 });
+      }
     } else if (sk.kind === 'tornado') {
       var n1 = sk.n || 2;
       for (i = 0; i < n1; i++) {
@@ -1795,10 +1806,19 @@
       if (z.kind === 'breath') {
         if (z.t > z.dur) { G.haz.splice(i, 1); continue; }
         var pal = SKILL_PAL[z.style] || SKILL_PAL.fire;
-        var x0 = Math.min(z.x, z.x + z.dir * z.len), x1 = Math.max(z.x, z.x + z.dir * z.len);
-        if (!p.dead && z.t > 0.06 && p.x > x0 - 8 && p.x < x1 + 8 && p.y > GY - z.h) hitPlayer(1, z.x, 'h');
+        if (!p.dead && z.t > .06 && hitsBreath(p, z)) hitPlayer(1, z.x, 'h');
         z.pt -= dt;
-        if (z.pt <= 0) { z.pt = 0.045; addParts(z.x + z.dir * rand(40, z.len * 0.92), GY - rand(8, z.h * 0.9), 2, pal.parts, { spd1: 200, up: 120, life: 0.4, grav: 200 }); }
+        if (z.pt <= 0) {
+          z.pt = .05;
+          var u = rand(.18, .99), band = breathBand(z, u);
+          addParts(z.x + z.dir * u*z.len, band.cy, 2, pal.parts, { spd1: 145, up: 85, life: .3, grav: 170 });
+        }
+      } else if (z.kind === 'rift') {
+        var dx = z.x - p.x;
+        if (z.t > z.delay + .19) { G.haz.splice(i, 1); continue; }
+        if (z.t < z.delay) {
+          if (!p.dead && p.onGround && !p.rolling && Math.abs(dx) < z.w) p.x += clamp(dx, -85, 85)*dt;
+        } else if (!p.dead && Math.abs(dx) < z.w / 2 && p.y > GY - 108) hitPlayer(1, z.x, 'v');
       } else if (z.kind === 'spike') {
         var tt = z.t, d = z.delay;
         if (tt > d && tt < d + z.grow + z.hold + 0.05) {
@@ -1979,8 +1999,9 @@
     }
     // 抛石（岩甲兵）
     for (i = G.rocks.length - 1; i >= 0; i--) {
-      var rk = G.rocks[i]; rk.t += dt; rk.x += rk.vx * dt; rk.y += rk.vy * dt; rk.vy += 1500 * dt;
+      var rk = G.rocks[i]; rk.t += dt; rk.x += rk.vx * dt; rk.y += (rk.vy + 750*dt) * dt; rk.vy += 1500 * dt;
       if (rk.y >= GY - 24 || rk.t > 3) {
+        if (rk.target != null) rk.x = rk.target;
         G.rocks.splice(i, 1);
         addFx('impact_burst', rk.x, GY - 20, { w: 150, h: 150, dur: 0.3, add: true });
         addFx('dust', rk.x, GY + 2, { w: 150, h: 84, dur: 0.35, ground: true, add: false });
@@ -2165,7 +2186,9 @@
   function buildLevel(map) {
     var i, pl, gp, o;
     for (i = 0; i < map.platforms.length; i++) { pl = map.platforms[i]; G.platforms.push({ x: pl.x, y: pl.y, w: pl.w, h: 16 }); }
-    for (i = 0; i < (map.grapples || []).length; i++) { gp = map.grapples[i]; G.grapples.push({ x: gp.x, y: gp.y, t: 0 }); }
+    // 钩点挂在门上方，夜织从第一层平台起跳，可摆到另一侧。
+    var hooks = map.grapples || [{ x: 340, y: 210 }, { x: 745, y: 180 }, { x: 1080, y: 195 }, { x: 1470, y: 187 }];
+    for (i = 0; i < hooks.length; i++) { gp = hooks[i]; G.grapples.push({ x: gp.x, y: gp.y, t: 0 }); }
     for (i = 0; i < map.objects.length; i++) {
       o = map.objects[i];
       var it = { kind: o.kind, x: o.x, y: o.y == null ? GY : o.y, w: 0, h: 0, dead: false, open: false, pulled: false, animT: 0, gateRef: null, gateId: o.gate || 0, id: i };
@@ -2399,7 +2422,7 @@
   }
   function computeBossScales(b) {
     var sc = {};
-    // flatScale：新 6 只 Boss 的 7 帧都是同尺寸画布 → 用一个统一缩放（以 idle 帧为基准），
+    // flatScale：8 只 Boss 的 7 帧高度一致 → 用一个统一缩放（以 idle 帧为基准），
     // 避免「每个状态各自缩放到 targetH」导致换招时 Boss 忽大忽小（如蟾王 idle 0.90 / slam 0.98）
     if (b.flatScale) {
       var idv = b.frames.idle, iarr = Array.isArray(idv) ? idv : [idv];
@@ -2687,7 +2710,7 @@
   }
 
   // ==================== 更新 ====================
-  // C4：招式练习强制出招（新 6 只 Boss 出自己的专属技能，最多 6 个；旧 2 只 Boss 仍用通用 6 招）
+  // C4：招式练习强制出招（按普通与狂暴技能的并集排列）
   function trainSkillList(b) {
     var d = b && b.def; if (!d) return TRAIN_ATTACKS;
     if (d.attacks && d.attacks.length && BOSS_SKILLS[d.attacks[0]]) {
@@ -2704,7 +2727,7 @@
     var name = list[i] || list[0] || 'meteor';
     var sk = BOSS_SKILLS[name];
     var wu = (sk && sk.windup) || 0.55;
-    b.action = name; b.state = 'windup'; b.t = wu; b.bigT = 0; b.bigDur = wu;
+    b.recoverT = 0; b.action = name; b.state = 'windup'; b.t = wu; b.bigT = 0; b.bigDur = wu;
     addText(b.x - 90, GY - 300, skillTitle(name) + '（练习）', b.def.color, 30);
     sfx((sk && sk.sfx) || TELE_SFX[name] || 'boss');
   }
@@ -3547,7 +3570,7 @@
       else if (it.kind === 'orb') glow(it.x, it.y - 14, 64, '176,124,255', 0.3);
     }
     // 钩点紫光
-    for (i = 0; i < G.grapples.length; i++) { var gp = G.grapples[i]; if (gp.x > G.cam - 200 && gp.x < G.cam + W + 200) glow(gp.x, gp.y, 70, '176,124,255', 0.26); }
+    if (G.hero.mode === 'leap') for (i = 0; i < G.grapples.length; i++) { var gp = G.grapples[i]; if (gp.x > G.cam - 200 && gp.x < G.cam + W + 200) glow(gp.x, gp.y, 70, '176,124,255', 0.26); }
     // Boss 战地形：熔岩 / 虚空裂隙辉光
     if (G.arena) {
       var ac = (G.arena.cols && G.arena.cols[0]) ? hexRgb(G.arena.cols[0]) : '165,107,255';
@@ -3673,7 +3696,7 @@
         ctx.globalAlpha = 0.26; ctx.setLineDash([8, 10]); ctx.lineWidth = 4; ctx.strokeStyle = '#e2ccff';
         ctx.beginPath(); ctx.arc(g.x, g.y, 260, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]); ctx.restore();
-        txt(ctx, '钩索', g.x, g.y - 28, ts(16), '#e2ccff', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });   // B5 补齐：世界层提示字触屏 16→22
+        txt(ctx, G.touch ? '技能牵引' : 'K 牵引', g.x, g.y - 28, ts(16), '#e2ccff', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });   // B5 补齐：世界层提示字触屏 16→22
       }
     }
     // 夜织正在摆荡：画钩索连线
@@ -3916,11 +3939,11 @@
       var guardOn = m.state === 'guard';
       if (D.fly) {
         bob = Math.sin(m.t * 7 + m.bob) * 5;
-        key = m.state === 'windup' ? F.attack[Math.floor(m.t * 12) % F.attack.length] : F.idle[Math.floor(m.t * 12) % F.idle.length];
+        key = isWindup ? F.attack[m.stateT > .18 ? 0 : F.attack.length - 1] : F.idle[Math.floor(m.t * 4) % F.idle.length];
         shadow(ctx, m.x, 44, 0.2);
         drawSpriteC(ctx, key, m.x, GY - D.cy + bob + fy, D.k, flip);   // 飞行怪也按 m.face 翻转（原来写死 false，永远朝一个方向）
       } else {
-        key = m.state === 'windup' ? F.attack[F.attack.length > 1 ? 1 : 0] : F.idle[Math.floor(m.t * 6) % F.idle.length];
+        key = m.state === 'windup' ? F.attack[m.stateT > .16 ? 0 : F.attack.length - 1] : F.idle[Math.floor(m.t * 6) % F.idle.length];
         shadow(ctx, m.x, 66, 0.36);
         drawSprite(ctx, key, m.x, GY + fy, D.k, flip);
         if (m.state === 'windup') {
@@ -3929,14 +3952,16 @@
           ctx.beginPath(); ctx.arc(m.x + m.face * 18, GY - 92 + fy, 12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
         }
       }
-      var cx = m.x, cy = (m.fly ? GY - D.cy : GY - D.hh) + fy;
+      var cx = m.x, cy = (D.fly ? GY - D.cy + bob : GY - D.hh) + fy;
       // B6 状态提示：格挡气泡 / 巡逻 / 后撤
       if (guardOn) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.2 * Math.sin(G.tGlobal * 14);
         ctx.strokeStyle = '#9fd8ff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       }
       var tag = guardOn ? '格挡' : (m.state === 'patrol' ? '巡逻' : (m.state === 'retreat' ? '后撤' : ''));
-      var tagY = cy - D.hh - 30;
+      // 标签避开高清帧头顶和飞行怪的旋翼。
+      var spriteHeight = IMG[key] ? IMG[key].height * D.k : D.hh * 2;
+      var tagY = (D.fly ? cy - spriteHeight / 2 : GY + fy - spriteHeight) - 10;
       // B5（B-3）：敌人状态标签 / 精英名 14→19（触屏放大），行距同步 18→21 防叠字
       if (tag) { txt(ctx, tag, cx, tagY, ts(14), guardOn ? '#9fd8ff' : 'rgba(255,255,255,0.68)', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 }); tagY -= (G.touch ? 21 : 18); }
       // B6 精英词缀：光环 + 词缀名 + 护盾泡
@@ -3946,6 +3971,7 @@
         ctx.strokeStyle = AD.color; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.ellipse(cx, GY + 4, D.hw + 18, 10, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
         txt(ctx, '精英·' + AD.name, cx, tagY, ts(14), AD.color, { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 3 });
+        tagY -= (G.touch ? 21 : 18);
         if (m.affix === 'shield' && m.shieldCharge > 0) {
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.42;
           var sim = IMG[FXK('shield_blue')];
@@ -3956,46 +3982,26 @@
       // 第 6 英雄：被「感电」眩晕的小怪头顶眩晕特效（6 帧循环，共用 hero6_leige/fx/stun）
       if (m.stunT > 0 && L6stun) {
         var stm = IMG[L6stun[Math.floor(G.tGlobal * 11) % L6stun.length]];
-        if (stm) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(stm, cx - 24, cy - D.hh - 78, 48, 48); ctx.restore(); }
+        if (stm) { ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(stm, cx - 24, tagY - 44, 48, 48); ctx.restore(); tagY -= 44; }
       }
       // 受击白闪
       if (m.hitFlash > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
       // 小血条
       if (m.hp < m.maxHp) {
-        var bw = 46, bh = 5, bx = cx - bw / 2, by = cy - D.hh - 24 - (tag || m.affix ? 18 : 0) - (m.affix && tag ? 18 : 0);
+        var bw = 46, bh = 5, bx = cx - bw / 2, by = tagY - bh;
         ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
         ctx.fillStyle = m.affix ? AFFIX_DEFS[m.affix].color : '#ff6b5a'; ctx.fillRect(bx, by, bw * clamp(m.hp / m.maxHp, 0, 1), bh);
       }
     }
   }
 
-  // 画「大帧」（Boss 出手瞬间的整幅特效帧），flip 用于修正素材原生朝向
-  function drawBigFrame(ctx, key, cx, bottomY, w, flip) {
-    var img = IMG[key]; if (!img) return;
-    var h = w * img.height / img.width;
-    ctx.imageSmoothingEnabled = true;
-    if (flip) {
-      ctx.save(); ctx.translate(cx, 0); ctx.scale(-1, 1);
-      ctx.drawImage(img, -w / 2, bottomY - h, w, h); ctx.restore();
-    } else ctx.drawImage(img, cx - w / 2, bottomY - h, w, h);
-  }
-
+  // 按当前招式选择动作帧。
   function drawBoss(ctx) {
     var b = G.boss; if (!b) return;
     var D = b.def, F = D.frames, K = D.scales || {};
     if (b.dead && b.deadT > 0.6) return;
-    // 身体朝向：素材默认朝左（旧 2 只正面/对称）；artRight=true 的 6 只新 Boss 素材原生朝右，玩家在左时要镜像过来
+    // 以原画朝向为准，朝左攻击时镜像朝右的原画。
     var flip = D.artRight ? (b.face < 0) : (b.face > 0);
-    // 出手大字帧（在前摇后半段到出招瞬间显示）
-    if (b.state === 'windup' && b.bigT > b.bigDur * 0.35) {
-      var kk = clamp((b.bigT - b.bigDur * 0.35) / (b.bigDur * 0.65), 0, 1);
-      ctx.save(); ctx.globalAlpha = 0.35 + 0.65 * Math.min(1, kk * 2.4);
-      var bw = D.bigW * (0.82 + 0.18 * kk);
-      // 素材朝向：熔岩巨灵 cast_0 左右对称；虚空吞噬者 cast_0 原生朝右，Boss 面向左时要翻转
-      var needFlip = D.bigFlip ? (b.face < 0) : false;
-      drawBigFrame(ctx, F.big, b.x + D.bigDx, GY + 12, bw, needFlip);
-      ctx.restore();
-    }
     // 护盾泡
     if (b.shield) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.4 + 0.12 * Math.sin(G.tGlobal * 8);
@@ -4003,23 +4009,22 @@
       if (sIm) ctx.drawImage(sIm, b.x - 190, GY - 300, 380, 320);
       ctx.restore();
     }
-    var key, k, flipThis = flip;
+    var key, k;
     if (b.shield) { key = F.shield || F.idle[0]; k = K.shield || K.idle; }
     else if (b.stunT > 0) { key = F.hurt || F.idle[0]; k = K.hurt || K.idle; }
     else if (b.state === 'recover') { key = F.hurt || F.idle[0]; k = K.hurt || K.idle; }   // B5 破绽窗口：受击姿态
-    else if (b.state === 'windup' && b.bigT <= b.bigDur * 0.35) { key = F.windup[Math.floor(b.bigT * 12) % F.windup.length]; k = K.windup || K.idle; }
+    else if (b.state === 'windup') { key = F.windup[Math.floor(b.bigT * 12) % F.windup.length]; k = K.windup || K.idle; }
     else if (b.state === 'cast') {
-      // 新 6 只 Boss：出招帧取专属技能的关键帧槽（skillA=f05 / skillB=f06 / slam=f03 / slam2=f04 / enrage=f07）
+      // 出招帧取专属技能的关键帧槽（skillA=f05 / skillB=f06 / slam=f03 / slam2=f04 / enrage=f07）
       var bsk = BOSS_SKILLS[b.action];
-      var ck = (bsk && bsk.frame) || (D.castFrames && D.castFrames[b.action]) || 'slam';
+      var ck = (bsk && bsk.frame) || BCAST[b.action] || 'slam';
       key = F[ck] || F.slam; k = K[ck] || K.slam || K.idle;
     }
     else if (b.enraged && Math.floor(G.tGlobal * 6) % 2 === 0 && F.enrage) { key = F.enrage; k = K.enrage || K.idle; }
     else if (b.introT > 0 && F.rise) { key = F.rise; k = K.rise || K.idle; }
     else { key = F.idle[Math.floor(G.tGlobal * 2.2) % F.idle.length]; k = K.idle; }
-    // 虚空吞噬者：state/actions 原生朝左；玩家绕到右侧时才翻
     shadow(ctx, b.x, 210, 0.42);
-    drawSprite(ctx, key, b.x, GY + 8, k, flipThis);
+    drawSprite(ctx, key, b.x, GY + 8, k, flip);
     // 受击白闪
     if (b.hitFlash > 0) {
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.32; ctx.fillStyle = '#fff';
@@ -4045,7 +4050,7 @@
       ctx.restore();
       txt(ctx, '破绽!', b.x, GY - 290, 34, '#ffe066', { align: 'center', stroke: 'rgba(0,0,0,0.9)', strokeW: 5 });
       // 破绽倒计时条
-      var rk = clamp(b.recoverT / (b.enraged ? 0.42 : 0.58), 0, 1);
+      var rk = clamp(b.recoverT / (b.recoverDur || .58), 0, 1);
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(b.x - 60, GY - 276, 120, 6);
       ctx.fillStyle = '#ffe066'; ctx.fillRect(b.x - 60, GY - 276, 120 * rk, 6);
     }
@@ -4214,53 +4219,109 @@
     }
   }
   // ==================== Boss 专属技能场地物绘制 ====================
-  function drawBreath(ctx, z) {
-    var pal = SKILL_PAL[z.style] || SKILL_PAL.fire;
-    var k = Math.min(clamp(z.t / 0.08, 0, 1), clamp((z.dur - z.t) / 0.16, 0, 1));
-    if (k <= 0) return;
-    var ex = z.x + z.dir * z.len, t = z.t, hh = z.h;
-    var wob = Math.sin(t * 24) * 8, wob2 = Math.sin(t * 17 + 1.3) * 9;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    // 外层锥形光焰
-    ctx.globalAlpha = k;
-    var g = ctx.createLinearGradient(z.x, 0, ex, 0);
-    g.addColorStop(0, pal.a + '0.95)'); g.addColorStop(0.3, pal.b + '0.7)'); g.addColorStop(0.75, pal.c + '0.45)'); g.addColorStop(1, pal.c + '0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(z.x, z.y - 18);
-    ctx.quadraticCurveTo((z.x + ex) / 2, GY - hh * 0.92 + wob, ex, GY - hh + wob2);
-    ctx.lineTo(ex, GY + 2);
-    ctx.quadraticCurveTo((z.x + ex) / 2, GY - hh * 0.18 + wob, z.x, z.y + 18);
-    ctx.closePath(); ctx.fill();
-    // 内核亮带
-    ctx.globalAlpha = k * 0.8;
-    var g2 = ctx.createLinearGradient(z.x, 0, ex, 0);
-    g2.addColorStop(0, 'rgba(255,255,255,0.95)'); g2.addColorStop(0.45, pal.a + '0.65)'); g2.addColorStop(1, pal.a + '0)');
-    ctx.fillStyle = g2;
-    ctx.beginPath();
-    ctx.moveTo(z.x, z.y - 9);
-    ctx.quadraticCurveTo((z.x + ex) / 2, GY - hh * 0.44 + wob, ex, GY - hh * 0.6 + wob2);
-    ctx.lineTo(ex, GY - 6);
-    ctx.quadraticCurveTo((z.x + ex) / 2, GY - hh * 0.08, z.x, z.y + 9);
-    ctx.closePath(); ctx.fill();
-    // 翻卷的火舌团
-    ctx.fillStyle = pal.b + '1)';
-    for (var i = 1; i <= 6; i++) {
-      var u = i / 6, px = z.x + (ex - z.x) * u;
-      var r = (12 + u * hh * 0.36) * (0.85 + 0.15 * Math.sin(t * 28 + i * 2.3));
-      ctx.globalAlpha = k * 0.22;
-      ctx.beginPath(); ctx.arc(px, z.y + (GY - z.y) * u * 0.72 + Math.sin(t * 21 + i) * 7, r, 0, Math.PI * 2); ctx.fill();
+  // 喷口在未翻转的 340px 高技能帧中的位置。预警、喷流、粒子和伤害共用同一条轨迹。
+  function breathShape(b, sk) {
+    var key = b.def.frames[sk.frame], img = IMG[key], k = b.def.scales[sk.frame];
+    var dir = b.face, x = b.x + dir * (sk.mouth[0] - (img ? img.width : sk.mouth[2]) / 2) * k;
+    return { kind: 'breath', x: x, y: GY + 8 - (340 - sk.mouth[1]) * k, dir: dir,
+      len: sk.len, h: sk.h, dur: sk.dur, style: sk.style, t: 0, pt: 0 };
+  }
+  function breathBand(z, u) {
+    // 靠近喷口时地面安全，喷流触地后沿地面扩散。
+    var fall = 1 - Math.pow(1 - Math.min(1, u / 0.49), 2);
+    var r = lerp(9, z.h / 2, Math.min(1, u * 2));
+    // 触地后形成向前翻卷的波峰，最后一段沿地面收尖。预警和碰撞也使用同一轮廓。
+    if (u > .5) {
+      var tip = Math.max(0, (u - .78) / .22);
+      var crest = Math.sin((u - .5) * 34) * .055 + Math.sin((u - .5) * 67) * .025;
+      r *= (1 + crest) * Math.sqrt(Math.max(0, 1 - tip * tip));
     }
-    // 嘴部闪光
-    ctx.globalAlpha = k * 0.7; ctx.fillStyle = 'rgba(255,255,255,0.9)';
-    ctx.beginPath(); ctx.arc(z.x, z.y, 22 + 4 * Math.sin(t * 40), 0, Math.PI * 2); ctx.fill();
+    var cy = lerp(z.y, GY - r, fall);
+    return { top: cy - r, bottom: cy + r, cy: cy, r: r };
+  }
+  function hitsBreath(p, z) {
+    var u = (p.x - z.x) * z.dir / z.len;
+    if (u < 0 || u > 1) return false;
+    var box = pBox(p), band = breathBand(z, u);
+    return band.r > 0 && box.cy + box.hh > band.top && box.cy - box.hh < band.bottom;
+  }
+  function breathPath(ctx, z) {
+    ctx.beginPath();
+    for (var side = 0; side < 2; side++) {
+      for (var i = 0; i <= 40; i++) {
+        var u = side ? 1 - i / 40 : i / 40, band = breathBand(z, u);
+        ctx.lineTo(z.x + z.dir * z.len * u, side ? band.bottom : band.top);
+      }
+    }
+    ctx.closePath();
+  }
+  function drawBreath(ctx, z, warning) {
+    var pal = SKILL_PAL[z.style];
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    breathPath(ctx, z);
+    if (warning) {
+      ctx.fillStyle = pal.c + '0.24)'; ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = pal.c + '0.92)'; ctx.stroke();
+      ctx.setLineDash([10, 6]); ctx.lineWidth = 2; ctx.strokeStyle = pal.a + '1)'; ctx.stroke();
+      ctx.restore(); return;
+    }
+    ctx.clip();
+    var t = z.t;
+    // 有色暗边让末端在雪地上仍可读。所有流线裁在有效区域内。
+    var fill = ctx.createLinearGradient(0, GY - z.h, 0, GY);
+    fill.addColorStop(0, pal.c + '0.93)'); fill.addColorStop(0.25, pal.b + '0.96)');
+    fill.addColorStop(0.62, pal.a + '0.95)'); fill.addColorStop(1, pal.c + '0.94)');
+    ctx.fillStyle = fill; ctx.fill();
+    for (var j = 0; j < 8; j++) {
+      ctx.beginPath();
+      for (var i = 0; i <= 40; i++) {
+        var u = i / 40, band = breathBand(z, u);
+        var wave = Math.sin(u * 22 - t * 23 + j * 1.8) * 0.11 + Math.sin(u * 43 - t * 33 + j) * 0.06;
+        ctx.lineTo(z.x + z.dir * z.len * u, band.cy + (j * .22 - .77 + wave) * band.r);
+      }
+      ctx.strokeStyle = (j % 3 === 0 ? pal.c : pal.a) + (j === 4 ? '0.98)' : '0.47)');
+      ctx.lineWidth = j === 4 ? 11 : 4; ctx.stroke();
+    }
+    for (var n = 0; n < 70; n++) {
+      var v = (n * .618 + t * (.78 + n % 5 * .12)) % 1, b = breathBand(z, v);
+      var x = z.x + z.dir * z.len * v, y = b.cy + b.r * Math.sin(n * 93 + t * 4) * .86;
+      var r = (2 + n % 8) * (.55 + v);
+      if (n % 3 === 0) {
+        var fog = ctx.createRadialGradient(x, y, 0, x, y, r * 3);
+        fog.addColorStop(0, pal.a + '0.88)'); fog.addColorStop(1, pal.b + '0)');
+        ctx.fillStyle = fog; ctx.fillRect(x-r*3, y-r*3, r*6, r*6);
+      } else {
+        ctx.fillStyle = (n % 4 ? pal.a : pal.c) + '0.84)';
+        ctx.beginPath(); ctx.moveTo(x + r * z.dir * 2, y); ctx.lineTo(x, y-r*.46);
+        ctx.lineTo(x - r*z.dir, y+1); ctx.lineTo(x, y+r*.46); ctx.fill();
+      }
+    }
+    // 末端用几股弯曲的冲刷线收尾，裁剪在喷流轮廓内。
+    for (var q = 0; q < 6; q++) {
+      var f = (q / 6 + t * 1.2) % 1, u0 = .77 + f * .22;
+      var tipX = z.x + z.dir * z.len * u0, edge = breathBand(z, u0);
+      ctx.strokeStyle = pal.a + (1 - f * .6) + ')'; ctx.lineWidth = 2 + f * 4;
+      ctx.beginPath(); ctx.moveTo(tipX - z.dir * 66, edge.cy);
+      ctx.quadraticCurveTo(tipX, edge.top, tipX + z.dir * 14, GY - 2); ctx.stroke();
+    }
     ctx.restore();
-    // 地面照亮条
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * 0.3;
-    var gg = ctx.createLinearGradient(z.x, 0, ex, 0);
-    gg.addColorStop(0, pal.b + '0.9)'); gg.addColorStop(1, pal.c + '0)');
-    ctx.fillStyle = gg; ctx.fillRect(Math.min(z.x, ex), GY - 4, Math.abs(ex - z.x), 8);
+  }
+  function drawRift(ctx, z) {
+    var u = Math.min(1, z.t / z.delay), r = z.w / 2, y = GY - 54;
+    ctx.save(); ctx.translate(z.x, y);
+    ctx.fillStyle = 'rgba(38,12,69,.6)'; ctx.strokeStyle = '#dca2ff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(0, 52, r, 11, 0, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffdaff'; ctx.fillRect(-r, 47, z.w*u, 5);
+    for (var i = 0; i < 3; i++) {
+      ctx.strokeStyle = ['#452268','#bd6fff','#f9e1ff'][i]; ctx.lineWidth = 6-i*2;
+      var angle = z.t*5 + i*2.1;
+      ctx.beginPath(); ctx.arc(0, 0, 15 + 26*(1-u) + i*3, angle, angle+1.96); ctx.stroke();
+    }
+    if (z.t >= z.delay) {
+      ctx.fillStyle = 'rgba(120,42,208,.78)'; ctx.fillRect(-r,-54,z.w,108);
+      ctx.fillStyle = '#fff0ff'; ctx.fillRect(-r,-3,z.w,6); ctx.fillRect(-3,-54,6,108);
+    }
     ctx.restore();
   }
   function drawSpike(ctx, z) {
@@ -4410,6 +4471,10 @@
     ctx.restore();
   }
   function drawHazards(ctx) {
+    var boss = G.boss, skill = boss && BOSS_SKILLS[boss.action];
+    if (boss && !boss.dead && boss.state === 'windup' && skill && skill.kind === 'breath') {
+      drawBreath(ctx, breathShape(boss, skill), true);
+    }
     var i, z;
     for (i = 0; i < G.haz.length; i++) { z = G.haz[i]; if (z.kind === 'pool') drawPool(ctx, z); }
     for (i = 0; i < G.haz.length; i++) {
@@ -4417,6 +4482,7 @@
       if (z.kind === 'spike') drawSpike(ctx, z);
       else if (z.kind === 'tornado') drawTornado(ctx, z);
       else if (z.kind === 'burst') drawBurst(ctx, z);
+      else if (z.kind === 'rift') drawRift(ctx, z);
       else if (z.kind === 'breath') drawBreath(ctx, z);
     }
   }
@@ -4509,6 +4575,37 @@
     txt(ctx, G.muted ? '音效:关 (M)' : '音效:开 (M)', x + 44, y + h / 2 + (G.touch ? 8 : 6), ts(16), '#fff', { shadow: false });
     hotspot('mute', x, y, w, h);
   }
+  var DODGE_HINTS = {
+    breath: '拉开距离或跳过喷流', stomp: '起跳越过震波', wave: '翻滚穿过',
+    orbs: '翻滚或普攻击碎', spikes: '离开地刺标记', meteor: '离开落点',
+    lob: '避开落点与残留区域', pool: '保持移动', tornado: '二段跳或翻滚',
+    rift: '远离裂隙或起跳', summon: '优先清理援兵'
+  };
+  function drawRoute(ctx, p) {
+    var zones = G.map.zones, current = zones[G.zoneIdx], accent = G.map.accent;
+    var x = 423, w = 434, y = 62, ratio = clamp(p.x / BOSS_AWAKE_X, 0, 1);
+    var hint = '首领  ' + G.boss.def.name;
+    for (var i = 0; i < G.interactables.length; i++) {
+      var it = G.interactables[i];
+      if (it.kind === 'lever' && !it.pulled && it.gateRef && !it.gateRef.open &&
+          Math.abs(p.x - it.x) < 130 && p.x < it.gateRef.x) {
+        hint = G.touch ? '攻击拉杆开门' : 'J 攻击拉杆开门'; break;
+      }
+    }
+    ctx.save();
+    roundRect(ctx, x-22, 15, w+44, 65, 11); ctx.fillStyle = 'rgba(7,12,24,.80)'; ctx.fill();
+    txt(ctx, current.name, x, 46, ts(19), '#fff');
+    txt(ctx, hint, x+w, 45, ts(16), '#ffdd92', {align:'right'});
+    ctx.fillStyle = '#536070'; ctx.fillRect(x, y-2, w, 4);
+    ctx.fillStyle = accent; ctx.fillRect(x, y-2, w*ratio, 4);
+    zones.forEach(function(zone, idx) {
+      ctx.save(); ctx.translate(x + zone.x0/BOSS_AWAKE_X*w, y); ctx.rotate(Math.PI/4);
+      ctx.fillStyle = idx <= G.zoneIdx ? accent : '#84909b'; ctx.fillRect(-4,-4,8,8); ctx.restore();
+    });
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x+w*ratio,y,5,0,2*Math.PI); ctx.fill();
+    ctx.restore();
+  }
+
   function drawHUD(ctx) {
     var p = G.player; if (!p) return;
     var h = p.def;
@@ -4565,6 +4662,7 @@
 
     // ---- 顶部中间：Boss 血条（Boss 醒来后显示）----
     var b = G.boss;
+    if (b && !b.awake) drawRoute(ctx, p);
     if (b && b.awake) {
       var bw = 640, bx = (W - bw) / 2, by = G.touch ? 40 : 22;   // B5：触屏字号放大后整块下移 18px，Boss 名不再顶出画布上沿
       // B5（B-3）：Boss 名 / 副标题 / 血量数值 / 状态行在触屏放大（22→30、14→19、13→19、18→24）
@@ -4601,11 +4699,19 @@
       txt(ctx, Math.ceil(b.hp) + ' / ' + b.maxHp, W / 2, by + 21, ts(13), '#fff', { align: 'center' });
       // 状态字（优先级：训练房 > 破绽 > 护盾 > 被控 > 狂暴）
       var stx = W / 2, sty = by + 52, st = '', stc = '#ffb3a8';
-      if (G.train) { st = '招式练习 · Boss 锁 1 血 · 当前招式：' + (b.lastAction || '—'); stc = '#9fe8ff'; }
-      else if (b.state === 'recover') { st = '破绽！受伤 +35% 剩余 ' + Math.max(0, b.recoverT).toFixed(1) + 's'; stc = '#ffe066'; }
-      else if (b.shield) { st = '护盾中（打不动）'; stc = '#9fd8ff'; }
-      else if (b.stunT > 0) { st = '被控制 ' + b.stunT.toFixed(1) + 's'; stc = '#9fd8ff'; }
-      else if (b.enraged) { st = '狂暴！换整套招式表（冷却 0.80s · 破绽 0.42s）'; stc = '#ffb3a8'; }
+      var move = BOSS_SKILLS[b.action];
+      if (b.stunT > 0) { st = '被控制 ' + b.stunT.toFixed(1) + 's'; stc = '#9fd8ff'; }
+      else if (b.state === 'recover') { st = '反击  +35%   ' + b.recoverT.toFixed(1) + 's'; stc = '#ffe066'; }
+      else if (move && (b.state === 'windup' || b.state === 'cast')) {
+        st = move.name.replace('!', '') + '   ·   ' + DODGE_HINTS[move.kind];
+        stc = b.state === 'windup' ? '#ffe095' : '#ffc5ba';
+        if (b.state === 'windup') {
+          ctx.fillStyle = 'rgba(10,10,22,.8)'; ctx.fillRect(stx - 110, sty+7, 220, 6);
+          ctx.fillStyle = stc; ctx.fillRect(stx - 109, sty+8, 218*clamp(b.bigT/b.bigDur,0,1), 4);
+        }
+      } else if (b.shield) { st = '护盾中'; stc = '#9fd8ff'; }
+      else if (G.train) { st = '招式练习  ·  首领保留 1 点生命'; stc = '#9fe8ff'; }
+      else if (b.enraged) st = '狂暴  ·  当心地面裂隙';
       if (st) txt(ctx, st, stx, sty, ts(18), stc, { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
     }
 
@@ -4626,7 +4732,7 @@
       ctx.fillStyle = '#ffe066'; ctx.fillRect(196, y0 - 21, 110 * clamp(p.chainT / CHAIN_WIN, 0, 1), 8);
     }
     // ---- 训练房提示（C4）----
-    if (G.train) {
+    if (G.train && !G.touch) {
       var trl = trainSkillList(G.boss), trTxt = [];
       for (var tri = 0; tri < trl.length; tri++) trTxt.push((tri + 1) + ' ' + skillTitle(trl[tri]).replace('!', ''));
       txt(ctx, '招式练习：' + trTxt.join(' · ') + '　｜　G 无敌 · H 回满 · T 退出', W - 28, y0 - 8, 16, '#9fe8ff', { align: 'right', weight: 'normal', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
@@ -4652,7 +4758,7 @@
     txt(ctx, ultReady ? '满' : Math.round(p.gauge) + '%', 646, y0 + 52, 14, ultReady ? '#ffd166' : 'rgba(255,255,255,0.85)', { weight: 'normal', shadow: false });
     // 翻滚提示（冷却时灰掉）
     var rollReady = p.rollCd <= 0;
-    drawKeyCap(ctx, 690, y0, 'S', '翻滚', rollReady ? '无敌帧 · 穿水平弹幕' : ('冷却 ' + p.rollCd.toFixed(1) + 's'), rollReady ? '#9fe8ff' : 'rgba(255,255,255,0.4)', rollReady ? 1 : 0.8);
+    drawKeyCap(ctx, 690, y0, 'S', '翻滚', p.rolling ? '闪避中' : rollReady ? '擦弹回能 · 穿弹幕' : ('冷却 ' + p.rollCd.toFixed(1) + 's'), rollReady ? '#9fe8ff' : 'rgba(255,255,255,0.4)', rollReady ? 1 : 0.8);
 
     // ---- 底部右：操作提示（高对比 + 描边阴影）----
     txt(ctx, 'A/D 移动 · Shift 冲刺 · W 跳 · 空中 S 速降 · S 翻滚', W - 28, y0 + 28, 16, 'rgba(255,255,255,0.95)', { align: 'right', weight: 'normal', stroke: 'rgba(0,0,0,0.75)', strokeW: 3 });
@@ -4924,24 +5030,17 @@
     }
   }
   // A5 / B4：区域名大字横幅（Boss 出场演出时显示 区域名 + BOSS 大字；进入新 zone 时淡入淡出）
+  // 全宽横幅仅在冻结战斗的入场镜头中出现。行进时地区名常驻路线条。
   function drawBanner(ctx) {
-    var t = 0, dur = 2.4, title = '', sub = '', col = '#ffe066', big = false;
-    // BUG-03：状态机里没有 'cine' 态（演出期间 G.state 仍是 'play'），原判 G.state==='cine' 是死代码 → 直接判 G.cine（bossWake 已清 G.banner，二者不打架）
-    if (G.cine) {
-      dur = G.cine.dur; t = G.cine.t; title = G.cine.zoneName || ''; sub = G.cine.sub || ''; col = G.cine.color || '#ffd166'; big = true;   // 横幅淡出与镜头演出同长，不再在 G.cine 清空时硬切
-    } else if (G.banner) {
-      t = G.banner.t; dur = G.banner.dur; title = G.banner.title; sub = G.banner.sub || ''; col = G.banner.color || '#ffe066';
-    } else return;
-    var a = clamp(Math.min(t / 0.25, (dur - t) / 0.45), 0, 1); if (a <= 0) return;
-    var bandH = big ? 178 : 130, bandY = big ? 148 : 158;
+    var c = G.cine;
+    if (!c) return;
+    var a = clamp(Math.min(c.t/.25, (c.dur-c.t)/.45),0,1);
     ctx.save(); ctx.globalAlpha = a;
-    ctx.fillStyle = 'rgba(4,6,12,0.62)'; ctx.fillRect(0, bandY, W, bandH);
-    ctx.fillStyle = col; ctx.fillRect(0, bandY, W, 3); ctx.fillRect(0, bandY + bandH - 3, W, 3);
-    ctx.restore();
-    var slide = (1 - clamp(t / 0.3, 0, 1)) * 28;
-    ctx.save(); ctx.globalAlpha = a; ctx.translate(slide, 0);
-    txt(ctx, title, W / 2, bandY + (big ? 86 : 62), big ? 58 : 42, col, { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 8 });
-    if (sub) txt(ctx, sub, W / 2, bandY + (big ? 140 : 104), big ? 26 : 19, '#fff', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 5 });
+    ctx.fillStyle = 'rgba(4,6,12,.64)'; ctx.fillRect(0,148,W,178);
+    ctx.fillStyle = c.color; ctx.fillRect(0,148,W,3); ctx.fillRect(0,323,W,3);
+    ctx.translate((1-clamp(c.t/.3,0,1))*28,0);
+    txt(ctx,c.zoneName,W/2,234,58,c.color,{align:'center',strokeW:8});
+    txt(ctx,c.sub,W/2,288,26,'#fff',{align:'center',strokeW:5});
     ctx.restore();
   }
 
@@ -4978,6 +5077,7 @@
     ctx.translate(-Math.round(G.cam), 0);
     drawArenaTerrain(ctx);
     drawPlatforms(ctx);
+    if (G.hero.mode === 'leap') drawGrapples(ctx);
     drawInteractables(ctx);
     drawWarnings(ctx);
     drawBoss(ctx);
@@ -4985,6 +5085,14 @@
     drawHazards(ctx);                                 // Boss 专属技能场地物：吐息 / 地刺 / 地池 / 沙卷风 / 爆环
     drawFxLayer(ctx, 'back');
     drawPlayer(ctx);
+    var dodger = G.player;
+    if (dodger && !dodger.dead && dodger.pdT > .43) {
+      var pulse = (dodger.pdT-.43)/.47;
+      ctx.save(); ctx.globalAlpha = pulse;
+      ctx.strokeStyle = '#ffdf77'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(dodger.x, dodger.y-4, 64-pulse*28, 9, 0, 0, 2*Math.PI); ctx.stroke();
+      ctx.restore();
+    }
     drawAxes(ctx);
     drawRocks(ctx);
     drawMeteors(ctx);
@@ -5106,7 +5214,7 @@
     forceAttack: function (name) {
       var b = G.boss; if (!b || b.dead) return false;
       if (!b.awake) bossWake();
-      b.action = name; b.state = 'windup'; b.t = 0.35; b.bigT = 0; b.bigDur = 0.55;
+      b.recoverT = 0; b.action = name; b.state = 'windup'; b.t = 0.35; b.bigT = 0; b.bigDur = 0.55;
       return true;
     },
     skip: function (sec, opt) {

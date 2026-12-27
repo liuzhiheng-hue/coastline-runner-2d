@@ -3,23 +3,23 @@
 
 旧切法按固定列宽（2047/4）一刀切，设定表里宽幅的招式/技能画面会跨列，
 导致帧被截断或混入相邻帧碎片。这里改为：
-  1) 背景色 = 顶行中位数；diff = |rgb-bg| 之和 > 60 视为前景；
-  2) 膨胀后做连通域标记（2x 降采样提速）；
-  3) 面积大的连通域 = 帧主体（Boss 7 个 / 小怪 4 个），小的碎屑按包围盒距离并入最近的帧；
-  4) 每帧单独出 RGBA（alpha = 前景 & 该帧区域），裁 bbox，高度缩到目标值，存 webp。
+  1) 色差阈值仅定位姿势，不参与最终透明度判定。
+  2) 按连通域分配碎片，逐块从外部洪泛抠底，保留内部暗部。
+  3) 半透明轮廓去底色，统一帧高。需要 Pillow、NumPy、SciPy。
+可设环境变量 WASTELAND_PACK 指向含 bosses 和 minions 的素材包根目录。
 
 用法: python tools/reslice_sheets.py <dry_out_dir>   # 输出到 dry_out_dir 不覆盖正式素材
       python tools/reslice_sheets.py                  # 直接覆盖 assets/sprites 下 wb*/wm*
 """
 import os
 import sys
-from collections import deque
+from scipy import ndimage as ndi
 
 import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PACK = os.path.join(ROOT, "_wasteland_pack", "末世废土素材包")
+PACK = os.environ.get("WASTELAND_PACK", os.path.join(ROOT, "_wasteland_pack", "末世废土素材包"))
 OUT_SPR = os.path.join(ROOT, "assets", "sprites")
 
 # 注意：设定表按主题命名，素材目录按 Boss/小怪编号命名——对照关系必须与 BOSS_DEFS / MOB_DEFS 一致：
@@ -42,34 +42,19 @@ MOB_SHEETS = [
 ]
 
 
-def dilate(mask, r):
-    out = mask.copy()
-    for dy in range(-r, r + 1):
-        for dx in range(-r, r + 1):
-            if dx * dx + dy * dy > r * r:
-                continue
-            out |= np.roll(np.roll(mask, dy, axis=0), dx, axis=1)
-    return out
-
-
-def label(mask):
-    h, w = mask.shape
-    lab = np.zeros((h, w), np.int32)
-    cur = 0
-    ys, xs = np.nonzero(mask)
-    for y0, x0 in zip(ys, xs):
-        if lab[y0, x0]:
-            continue
-        cur += 1
-        dq = deque([(y0, x0)])
-        lab[y0, x0] = cur
-        while dq:
-            y, x = dq.popleft()
-            for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
-                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not lab[ny, nx]:
-                    lab[ny, nx] = cur
-                    dq.append((ny, nx))
-    return lab, cur
+def matte(rgb, distance, region, bg, threshold):
+    # 只允许与外部连通的近背景色穿过。闭运算封住细小断口，保留腿间等大空隙。
+    solid = (distance > threshold) & region
+    sealed = ndi.binary_closing(solid, iterations=2, border_value=0)
+    outside = ~ndi.binary_fill_holes(solid | sealed)
+    inside = region & ~outside
+    # 仅在轮廓的一个像素内做软过渡，防止把深色铠甲当成半透明。
+    edge = inside & ~ndi.binary_erosion(inside)
+    alpha = inside.astype(np.float32)
+    alpha[edge] = np.clip((distance[edge] - threshold * .8) / 45, 0, 1)
+    clean = rgb.astype(np.float32)
+    clean[edge] = bg + (clean[edge] - bg) / np.maximum(.38, alpha[edge, None])
+    return Image.fromarray(np.dstack((clean.clip(0, 255), alpha * 255)).astype(np.uint8))
 
 
 def bbox_gap(a, b):
@@ -83,9 +68,11 @@ def slice_sheet(png_path, expected, target_h, dilate_r):
     im = Image.open(png_path).convert("RGB")
     a = np.asarray(im).astype(np.int16)
     bg = np.median(a[:8].reshape(-1, 3), axis=0)
-    m = np.abs(a - bg).sum(axis=2) > 60
-    md = dilate(m, dilate_r)
-    lab, k = label(md[::2, ::2])
+    distance = np.abs(a - bg).sum(axis=2)
+    m = distance > 60
+    dy, dx = np.ogrid[-dilate_r:dilate_r + 1, -dilate_r:dilate_r + 1]
+    md = ndi.binary_dilation(m, structure=dx*dx + dy*dy <= dilate_r**2)
+    lab, k = ndi.label(md[::2, ::2])
     comps = []  # (area, x0, y0, x1, y1, label)
     for i in range(1, k + 1):
         ys, xs = np.nonzero(lab == i)
@@ -114,23 +101,30 @@ def slice_sheet(png_path, expected, target_h, dilate_r):
             members[best].append(s[5])
     # 阅读顺序：按行带（高/2）再按 x
     H = im.height
-    big.sort(key=lambda c: (int(((c[2] + c[4]) * 0.5) // (H * 0.5)), c[1]))
+    if expected == 4:  # 小怪是单行，跳跃姿势的中心可能落在中线两侧
+        big.sort(key=lambda c: c[1])
+    else:
+        big.sort(key=lambda c: (int(((c[2] + c[4]) * 0.5) // (H * 0.5)), c[1]))
     frames = []
     lab_up = np.repeat(np.repeat(lab, 2, axis=0), 2, axis=1)[:m.shape[0], :m.shape[1]]
     for c in big:
         regions = np.isin(lab_up, members[c[5]])
-        alpha = (m & regions).astype(np.uint8) * 255
-        ys, xs = np.nonzero(alpha)
-        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-        rgba = np.dstack([a[y0:y1, x0:x1].astype(np.uint8), alpha[y0:y1, x0:x1]])
-        # 透明处 RGB 填背景色，避免压缩后边缘发黑
-        bgu = bg.astype(np.uint8)
-        rgba[rgba[..., 3] == 0, :3] = bgu
-        out = Image.fromarray(rgba, "RGBA")
-        if out.height > target_h:
-            w2 = max(1, round(out.width * target_h / out.height))
-            out = out.resize((w2, target_h), Image.LANCZOS)
-        frames.append(out)
+        ys, xs = np.nonzero(regions)
+        crop = np.s_[ys.min():ys.max()+1, xs.min():xs.max()+1]
+        threshold = 34 if os.path.basename(png_path).startswith('dunes_boss') else 22
+        out = matte(a[crop], distance[crop], regions[crop], bg, threshold)
+        out = out.crop(out.getbbox())
+        w2 = max(1, round(out.width * target_h / out.height))
+        out = out.resize((w2, target_h), Image.Resampling.LANCZOS)
+        # 缩图会让原来通向外缘的细缝变为封闭小孔，修复 ≤32px 的残留，保留蛛网和肢体间隙。
+        pixels = np.array(out)
+        mask = pixels[..., 3] >= 128
+        holes, count = ndi.label(ndi.binary_fill_holes(mask) & ~mask)
+        if count:
+            fill = (holes > 0) & (np.bincount(holes.ravel())[holes] <= 32)
+            pixels[fill, :3] = bg
+            pixels[fill, 3] = 255
+        frames.append(Image.fromarray(pixels))
     return frames
 
 
