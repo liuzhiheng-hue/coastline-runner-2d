@@ -1,6 +1,10 @@
 # 切图缓存 / 中间检查图（体积大，不入库）
 assets/_work/
 
+# 原始素材包（几十 MB，不入库；只入库切好的 sprites）
+_wasteland_pack/
+_wasteland_pack.zip
+
 # Python 缓存
 __pycache__/
 *.pyc

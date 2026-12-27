@@ -1,8 +1,56 @@
 ﻿# 海岸疾跑 2D · 末世废墟
 
-2D 像素横版跑酷 + Boss 战小游戏。3/4 侧视，玩家用方向键自由控制角色，在末世废墟里躲障碍、清小怪、蓄能量，冲到终点打 Boss。
+2D 像素横版动作冒险 + Boss 战小游戏。纯侧视视角，玩家用方向键自由控制角色，在 **9 张末世废墟地图（3 张旧废墟 + 6 张末世废土）**里躲障碍、清主题小怪、拉机关开门跨区，一路推进到终点打 **8 个 Boss**。
 
-纯前端单文件，无依赖，离线可玩：**直接双击 `海岸疾跑2D.html`** 就能进游戏。
+纯前端单文件，无依赖，离线可玩：**直接双击 `海岸疾跑冒险版.html`** 就能进游戏。
+
+## 🗺️ 9 张地图版（2026-12-26 返工）
+
+**3 张旧废墟图 + 6 张末世废土图 = 9 张地图**（9 图 / 8 Boss / 10 小怪）。上一版把 6 张废土图做成了「替换」，旧图 / 旧 Boss / 旧小怪被顶掉了；本次全部恢复并和 6 张新图共存。
+
+| # | 地图 | 氛围 | 地形（平台 / 地面） | Boss | 小怪 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 坍塌都市主干道（旧） | 暴雨 · 废墟街道 | 水泥楼板 / 草皮土砖 | 熔岩巨灵 | 机械蜂、冲锋铁狼、岩甲投掷兵 |
+| 2 | 断裂高架（旧） | 风雪 · 高架桥 | 高架桥板 / 草皮土砖 | 虚空吞噬者 | 机械蜂、咒符浮士、冲锋铁狼 |
+| 3 | 城郊残村断桥（旧） | 雷暴 · 残村 | 木桥 / 草皮土砖 | 随机（熔岩巨灵 / 虚空吞噬者） | 机械蜂、咒符浮士、冲锋铁狼、岩甲投掷兵 |
+| 4 | 废土公路 | 锈蚀黄昏·废车坟场 | 沥青路板 / 沥青路面 | 沙暴巨蝎·锈钳 | 锈爪沙豺 |
+| 5 | 工业废墟 | 炼钢炉·烟囱管廊 | 钢梁铆钉 / 钢板格栅 | 熔炉泰坦·炉心 | 焦渣爬行者 |
+| 6 | 生化毒沼 | 荧光沼泽·蘑菇林 | 菌盖伞台 / 苔泥 | 毒沼蟾王·孢母 | 毒囊蛙 |
+| 7 | 核冬雪原 | 冰封街区·雪崩坡 | 冰台冰棱 / 冰雪层 | 霜核巨像·凛冬 | 冰棘刺猬 |
+| 8 | 沙海遗迹 | 沙吞摩天楼·巨兽骨谷 | 砂岩倒锥 / 沙层 | 沙海巨虫·噬沙 | 沙壳寄居蟹 |
+| 9 | 地铁暗窟 | 塌方隧道·青绿菌光 | 站台砖黄边 / 地砖 | 地铁蛛后·轨蛛 | 菌背巨鼠 |
+
+- **地形不再千篇一律**：9 张图各自一套平台布局 + 平台外观（水泥楼板 / 桥板 / 木桥 / 沥青路板 / 钢梁 / 菌盖 / 冰台 / 砂岩 / 站台砖）+ 地面形态（草皮 / 沥青 / 钢板 / 苔泥 / 冰雪 / 沙层 / 地砖），代码里是 `pstyle` / `gstyle` 两个字段。
+- **炸药桶已彻底删除**：所有地图的 objects 里不再有 barrel（跑酷版遗留的汽油桶），地图中不会再刷出。
+- **Boss 不会太快遇到**：每张图 3200px 宽、6 个区域（安全入口 → 战斗区 ×2 → 休息房 → 战斗区 → Boss 房），中间有复杂的平台跑酷环境；走到**机关门**前拉下**拉杆**开门，才能进入下一地形。
+- **Boss 体型放大**：约为主角的 2.5～3 倍（主角约 121px，Boss 300～360px），Boss 战独立分帧（待机/前摇/普攻/技能/大招）；旧「熔岩巨灵」「虚空吞噬者」也放大到 300px 并接入 6 区流程。
+- **Boss 战地形修复**：8 只 Boss 的竞技场浮台与裂隙坐标已从旧值移进 Boss 房可视范围（x ≈ 1980～2560），此前坐标在屏外看不见。
+- 全图不出现与背景不符的装饰、也没有奇奇怪怪的文字指引（区域大字只显示自然中文名，无「ZONE N · 敌袭」「BOSS →」）。
+- **菜单**：9 张地图卡改成 3 列 × 3 行，每张卡显示地图名 / 首领 / 小怪。
+
+## ⚠️ 当前已知问题（2026-12-27 诊断，待修）
+
+> 2026-12-27 复查确认的现存问题，已分别开成 GitHub Issue 跟踪：[#1 贴图 alpha 针孔](https://github.com/liuzhiheng-hue/coastline-runner-2d/issues/1) · [#2 Boss 吐息只有一小段](https://github.com/liuzhiheng-hue/coastline-runner-2d/issues/2) · [#3 旧 Boss / 小怪低清待重做](https://github.com/liuzhiheng-hue/coastline-runner-2d/issues/3)。修复前先看这里。
+
+### #1 新 6 Boss / 6 小怪 重切帧 alpha 被抠出大量针孔 + 边缘暗晕（Issue #1）
+
+- **现象**：把 `assets/sprites/bosses/wb*/f*.webp` 放到洋红底上，全身布满洋红小点（透明针孔）——深色描边 / 关节暗部 / 冰雾被打穿；在雪原、沙海这种亮背景里会从 Boss 身上透出底色，边缘还有一圈偏暗的脏边。
+- **根因**：`tools/reslice_sheets.py` 用**全局色差二值阈值**抠图（`|R-bgR|+|G-bgG|+|B-bgB| > 60` → alpha 只有 0/255；bg 取顶 8 行中位数）。6 张设定表全是深色底（highway (41,48,60) / industrial (50,50,50) / toxic (19,32,32) / frozen (40,53,69) / dunes (53,40,30) / metro (28,28,31)），凡是与深底差值 ≤60 的像素（角色自身暗部、描边、抗锯齿过渡色）全被抠成透明；经 LANCZOS 缩到 340 高的帧产生的半透明边 RGB 混了原深底（均值 ≈ (72,87,104)），没被缩放的帧（wb3 f01–f03、wb5 f04/f06、wb6 f01/f03/f06）半透明像素 0%、全硬锯齿；游戏 `drawSprite` 又是最近邻放大，1–2px 的洞直接变成明显白点。
+- **实测**：每帧被包在身体里的透明小洞（≤300px）307–1083 个，占不透明面积 2.3%–24.5%（wb2/f01 有 941 个洞 = 21.9%）。
+- **对比**：素材包自带 `bosses/slices_*/frame_*.png` 抽查 frozen / highway / industrial 共 21 帧，内部透明洞 0 个 → 洞是上一轮重切引入的，不是原图问题。
+- **证据图**：`docs/issues/2026-12-27/03_wb4_f05_alpha_holes_magenta.jpg`、`04_wb4_all_frames_alpha_holes.jpg`、`05_pack_slice_f05_clean.jpg`
+- **修复方向**：抠图改为「从画布四边洪泛，只去掉与外部连通的背景」，内部暗部一律保留（或直接用素材包自带的 slices）；再做 1px alpha 收缩 + 边缘像素去底色污染。
+
+### #2 Boss 吐息只有嘴边一小段像样（Issue #2）
+
+- **现象**：霜核巨像「凛冬吐息」等吐息类技能，像样的吐息只有嘴边一段；到玩家脚下只剩一层很淡的蓝雾，形状也不像吐息。
+- **根因**：① 最亮的那段吐息是技能关键帧 f05 贴图里自带的——`wb4/f05.webp`（484×340）右半画的就是冰息喷雾，镜像后从嘴（x≈2911）到贴图左边界（x=2644）就结束，**约 267px**；② `drawBreath()` 的 600px 锥体（2718→2118）用 `lighter` 加法混色 + 渐变末段 `(26,74,132)@0.45→0`，在明亮雪原背景上远 1/3 段（2118–2318）实测只 +40/765（约每通道 +13）；且起点 `(2718, 318±18)` 比嘴 (2911, 263) 低约 55px、靠前约 190px，起笔是一条生硬竖边，之后只有硬边多边形 + 6 个半透明圆 + 少量粒子；③ 命中是整段贴地 116px 带（y>389），但近段画面在胸口高度（y≈300–336），判定与画面对不齐。
+- **证据图**：`docs/issues/2026-12-27/01_breath_zoom.jpg`、`02_orig_sheet_f05.jpg`
+- **修复方向**：以关键帧自带喷雾为「近端口」，从嘴巴坐标起做正常混合（非 lighter）的多层冰雾/冰流（主喷流 + 翻卷云团 + 飞溅冰晶 + 地面霜雾），长度与 600px 判定带对齐；或生成吐息逐帧序列贴图；命中带按画面锥体逐段收窄。
+
+### #3 旧 2 Boss / 旧 4 小怪仍是低清小像素图（Issue #3）
+
+- 熔岩巨灵 / 虚空吞噬者（源素材 60~107px）和 4 只旧小怪（机械蜂 / 冲锋铁狼 / 咒符浮士 / 岩甲投掷兵，33~63px）仍是最近邻放大的像素块，与新 6 Boss（340px）/ 新 6 小怪（170px）清晰度不统一；两只旧 Boss 的招式也还没换成专属技能。建议按新标准重出设定表。
 
 ## ▶ 在线直接玩（GitHub Pages，不用下载）
 
@@ -19,7 +67,7 @@
 
 ## 冒险版（2D 横版动作冒险）
 
-直接双击 **`海岸疾跑冒险版.html`**（单文件离线，只内联实际用到的 254 个素材，约 **3.01 MB**（3,151,048 字节；gzip 约 2.12 MB）；素材数据 `window.__ASSET_DATA__` 与游戏代码分成两个 `<script>` 块）。
+直接双击 **`海岸疾跑冒险版.html`**（单文件离线，只内联实际用到的 323 个素材，约 **8.69 MB**（9,112,505 字节）；素材数据 `window.__ASSET_DATA__` 与游戏代码分成两个 `<script>` 块）。
 
 | 选人 / 选图 | 关卡战斗（普攻 + 小怪） |
 | --- | --- |
@@ -63,8 +111,8 @@
 
 ### 和跑酷版有什么不同
 
-- **不自动跑**：关卡是固定地图（宽 2400px），角色站着不动，按住 `A/D` 才走、松手就停；镜头跟着人走，地面不自己卷。
-- **横版冒险流程**：一路清掉 4～5 只小怪（机械蜂 / 冲锋铁狼 / 咒符浮士 / 岩甲投掷兵）→ 走到右侧 `BOSS →` 提示区唤醒 Boss → 打掉 Boss 通关（+800 分 + 通关 500 + 金币结算）。
+- **不自动跑**：关卡是固定地图（宽 3200px），角色站着不动，按住 `A/D` 才走、松手就停；镜头跟着人走，地面不自己卷。
+- **横版冒险流程**：一路清掉本图主题小怪（6 张废土图各 1 种：锈爪沙豺 / 焦渣爬行者 / 毒囊蛙 / 冰棘刺猬 / 沙壳寄居蟹 / 菌背巨鼠；3 张旧图用旧 4 只：机械蜂 / 冲锋铁狼 / 咒符浮士 / 岩甲投掷兵）→ 拉下**拉杆**开**机关门**跨区推进 → 走到 Boss 房唤醒 Boss → 打掉 Boss 通关（+800 分 + 通关 500 + 金币结算）。
 - **开局保护 2 秒**：出生自带 2.0s 无敌（HUD 显示「开局保护中 X.Xs」），第一只小怪固定为飞行怪且离出生点 320px，静止 2 秒不会掉血。
 - **Boss 出场演出 1.2 秒**：唤醒 Boss 时镜头从当前位置右推到 `BOSS_CAM=1100`（期间锁玩家输入、冻结世界），Boss 站屏幕 x≈1020，大字帧中心 950/970、弹幕点 936、冲击波点 924 全部在 1280 画布内；Boss 战玩家左边界锁在 1136。
 - **跑动帧重做 + 朝向修复**：英雄 `run` 帧改用 T-R1 新做的 **4 帧真跑循环**（`assets/sprites/heroes/<hero>/run/run_0..3.png` = contact A → passing A → contact B → passing B，11fps ≈ 0.36s/圈；4 英雄各 4 张，第 5 英雄「零·影」复用 hero3_yezhi），**全部原生朝右**、统一 96×64 画布（脚底落在画布最后一行 y=63、水平重心 x≈48）、同一英雄 4 帧像素高度完全一致；`drawPlayer` 跑动分支保持 `flip = p.face < 0`（其余 `idle / jump / roll / cast / dead` 仍原生朝左、`face > 0`），`computeHeroScales` 里 `sc.run = HERO_K`（2.05）锁定跑步 k，跑动渲染身高 115~119px ≈ 待机 117~121px（切状态高度差 2px）；旧的 `actions_0/1 + base_1/2 + moves_0` 混搭（混入朝左帧 / 跳跃帧、逐帧 k 跳变）已不再被 run 引用。对比图见 `docs/preview/25_adv_run_right.png`、`26_adv_run_left.png`。
@@ -76,9 +124,9 @@
   - **Boss 出场镜头**：`bossWake()` 1.2s 右推镜头到 `BOSS_CAM=1100`，弹出「区域名 + BOSS · 名称」大字，期间锁输入、冻结 Boss 出招计时，结束后恢复普通跟随。
 - **关卡结构（阶段 B）**：
   - **单向平台**：每张图 6 块（`G.platforms`），只在下落且脚底穿过平台顶面时落地，从下方可穿过；`S + 跳` 下穿。
-  - **钩点摆荡**：每张图 4 个紫色钩点（`G.grapples`）；夜织按 `K` 时 260px 内有钩点就真·牵引到钩点另一侧（0.42s）并清空弹幕，没有则回退原高跃（-1040）。
-  - **可互动物**：油桶（爆炸对 150px 内小怪 26 伤、Boss 14 伤，玩家不无敌会掉 1 血）、木箱（掉 2 金币 + 10 分）、宝箱（金币 +5、能量 +25、残血回 1）、弹簧板（弹飞 -1080）、拉杆开机关门、金币 / 能量拾取物；统一 `G.interactables`，普攻 / 技能 / 大招都能打。
-  - **分区 zone**：每张图 5 个区（安全入口 / 敌袭 ×2 / 休息房 / Boss 房），各自小怪组合 + 视差 + 进入大字；路标系统标出各区与 `BOSS →`（Boss 开战后自动收起）。
+  - **钩点摆荡（已移除）**：末世废土版删掉了紫灯钩点；夜织按 `K` 在 260px 内没有钩点 → 回退为原高跃（-1040）并清弹幕。
+  - **可互动物**：木箱（掉 2 金币 + 10 分）、宝箱（金币 +5、能量 +25、残血回 1）、弹簧板（弹飞 -1080）、拉杆开机关门、金币 / 能量拾取物；统一 `G.interactables`，普攻 / 技能 / 大招都能打。
+  - **分区 zone**：每张图 6 个区（安全入口 / 战斗区 ×2 / 休息房 / 战斗区 / Boss 房），各自小怪组合 + 进入大字（只显示自然中文名）；**拉杆开机关门**：3 扇门在 x=400/800/1500（门高 170，二段跳可从顶越过），拉杆在 x=350/750/1450，拉下开门才能进下一地形。
   - **Boss 读招 + 破绽**：`pickBossAttack()` 按距离 / 是否滞空 / 护盾 CD 加权，且同一张表内绝不连续两轮出同一招；狂暴后换整张 `attacksEnraged` 招式表；每招后进入 0.42~0.58s `recover` 破绽窗口，窗口内受伤 ×1.35 并冒「破绽!」提示。
   - **精英词缀 + 统一预警**：每局随机 1~2 只小怪带「护盾 / 迅捷 / 自爆」词缀（满血 ×1.2）；石魔像抛石、自爆精英都用和 Boss 陨石同款 `warnRings` 预警圈。
 - **系统与留存（阶段 C）**：
@@ -102,7 +150,7 @@
 | --- | --- | --- | --- | --- |
 | 赤霄 | 焰刃突进（dash 150） | 240 | 300 | 12 / 20 |
 | 凛晶 | 冰盾格挡（护盾 1.6s） | 170 | 212.5 | 11 / 19 |
-| 夜织 | 钩索摆荡（260px 内有钩点→牵引摆荡；否则高跃；都清弹幕） | 170 | 212.5 | 13 / 21 |
+| 夜织 | 钩索摆荡（高跃 + 清弹幕） | 170 | 212.5 | 13 / 21 |
 | 量子·跃 | 光子瞬移（dash 190） | 280 | 350 | 14 / 22 |
 | 零·影（工坊 400 金币解锁） | 影袭（dash 170，复用夜织帧） | 250 | 312.5 | 15 / 23 |
 | 雷戈（免费，默认可用） | 回旋雷斧（`mode: axe` 投掷物往返 + 清弹幕）+ 5s 雷力状态（普攻变远程雷电）+ 雷霆审判（感电眩晕 2.2s） | 300 | 375（飞斧投掷） | 14 / 22（雷力远程 12/13/15·小怪 +4；下雷 18；大招 34 + 60 清杂） |
@@ -188,16 +236,55 @@
 - **空中速降**：空中按住 `S` → 下坠加速度更大（上限 960），更快落地接翻滚/下劈。
 - `snapshot()` 新增 `dashCd / dashT / airDash / pdT` 便于断言。
 
+### 贴图修复 + Boss 专属技能（2026-12-27）
+
+> ⚠ 2026-12-27 复查：本节重切出来的 wb*/wm* 帧存在 alpha 针孔问题，Boss 吐息特效也只有一小段像样，详见上文「当前已知问题」/ Issues #1 #2（修复后本节数据再更新）。
+
+**1）贴图问题修复（恒哥反馈「有些怪的贴图有问题」→ 逐项查因并修）**
+
+| 问题 | 原因 | 修法 |
+| --- | --- | --- |
+| 6 只新 Boss 背对玩家 | 素材原生朝右，`drawBoss` 却按「素材朝左」写死 `flip = face > 0` | 6 只新 Boss 标 `artRight: true`，`drawBoss` 改为 `flip = D.artRight ? (b.face < 0) : (b.face > 0)`；小怪同理（`MOB_DEFS` 逐只核对 idle 与 attack 帧的真实朝向，`drawMobs` 的飞行分支也传 flip） |
+| 所有角色陷进地面约 101px | `GROUND_TOP=505`（草皮顶）但全局 `GY=606`（路面层底边），脚踩在砖层上 | `GY` 抬到 505，地图 / 竞技场里写死的 y 统一 `-101`（`shiftGroundY`） |
+| Boss 换状态大小乱跳 | `computeBossScales` 逐状态各算缩放，宽窄不同的帧算出的 k 不一样 | 6 只新 Boss 加 `flatScale: true`：统一用 idle 帧中位高算一个基准 k |
+| 技能帧被画布边缘切掉、混进邻帧碎片 | 旧素材是按设定表**等宽切列**（2047÷4）切的：宽幅技能帧跨列被切半截，或带进邻帧碎片（如 wb3/f07 蟾王只剩半张脸、wb4/f07 冰爆只剩半个拳头） | 新增 `tools/reslice_sheets.py`：按**连通域**识别设定表里的每个面板（Boss 7 帧 = 上 4 下 3，小怪 4 帧 = 1 行 4 个），碎屑按包围盒距离并入最近一帧，每帧单独出 RGBA、裁 bbox、高度统一（Boss 340px / 小怪 170px）。42 张 Boss 帧 + 24 张小怪帧全部重切，原素材先备份到仓库外临时目录再覆盖 |
+| 主题落石满屏「跳！」 | 每个预警圈都飘一条大字 + 圈内再画一个 | 同一波只给离玩家最近的一圈一个「跳」提示（老的熔岩巨灵也只弹一次「跳！」） |
+
+**2）Boss 专属技能（替代「所有怪都放紫色光球」）**
+
+- `BOSS_SKILLS` 表：6 只新 Boss 共 **30 个专属技能**（常规 4 招 + 狂暴 5~6 招），出招时显示各自动作关键帧（f03 普攻A / f04 普攻B / f05 技能A / f06 技能B / f07 大招）。
+- 新增 10 种技能形态（`castBossSkill`），全部程序化绘制、按技能专属配色（`SKILL_PAL`：火 / 熔岩 / 毒 / 冰 / 沙 / 酸 / 丝 / 流沙 / 虚空）：
+
+| Boss | 常规招式 | 狂暴追加 | 技能形态 |
+| --- | --- | --- | --- |
+| 沙暴巨蝎·锈钳 | 尾刺破地 / 沙炎吐息 / 沙暴旋风 / 唤沙豺 | 沙暴崩裂 | 地刺 / 锥形吐息 / 贴地旋风 / 落石雨 / 召唤 |
+| 熔炉泰坦·炉心 | 熔炉震击 / 熔火弹幕 / 熔炉烈焰 / 唤焦渣 | 熔炉过载 | 双向震波 / 弹幕 / 吐息 / 落石雨+熔岩池 |
+| 毒沼蟾王·孢母 | 长舌横扫 / 毒液弹幕 / 瘴气毒雾 / 唤毒囊蛙 | 红孢弹雨 / 毒沼跃压 | 震波 / 弹幕 / 地池 / 落石雨+毒池 / 踏地 |
+| 霜核巨像·凛冬 | 重拳冰爆 / 凛冬吐息 / 霜雾冻结 / 唤冰棘 | 冰刺丛生 | 踏地 / 吐息 / 冰雾池（减速）/ 冰刺 |
+| 沙海巨虫·噬沙 | 破沙冲撞 / 沙岩轰炸 / 沙涌 / 唤寄居蟹 | 流沙漩涡 | 震波 / 抛物线弹 / 地刺 / 地池（吸引） |
+| 地铁蛛后·轨蛛 | 蛛腿刺杀 / 腐酸弹幕 / 吐丝结网 / 唤菌鼠 | 天罗地网 | 地刺 / 弹幕 / 蛛网池（减速）/ 抛物线网弹+地池 |
+
+- 弹幕不再统一用 `void_orb`：新增 6 张 256×256 透明底专属弹幕贴图 `assets/fx/{fire_orb,poison_orb,ice_orb,sand_orb,acid_orb,web_orb}.webp`；旧小怪也按属性换弹种（机械蜂火弹 / 咒符浮士虚空弹 / 岩甲投掷兵沙弹 / 毒囊蛙毒弹）。
+- 场地物 `G.haz`：吐息（跳过去或跑出射程）/ 地刺（预警后钻出，垂直伤害）/ 地池（毒雾、冰雾减速、蛛网减速、流沙吸引）/ 旋风 / 爆环；命中判定区分 `'h'`（可翻滚躲）与 `'v'`（垂直伤害，翻滚无效）。
+- 招式练习模式：数字键 1~N 强制出招，提示行动态列出该 Boss 的全部技能名。
+- 实机验证（Playwright + 本机 Chrome + `python -m http.server`）：9 张地图 `skip(160,{autoplay:true,god:true})` 全部 victory；6 只 Boss 的吐息 / 弹幕 / 地刺 / 地池 / 旋风 / 落石逐项截图确认。
+
+**3）本轮构建数字**：内联素材 **501 → 323**（丢弃 178 个未引用），单文件 **9,112,505 字节（8.69 MB）**（素材变大是因为 Boss/小怪帧改为完整重切帧，宽度更大）。
+
 ### 冒险版 Boss / 小怪数值
 
-| Boss | 血量 | 招式（每招前有 0.75s 前摇 + 大字帧，40% 血狂暴） |
-| --- | --- | --- |
-| 熔岩巨灵 | 170 | 陨石落石（3 个红圈预警，狂暴后 4 个，翻滚无效要躲）、熔岩冲击波（贴地火浪，跳或滚）、召唤石甲兵＋铁狼 |
-| 虚空吞噬者 | 190 | 虚空弹幕（上下两排，可滚可砍）、紫弧斩（半圆斩，翻滚可穿）、虚空护盾（3s 护盾，6.5s CD，狂暴后双紫弧） |
+| Boss | 血量 | 体型 | 招式（每招前有 0.75s 前摇 + 大字帧，40% 血狂暴） |
+| --- | --- | --- | --- |
+| 沙暴巨蝎·锈钳 | 200 | 320px | 尾刺破地 / 沙炎吐息 / 沙暴旋风 / 唤沙豺 → 狂暴 沙暴崩裂 |
+| 熔炉泰坦·炉心 | 230 | 360px | 熔炉震击 / 熔火弹幕 / 熔炉烈焰 / 唤焦渣 → 狂暴 熔炉过载 |
+| 毒沼蟾王·孢母 | 180 | 300px | 长舌横扫 / 毒液弹幕 / 瘴气毒雾 / 唤毒囊蛙 → 狂暴 红孢弹雨、毒沼跃压 |
+| 霜核巨像·凛冬 | 240 | 360px | 重拳冰爆 / 凛冬吐息 / 霜雾冻结 / 唤冰棘 → 狂暴 冰刺丛生 |
+| 沙海巨虫·噬沙 | 210 | 320px | 破沙冲撞 / 沙岩轰炸 / 沙涌 / 唤寄居蟹 → 狂暴 流沙漩涡 |
+| 地铁蛛后·轨蛛 | 200 | 320px | 蛛腿刺杀 / 腐酸弹幕 / 吐丝结网 / 唤菌鼠 → 狂暴 天罗地网 |
 
-小怪：机械蜂 18 血（空中丢弹）、冲锋铁狼 28 血（地面冲锋/爪击）、咒符浮士 20 血（空中符弹）、岩甲投掷兵 44 血（抛物线抛石）。每局随机 1~2 只带精英词缀：**护盾**（挡下一次伤害）、**迅捷**（移速 ×1.35）、**自爆**（倒下后 0.65s 读条爆炸，红圈预警），带词缀的满血 ×1.2。小怪状态机含 idle / windup / patrol（巡逻）/ retreat（远程后撤）/ guard（格挡，正面减伤 70%）。
+小怪：每张图 1 种主题小怪（锈爪沙豺 / 焦渣爬行者 / 毒囊蛙 / 冰棘刺猬 / 沙壳寄居蟹 / 菌背巨鼠），AI 分近战 / 冲锋 / 远程三种。每局随机 1~2 只带精英词缀：**护盾**（挡下一次伤害）、**迅捷**（移速 ×1.35）、**自爆**（倒下后 0.65s 读条爆炸，红圈预警），带词缀的满血 ×1.2。小怪状态机含 idle / windup / patrol（巡逻）/ retreat（远程后撤）/ guard（格挡，正面减伤 70%）。
 
-三张地图的弹簧板分别移到 x=480 / 500 / 660（原来都在出生点 260 的 36px 内，一开局就会被弹飞，导致普攻被迫变成空中下劈）；木箱 520 → 580。
+六张地图的弹簧板分别移到各图出生点后一段距离（原来都在出生点 260 的 36px 内，一开局就会被弹飞，导致普攻被迫变成空中下劈）；木箱 520 → 580。
 
 补充修正：
 - Boss 身体接触判定阈值 44 → **64**（玩家最右 1988 距 Boss 判定中心 b.x-82=2038 恒为 50px，原阈值永远打不到；现在 x≥1974 贴身掉血，x≈1950 挥砍安全位不碰）。
@@ -207,10 +294,10 @@
 ### 冒险版构建与调试
 
 - 开发入口 `adventure.html`（引用 `src/adventure.js`）；打包：`python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`。
-- 打包脚本会用 `node` 在 vm 沙箱里跑一遍 `src/adventure.js`，取 `window.__adv.assetKeys()`（即 `collectKeys()` 的 254 个 key；`collectKeys` 现在遍历每位英雄 `frames` 的全部状态（含雷戈的 `bolt / dive / divebare`）与 `fx` 特效数组 + `portrait`），只内联用到的素材（423 → 254，base64 4288 KB → 2788 KB；旧三张大图 map1~3_ruin_*.webp 已被像素版替换、不再内联）；`node` 不可用时自动回退为内联全部。输出的单文件里素材与代码是两个独立 `<script>`（`#asset-data` / `#game-code`）。当前单文件 **3.01 MB**（3,151,048 字节；gzip 2.12 MB），内联 254 张素材（3 张像素版新背景替换旧三张大图，总数不变；base64 约 2788 KB），游戏代码 ≈ 248 K 字符，代码与 `src/adventure.js`、CSS 与 `src/style.css` 逐字节一致（可复跑 `production/polish/engineering/tools/verify_build_logic.js`、`measure_bundle.js` 复核）。单文件音频为 WebAudio 现场合成（P0 打磨已加 总线 + 限幅 / NOISE 1.6s / Boss 六招前摇分声 / 狂暴·破绽·预警音；无 BGM、无外部音频文件）。
+- 打包脚本会用 `node` 在 vm 沙箱里跑一遍 `src/adventure.js`，取 `window.__adv.assetKeys()`（即 `collectKeys()` 的 323 个 key；`collectKeys` 遍历每位英雄 `frames` 的全部状态 + `fx` 特效数组 + `portrait` + 9 张背景 + 8 Boss 帧 + 10 小怪帧），只内联用到的素材（501 → 323，丢弃 178 个未引用）；`node` 不可用时自动回退为内联全部。输出的单文件里素材与代码是两个独立 `<script>`（`#asset-data` / `#game-code`）。当前单文件 **8.69 MB**（9,112,505 字节），内联 323 张素材。单文件音频为 WebAudio 现场合成（P0 打磨已加 总线 + 限幅 / NOISE 1.6s / Boss 六招前摇分声 / 狂暴·破绽·预警音；无 BGM、无外部音频文件）。
 - 自动验收脚本 `tools/adv_smoke_test.js`（Playwright + 本机 Chrome）：覆盖 P0～P2 + 阶段 A/B/C + 第 6 英雄「雷戈」共 **64 项断言**（开发页）/ **63 项**（单文件版，data URI 无法拦素材请求），含触屏 CDP 真实触摸事件；用法见脚本头部注释，退出码 0 表示全部通过且控制台零报错（脚本会重写 `docs/preview/12~30_adv_*.png` 并新增雷戈截图 `33~37_adv_leige_*.png`）。**终验已实跑**（仓库外临时 `playwright-core` + 本机 Chrome）：开发页 **64/64**、单文件版 **63/63**，零 console / page 报错（注意用 `ThreadingHTTPServer` / 大 backlog 起静态服务，避免默认 `http.server` backlog=5 偶发假红）；B6 断言为 `maxHp === Math.round(baseHp*1.2)`。雷戈断言覆盖：免费可选（0 金币点第 6 张卡直接选中、第 5 张锁卡仍开 6 工坊、工坊热点无 `meta_hero6`）、104 个帧/特效/头像全加载与各状态 scale=2.05、K 飞斧 out→hold→back 接回并伤怪 22/清弹幕/进雷力、雷力 J 远程雷电 6 帧光束清弹幕并命中 60→44（朝左镜像同样命中、非雷力仍是近战）、L 大招 Boss -34 + 感电眩晕 2.2s + 小怪硬直 `stun`、空中下雷 -18 + 冲击波、阵亡 hurt 4 帧并清空飞斧与雷力。`tools/bake_leige.py <素材包目录> [--preview <目录>]` 可重放素材烘焙（原素材 18 张透明底 → 104 帧，0 警告；预览接触表输出到 `--preview`）。另有天气 / Boss 战地形截图脚本 `tools/adv_weather_shots.js`（同 Playwright，输出 `docs/preview/38~43b_adv_*.png`：38 暴雨 / 39 风雪 / 40 雷暴落雷 / 41 熔岩地形警告 / 42 虚空地形 / 43 熔岩喷发 / 43b 虚空喷发，退出码 0 = 无报错）；另有零依赖 CDP 探针 `production/polish/engineering/tools/t5_verify.mjs`（26/26）与跑动帧接入验证 `runfix_verify.mjs`（14/14）——两者是阶段 6 打磨期（5 英雄 / 150 素材）的验收留档，其中 150 / 5 位英雄的硬编码数字未随第 6 英雄更新，冒烟回归请以 `tools/adv_smoke_test.js` 为准。
-- 调试接口 `window.__adv`：`start(英雄, 地图)`、`menu()`、`enterMenu()`、`setX(x)`、`toBoss()`、`god(true)`、`gauge(100)`、`hp(5)`、`hitBoss(50)`、`forceAttack('meteor'|'wave'|'summon'|'barrage'|'sweep'|'shield')`、`skip(秒, {autoplay:true, god:true, autoPick:true, pick:i})`（三选一打开时自动选卡，返回 `{stalled, picked}`）、`setInput({right:true})`、`assetKeys()`、`render()`；阶段 A/B/C 新增 `setSeed(n)`、`pickUpgrade(i)`、`openChoice()`、`startTrain(英雄, 地图)`、`trainAttack(i)`、`buyMeta('hp'|'atk'|'gauge'|'hero5')`、`computeGrade(true|false)`（第 6 英雄免费：`start(5, 地图)` 任何存档都可直接开）。
-- `snapshot()` 新增字段：`chainIdx / chainT / airAtk / onPlat / groundY / maxHp / hitstop / zone / zoneName / banner / choice / grade / train / seed / timers / meta / mods / platforms / grapples / inter`，`boss` 子对象加 `lastAction / recoverT / hpShown / enraged`，`mobs` 行加词缀与状态（如 `wolf@890:34/swift/patrol`；被雷霆审判硬直时后缀 `/stun`），顶层再加 `axes / thunder / heroId`（雷戈飞斧数、雷力剩余秒、当前英雄 id）；2026-12-26 又加 `weather / wind / drops / flakes / bolt / flash`（天气类型、风速、雨滴数、雪花数、是否有落雷、闪白强度）、`arena`（`{theme, platforms, fissures[], enraged}`）、`dashCd / dashT / airDash / pdT`。自动演示 `skip(60,{autoplay:true})` 遇三选一会自动抽一张卡继续（`opt.autoPick` 默认随 `autoplay` 开启，`autoPick:false` 时提前返回 `{stalled:true}`）；实测种子 3000+13i（i=0..5）同批 6 局：开无敌 `skip(60,{autoplay:true,god:true})` 6/6 通关（用时 26.3~34.1s，各抽 1 张卡）；不开无敌 `skip(60,{autoplay:true})` 1/6 通关、5 负（14.7~26.5s，抽 0~1 张卡），两组均 0 卡死（`stalled=false`、无 `G.choice` 残留）。
+- 调试接口 `window.__adv`：`start(英雄, 地图)`、`menu()`、`enterMenu()`、`setX(x)`、`toBoss()`、`god(true)`、`gauge(100)`、`hp(5)`、`hitBoss(50)`、`forceAttack(技能id)`（老 Boss 仍可用 `'meteor'|'wave'|'summon'|'barrage'|'sweep'|'shield'`；新 6 只 Boss 用 `BOSS_SKILLS` 里的 id，如 `'sc_breath'|'sc_tornado'|'sc_spikes'|'ti_fireball'|'to_poison'|'to_miasma'|'co_breath'|'co_mist'|'co_icefall'|'wo_rock'|'wo_vortex'|'sp_acid'|'sp_web'|'sp_legs'|'sp_net'`）、`skip(秒, {autoplay:true, god:true, autoPick:true, pick:i})`（三选一打开时自动选卡，返回 `{stalled, picked}`）、`setInput({right:true})`、`assetKeys()`、`render()`；阶段 A/B/C 新增 `setSeed(n)`、`pickUpgrade(i)`、`openChoice()`、`startTrain(英雄, 地图)`、`trainAttack(i)`、`buyMeta('hp'|'atk'|'gauge'|'hero5')`、`computeGrade(true|false)`（第 6 英雄免费：`start(5, 地图)` 任何存档都可直接开）。
+- `snapshot()` 新增字段：`chainIdx / chainT / airAtk / onPlat / groundY / maxHp / hitstop / zone / zoneName / banner / choice / grade / train / seed / timers / meta / mods / platforms / grapples / inter`，`boss` 子对象加 `lastAction / recoverT / hpShown / enraged`，`mobs` 行加词缀与状态（如 `wolf@890:34/swift/patrol`；被雷霆审判硬直时后缀 `/stun`），顶层再加 `axes / thunder / heroId`（雷戈飞斧数、雷力剩余秒、当前英雄 id）；2026-12-26 又加 `weather / wind / drops / flakes / bolt / flash`（天气类型、风速、雨滴数、雪花数、是否有落雷、闪白强度）、`arena`（`{theme, platforms, fissures[], enraged}`）、`dashCd / dashT / airDash / pdT`；2026-12-27 加 `orbs / waves / warn / meteors / haz`（技能弹幕、冲击波、预警圈、落石、场地物，`haz` 为形如 `pool:web,spike:ice` 的逗号串）。自动演示 `skip(60,{autoplay:true})` 遇三选一会自动抽一张卡继续（`opt.autoPick` 默认随 `autoplay` 开启，`autoPick:false` 时提前返回 `{stalled:true}`）；实测种子 3000+13i（i=0..5）同批 6 局：开无敌 `skip(60,{autoplay:true,god:true})` 6/6 通关（用时 26.3~34.1s，各抽 1 张卡）；不开无敌 `skip(60,{autoplay:true})` 1/6 通关、5 负（14.7~26.5s，抽 0~1 张卡），两组均 0 卡死（`stalled=false`、无 `G.choice` 残留）。
 
 ---
 
@@ -313,11 +400,11 @@ D:\战斗
 ├─ assets/
 │  ├─ sprites/            ← 像素风角色素材（本游戏实际使用）
 │  │  ├─ heroes/          ← 5 套英雄像素帧：前 4 英雄 + hero3_yezhi 复用给零·影（base / actions / cast / moves / jump / roll / run / turnaround，run = T-R1 4 帧真跑循环，96×64 原生朝右）；hero6_leige/ = 第 6 英雄雷戈（base+portrait / run / jump / roll / attack / skill / bolt / ult / dive / divebare / hurt / fx，由 tools/bake_leige.py 烘焙）
-│  │  ├─ bosses/          ← 2 Boss：actions / cast / state / turnaround
-│  │  ├─ mobs/            ← 4 小怪：actions / state / turnaround
+│  │  ├─ bosses/          ← 8 Boss：旧 2 只（actions / cast / state / turnaround）+ 新 6 只 wb1~wb6（f01~f07.webp，由 tools/reslice_sheets.py 从设定表按连通域重切，高 340px）
+│  │  ├─ mobs/            ← 10 小怪：旧 4 只（actions / state / turnaround）+ 新 6 只 wm1~wm6（f01~f04.webp，高 170px）
 │  │  └─ weapons/         ← 4 把像素武器
 │  ├─ sprites_hd/         ← 备用 128px 高清像素版（本游戏未使用）
-│  ├─ fx/                 ← 23 张技能特效（未像素化的原图，转 webp）
+│  ├─ fx/                 ← 特效 webp（含 6 张专属弹幕贴图 fire_orb / poison_orb / ice_orb / sand_orb / acid_orb / web_orb，256×256 透明底）
 │  ├─ maps/               ← 3 张末世废墟地图（1600×900，webp）
 │  ├─ preview/            ← 素材总览图、跳跃 / 翻滚 GIF
 │  └─ _work/              ← 切图缓存与检查图（不入库）
@@ -325,6 +412,7 @@ D:\战斗
 └─ tools/
    ├─ adv_smoke_test.js   ← 冒险版自动验收脚本（Playwright + 本机 Chrome，64 项断言 + 截图）
    ├─ bake_leige.py       ← 第 6 英雄「雷戈」素材烘焙（豆包《雷霆斧战士》素材包 → assets/sprites/heroes/hero6_leige/，104 帧）
+   ├─ reslice_sheets.py   ← 新 6 Boss / 6 小怪设定表按连通域重切（2067/2172 宽设定表 → wb1~wb6 f01~f07、wm1~wm6 f01~f04，webp q92；用法 `python tools/reslice_sheets.py`，会直接覆盖 assets/sprites/{bosses,mobs}/，映射在脚本头部 ROWS 表内）
    ├─ cut_sheets.py       ← 把原始设定图切成单姿态 PNG
    ├─ pixelize_all.py     ← 统一像素化（英雄 56px / Boss 96~104px / 小怪 / 武器）
    ├─ process_ai_frames.py← 处理 AI 生成的跳跃 / 翻滚 5 帧（去底、对齐、像素化）
@@ -339,7 +427,7 @@ D:\战斗
 - 改玩法 / 数值：编辑 `src/game.js` 顶部的 `HERO_LIST`（英雄）、`MAP_LIST`（地图）、`BOSS_DEFS`（Boss）、`MOB_DEFS`（小怪）。
 - 开发时用任意本地服务器打开 `index.html`（例如在项目根目录跑 `python -m http.server 8765`，访问 `http://127.0.0.1:8765/index.html`），改完刷新就生效。
 - 跑酷版**已冻结、仅作存档**：`index.html` / `src/game.js` / `build.py` / `海岸疾跑2D.html`（素材全部内联为 data URI，300 个素材、约 2.9 MB）在打磨期不再修改、也不重跑 `build.py`；下面「素材管线」第 5 步与所有打包流程只针对冒险版。跑酷版说明见上一节。
-- 冒险版：改 `src/adventure.js`（或 `src/style.css` / `adventure.html`）→ `python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`（只内联 254 个用到的素材，实测 **3.39 MB / 3,555,428 字节**）；改完可跑 `node tools/adv_smoke_test.js` 回归（需 playwright；无 playwright 时可用 `node production/polish/engineering/tools/t5_verify.mjs` + 本机 Chrome 做冒烟）。
+- 冒险版：改 `src/adventure.js`（或 `src/style.css` / `adventure.html`）→ `python build_adventure.py` → 覆盖 `海岸疾跑冒险版.html`（只内联 323 个用到的素材，实测 **8.69 MB / 9,112,505 字节**）；改完可跑 `node tools/adv_smoke_test.js` 回归（需 playwright；无 playwright 时可用 `node production/polish/engineering/tools/t5_verify.mjs` + 本机 Chrome 做冒烟）。
 
 ## 素材管线（想换素材时照这个顺序）
 
@@ -347,7 +435,8 @@ D:\战斗
 2. `tools/pixelize_all.py` 统一像素化输出到 `assets/sprites/`。
 3. 跳跃 / 翻滚 AI 关键帧 → `tools/process_ai_frames.py` → `assets/sprites/heroes/*/jump|roll/`；跑动 4 帧真跑循环见 `production/polish/runfix/`（`scripts/build_run_frames.py`，96×64 统一画布、脚底贴底边、朝右）。
 4. 特效与地图 → `tools/prepare_game_assets.py` → `assets/fx/`、`assets/maps/`。
-5. `python build_adventure.py` 重新打包冒险版（跑酷版已冻结，`build.py` 不再重跑）。
+5. 新 6 Boss / 6 小怪的设定表（`_wasteland_pack/末世废土素材包/bosses/*_boss_actions.png` 与 `minions/*_minion.png`）→ `python tools/reslice_sheets.py` 按连通域重切进 `assets/sprites/bosses/wb1~wb6` 与 `assets/sprites/mobs/wm1~wm6`（注意设定表按主题命名、目录按编号命名，映射见脚本头部）。
+6. `python build_adventure.py` 重新打包冒险版（跑酷版已冻结，`build.py` 不再重跑）。
 
 ## 调试接口
 
@@ -364,7 +453,9 @@ __game.snapshot();               // 当前状态快照（血量、Boss 血量、
 
 ## 已知限制
 
+- **现存待修问题见上文「⚠️ 当前已知问题（2026-12-27 诊断，待修）」及 GitHub Issues #1（贴图 alpha 针孔）、#2（吐息只有一小段）、#3（旧 Boss/小怪低清待重做）。**
 - 跑酷版只做了键盘 + 鼠标；冒险版已支持手机触屏（虚拟摇杆 + 按钮）与竖屏提示。
-- 冒险版 `world 2400px`；`build.py`（跑酷版，已冻结、不再重跑）仍内联全部 300 个素材，`build_adventure.py` 只内联冒险版用到的 254 个。
+- 冒险版 `world 3200px`（6 区 + 3 门 + 3 拉杆）；`build.py`（跑酷版，已冻结、不再重跑）仍内联全部 300 个素材，`build_adventure.py` 只内联冒险版用到的 323 个。
+- 旧 2 Boss（熔岩巨灵 / 虚空吞噬者，原素材 60~107px）与旧 4 小怪（机械蜂 / 铁狼 / 咒符浮士 / 岩甲投掷兵，33~63px）保持原有小像素图，游戏内按最近邻放大（呈像素块而非模糊）；新 6 Boss / 6 小怪是 340px / 170px 重切高清帧。
 - 音效是 WebAudio 现场合成的，没有独立音频文件；首次按键后才允许出声。
 - 素材来自 AI 生成后切图 + 像素化，少数帧（技能施法中间帧）是复用关键帧过渡，动作不是逐帧手绘。

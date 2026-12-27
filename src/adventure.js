@@ -7,10 +7,12 @@
  */
 (function () {
   'use strict';
-  var W = 1280, H = 720, GROUND_TOP = 505, GY = 606, WORLD_W = 2400;
+  // GROUND_TOP：地面表层（草皮/雪面/沥青）所在的 y；GY：角色/怪物脚底线 —— 两者必须相等，否则角色会陷进土里
+  // GROUND_BAND：路面层厚度（表层 → 地底层之间仍是 101px 的草皮+沙土+砖块截面）
+  var W = 1280, H = 720, GROUND_TOP = 505, GROUND_BAND = 101, GY = 505, WORLD_W = 3200;
   var GRAV = 2400, P_SPEED = 310, P_ACC = 3800, JUMP_V = -840, DJUMP_V = -760;
   var ROLL_TIME = 0.40, ROLL_V = 450, ROLL_CD = 0.55;
-  var P_MIN_X = 40, BOSS_X = 2120, P_MAX_X = BOSS_X - 132, BOSS_AWAKE_X = 1140;
+  var P_MIN_X = 40, BOSS_X = 2900, P_MAX_X = BOSS_X - 132, BOSS_AWAKE_X = 1800;
   // Boss 战镜头：Boss 站屏幕 x≈1020（cam=1100），立绘/大字帧/弹幕与冲击波生成点全部落在画面内
   var BOSS_CAM = BOSS_X - 1020;             // 1100
   var BOSS_ARENA_L = BOSS_CAM + 36;         // 1136：Boss 醒来后玩家左边界，防止跑出画面
@@ -83,6 +85,9 @@
   function FXK(name) { return 'fx/' + name + '.webp'; }
   // 英雄专属像素特效帧（第 6 英雄：sprites/heroes/<dir>/fx/<name>_<i>.png）
   function HFX(dir, name, n) { var a = []; for (var i = 0; i < n; i++) a.push('sprites/heroes/' + dir + '/fx/' + name + '_' + i + '.png'); return a; }
+  // 末世废土 6 主题 Boss / 小怪切片帧（webp，透明底；Boss f01~f07 / 小怪 f01~f04）
+  function WBF(i, n) { return 'sprites/bosses/wb' + i + '/f0' + n + '.webp'; }
+  function WMF(i, n) { return 'sprites/mobs/wm' + i + '/f0' + n + '.webp'; }
 
   var IMG = {};
   function assetUrl(key) {
@@ -228,75 +233,278 @@
   function unlockedHeroCount() { var n = 0; for (var i = 0; i < HERO_LIST.length; i++) if (heroUnlocked(i)) n++; return n; }
   function heroById(id) { for (var i = 0; i < HERO_LIST.length; i++) if (HERO_LIST[i].id === id) return HERO_LIST[i]; return null; }
 
-  // ==================== 数据：地图（B4 分区 zones + B1 平台 + B2 钩点 + B3 可互动物）====================
-  // 每张地图分 5 个 zone：安全入口 / 战斗区 / 战斗区 / 休息房（宝箱+弹簧）/ Boss 房。
-  // 平台（单向，可从下方穿过、S+跳 下穿）只铺在 Boss 房（x<1100）之前，不干扰 Boss 战走位。
+  // ==================== 数据：地图（旧 3 张废墟图 + 新 6 张末世废土图 = 9 张；每张 6 区 + 开关门跨区 + 专属地形）====================
+  // 区域结构：入口(安全) → [开关门] → 战斗区1 → [开关门] → 战斗区2 → 休息房 → [开关门] → 战斗区3 → Boss 房
+  // 平台（单向，可从下方穿过、S+跳 下穿）只在 Boss 房（x < BOSS_AWAKE_X）之前，不干扰 Boss 战走位。
+  // 机关门：lever 的 gate 字段 = 门在 objects 里按出现顺序的下标（0/1/2）。
+  // pstyle 平台外观：concrete 水泥楼板 / bridge 桥板 / wood 木桥 / slab 沥青路板 / girder 钢梁 / cap 菌盖 / ice 冰台 / rock 砂岩 / tile 站台砖
+  // gstyle 地面外观：grass 草皮土（旧 3 图）/ asphalt 沥青路 / metal 钢板 / moss 苔泥 / ice 冰层 / sand 沙层 / tile 地砖
+  // 注：objects 里不放 barrel（炸药桶：跑酷版遗留，已全部删除）；crate 木箱可打碎掉金币。
+  function Z(name, x0, x1, mobs) { return { name: name, x0: x0, x1: x1, mobs: mobs || [] }; }
   var MAP_LIST = [
-    // 小怪顺序=出场顺序：第一只固定放飞行怪（不近战），保证开局 2 秒内不会被贴脸偷袭
-    { id: 'map1', key: 'maps/map1_ruin_city_px.webp', name: '坍塌都市主干道', sub: '废墟 · 主干道', boss: 'magma', bossName: '熔岩巨灵', accent: '#ffb347',
+    // ===== 旧 3 张（保留：坍塌都市主干道 / 断裂高架 / 城郊残村断桥）=====
+    { id: 'map1', key: 'maps/map1_ruin_city_px.webp', name: '坍塌都市主干道', sub: '废墟 · 主干道', boss: 'magma', bossName: '熔岩巨灵', accent: '#ffb347', theme: 'ruincity', pstyle: 'concrete', gstyle: 'grass',
       weather: { type: 'rain', name: '暴雨', wind: 150, dark: 0.22 },
-      mobs: ['drone', 'drone', 'wolf', 'golem', 'wolf'],
-      zones: [
-        { name: '入口街区', sub: 'ZONE 1 · 安全区', x0: 0, x1: 360, mobs: [], par: { farA: 0.50, midA: 0.88, fog: 'rgba(70,95,140,0.20)', near: 'rgba(16,20,34,0.82)' } },
-        { name: '坍塌大道', sub: 'ZONE 2 · 敌袭', x0: 360, x1: 650, mobs: ['drone', 'wolf'], par: { farA: 0.46, midA: 0.92, fog: 'rgba(120,80,60,0.20)', near: 'rgba(30,20,18,0.82)' } },
-        { name: '残骸高架', sub: 'ZONE 3 · 敌袭', x0: 650, x1: 940, mobs: ['golem', 'wolf'], par: { farA: 0.42, midA: 0.95, fog: 'rgba(140,95,55,0.22)', near: 'rgba(34,22,16,0.84)' } },
-        { name: '补给站', sub: 'ZONE 4 · 休息房（安全）', x0: 940, x1: 1140, mobs: [], par: { farA: 0.56, midA: 0.86, fog: 'rgba(90,120,110,0.22)', near: 'rgba(18,26,24,0.78)' } },
-        { name: '熔炉深处', sub: 'BOSS 房', x0: 1140, x1: 2400, mobs: [], par: { farA: 0.44, midA: 0.96, fog: 'rgba(170,70,40,0.26)', near: 'rgba(38,16,12,0.86)' } }
-      ],
-      platforms: [{ x: 130, y: 456, w: 160 }, { x: 350, y: 406, w: 170 }, { x: 580, y: 456, w: 150 }, { x: 580, y: 316, w: 130 }, { x: 780, y: 366, w: 170 }, { x: 905, y: 496, w: 120 }],
-      grapples: [{ x: 340, y: 210 }, { x: 560, y: 170 }, { x: 760, y: 230 }, { x: 960, y: 250 }],
+      tint: ['rgba(30,40,62,0.44)', 'rgba(60,84,110,0.12)', 'rgba(10,14,24,0.52)'], fog: 'rgba(70,95,140,0.22)',
+      mobs: ['drone', 'wolf', 'golem', 'drone', 'wolf'],
+      zones: [Z('入口街区', 0, 400), Z('坍塌大道', 400, 800, ['drone', 'wolf']), Z('残骸高架', 800, 1200, ['golem', 'wolf']), Z('补给站', 1200, 1500), Z('熔炉前街', 1500, 1800, ['drone']), Z('熔炉深处', 1800, 2900)],
+      platforms: [{ x: 80, y: 456, w: 130 }, { x: 200, y: 386, w: 110 }, { x: 490, y: 448, w: 140 }, { x: 600, y: 372, w: 120 }, { x: 640, y: 300, w: 90 }, { x: 900, y: 452, w: 120 }, { x: 1010, y: 384, w: 140 }, { x: 1150, y: 320, w: 100 }, { x: 1210, y: 448, w: 120 }, { x: 1360, y: 372, w: 100 }, { x: 1600, y: 434, w: 130 }, { x: 1700, y: 352, w: 90 }],
       objects: [
-        { kind: 'barrel', x: 430 }, { kind: 'barrel', x: 700 }, { kind: 'barrel', x: 990 },
-        { kind: 'crate', x: 580 }, { kind: 'crate', x: 880 },
-        { kind: 'spring', x: 480 }, { kind: 'chest', x: 200, y: 456 },
-        { kind: 'lever', x: 805, y: 366, gate: 0 }, { kind: 'gate', x: 850, y: 266, h: 100 }, { kind: 'chest', x: 915, y: 366 }
+        { kind: 'lever', x: 350, gate: 0 }, { kind: 'gate', x: 400, y: 436, h: 170 },
+        { kind: 'crate', x: 520 }, { kind: 'crate', x: 620 },
+        { kind: 'lever', x: 750, gate: 1 }, { kind: 'gate', x: 800, y: 436, h: 170 },
+        { kind: 'crate', x: 930 }, { kind: 'spring', x: 1270 }, { kind: 'chest', x: 1320, y: 448 },
+        { kind: 'lever', x: 1450, gate: 2 }, { kind: 'gate', x: 1500, y: 436, h: 170 },
+        { kind: 'chest', x: 1620, y: 434 }
       ]
     },
-    { id: 'map2', key: 'maps/map2_ruin_overpass_px.webp', name: '断裂高架', sub: '废墟 · 高架桥', boss: 'void', bossName: '虚空吞噬者', accent: '#b98bff',
+    { id: 'map2', key: 'maps/map2_ruin_overpass_px.webp', name: '断裂高架', sub: '废墟 · 高架桥', boss: 'void', bossName: '虚空吞噬者', accent: '#b98bff', theme: 'overpass', pstyle: 'bridge', gstyle: 'grass',
       weather: { type: 'snow', name: '风雪', wind: 70, dark: 0.10 },
+      tint: ['rgba(40,58,78,0.44)', 'rgba(80,110,130,0.12)', 'rgba(14,22,32,0.52)'], fog: 'rgba(120,150,180,0.22)',
       mobs: ['drone', 'drone', 'cultist', 'cultist', 'wolf'],
-      zones: [
-        { name: '断桥入口', sub: 'ZONE 1 · 安全区', x0: 0, x1: 360, mobs: [], par: { farA: 0.52, midA: 0.86, fog: 'rgba(80,80,150,0.20)', near: 'rgba(18,18,36,0.82)' } },
-        { name: '悬空车道', sub: 'ZONE 2 · 敌袭', x0: 360, x1: 650, mobs: ['drone', 'drone'], par: { farA: 0.44, midA: 0.92, fog: 'rgba(110,80,170,0.20)', near: 'rgba(26,18,40,0.82)' } },
-        { name: '断裂桥墩', sub: 'ZONE 3 · 敌袭', x0: 650, x1: 940, mobs: ['cultist', 'wolf'], par: { farA: 0.40, midA: 0.95, fog: 'rgba(130,70,170,0.22)', near: 'rgba(30,16,42,0.84)' } },
-        { name: '避风休息站', sub: 'ZONE 4 · 休息房（安全）', x0: 940, x1: 1140, mobs: [], par: { farA: 0.56, midA: 0.84, fog: 'rgba(80,120,140,0.22)', near: 'rgba(16,24,30,0.78)' } },
-        { name: '虚空裂隙', sub: 'BOSS 房', x0: 1140, x1: 2400, mobs: [], par: { farA: 0.42, midA: 0.96, fog: 'rgba(120,70,190,0.28)', near: 'rgba(24,12,40,0.86)' } }
-      ],
-      platforms: [{ x: 120, y: 476, w: 170 }, { x: 340, y: 386, w: 170 }, { x: 560, y: 436, w: 150 }, { x: 540, y: 296, w: 120 }, { x: 760, y: 346, w: 180 }, { x: 950, y: 466, w: 130 }],
-      grapples: [{ x: 330, y: 180 }, { x: 560, y: 150 }, { x: 750, y: 190 }, { x: 930, y: 210 }],
+      zones: [Z('高架入口', 0, 400), Z('断桥残段', 400, 800, ['drone', 'cultist']), Z('悬空桥面', 800, 1200, ['cultist', 'wolf']), Z('桥墩避风处', 1200, 1500), Z('虚空裂口', 1500, 1800, ['drone']), Z('裂隙深处', 1800, 2900)],
+      platforms: [{ x: 100, y: 470, w: 160 }, { x: 280, y: 400, w: 110 }, { x: 480, y: 440, w: 160 }, { x: 480, y: 330, w: 120 }, { x: 640, y: 470, w: 90 }, { x: 640, y: 360, w: 90 }, { x: 880, y: 450, w: 150 }, { x: 880, y: 340, w: 140 }, { x: 1050, y: 440, w: 120 }, { x: 1210, y: 470, w: 150 }, { x: 1290, y: 350, w: 130 }, { x: 1600, y: 440, w: 170 }, { x: 1650, y: 330, w: 130 }],
       objects: [
-        { kind: 'barrel', x: 460 }, { kind: 'barrel', x: 690 }, { kind: 'barrel', x: 1005 },
-        { kind: 'crate', x: 400 }, { kind: 'crate', x: 800 },
-        { kind: 'spring', x: 500 }, { kind: 'chest', x: 590, y: 296 },
-        { kind: 'lever', x: 790, y: 346, gate: 0 }, { kind: 'gate', x: 835, y: 246, h: 100 }, { kind: 'chest', x: 900, y: 346 }
+        { kind: 'lever', x: 350, gate: 0 }, { kind: 'gate', x: 400, y: 436, h: 170 },
+        { kind: 'crate', x: 500 }, { kind: 'crate', x: 660 },
+        { kind: 'lever', x: 750, gate: 1 }, { kind: 'gate', x: 800, y: 436, h: 170 },
+        { kind: 'crate', x: 910 }, { kind: 'spring', x: 1290 }, { kind: 'chest', x: 1230, y: 470 },
+        { kind: 'lever', x: 1450, gate: 2 }, { kind: 'gate', x: 1500, y: 436, h: 170 },
+        { kind: 'chest', x: 1690, y: 330 }
       ]
     },
-    { id: 'map3', key: 'maps/map3_ruin_village_px.webp', name: '城郊残村断桥', sub: '废墟 · 残村', boss: 'random', bossName: '随机 Boss', accent: '#e8c48a',
+    { id: 'map3', key: 'maps/map3_ruin_village_px.webp', name: '城郊残村断桥', sub: '废墟 · 残村', boss: 'random', bossName: '随机首领', accent: '#e8c48a', theme: 'village', pstyle: 'wood', gstyle: 'grass',
       weather: { type: 'storm', name: '雷暴', wind: 190, dark: 0.26 },
+      tint: ['rgba(38,34,26,0.46)', 'rgba(74,62,42,0.12)', 'rgba(14,12,8,0.54)'], fog: 'rgba(120,100,70,0.22)',
       mobs: ['drone', 'cultist', 'wolf', 'golem'],
-      zones: [
-        { name: '村口残垣', sub: 'ZONE 1 · 安全区', x0: 0, x1: 360, mobs: [], par: { farA: 0.52, midA: 0.86, fog: 'rgba(120,110,80,0.20)', near: 'rgba(28,24,18,0.82)' } },
-        { name: '废屋小巷', sub: 'ZONE 2 · 敌袭', x0: 360, x1: 650, mobs: ['drone', 'wolf'], par: { farA: 0.46, midA: 0.92, fog: 'rgba(140,110,70,0.20)', near: 'rgba(32,24,16,0.82)' } },
-        { name: '断桥残骸', sub: 'ZONE 3 · 敌袭', x0: 650, x1: 940, mobs: ['cultist', 'golem'], par: { farA: 0.42, midA: 0.95, fog: 'rgba(150,115,70,0.22)', near: 'rgba(34,26,18,0.84)' } },
-        { name: '破庙休息区', sub: 'ZONE 4 · 休息房（安全）', x0: 940, x1: 1140, mobs: [], par: { farA: 0.56, midA: 0.84, fog: 'rgba(110,130,110,0.22)', near: 'rgba(20,26,20,0.78)' } },
-        { name: '深渊祭坛', sub: 'BOSS 房', x0: 1140, x1: 2400, mobs: [], par: { farA: 0.44, midA: 0.96, fog: 'rgba(160,90,60,0.26)', near: 'rgba(34,18,14,0.86)' } }
-      ],
-      platforms: [{ x: 140, y: 446, w: 160 }, { x: 360, y: 356, w: 150 }, { x: 540, y: 426, w: 180 }, { x: 420, y: 226, w: 120 }, { x: 740, y: 396, w: 160 }, { x: 930, y: 486, w: 140 }],
-      grapples: [{ x: 350, y: 170 }, { x: 560, y: 150 }, { x: 760, y: 190 }, { x: 960, y: 240 }],
+      zones: [Z('村口土路', 0, 400), Z('残屋之间', 400, 800, ['drone', 'cultist']), Z('断桥桥头', 800, 1200, ['wolf', 'golem']), Z('村屋歇脚', 1200, 1500), Z('雷云桥下', 1500, 1800, ['cultist']), Z('残村尽头', 1800, 2900)],
+      platforms: [{ x: 120, y: 462, w: 110 }, { x: 250, y: 402, w: 100 }, { x: 490, y: 456, w: 110 }, { x: 620, y: 390, w: 110 }, { x: 640, y: 320, w: 80 }, { x: 900, y: 448, w: 100 }, { x: 1010, y: 390, w: 120 }, { x: 1130, y: 320, w: 90 }, { x: 1250, y: 455, w: 110 }, { x: 1330, y: 385, w: 110 }, { x: 1610, y: 440, w: 100 }, { x: 1700, y: 370, w: 90 }],
       objects: [
-        { kind: 'barrel', x: 470 }, { kind: 'barrel', x: 720 }, { kind: 'barrel', x: 1010 },
-        { kind: 'crate', x: 590 }, { kind: 'crate', x: 860 },
-        { kind: 'spring', x: 660 }, { kind: 'chest', x: 205, y: 446 },
-        { kind: 'lever', x: 700, y: 426, gate: 0 }, { kind: 'gate', x: 770, y: 296, h: 100 }, { kind: 'chest', x: 850, y: 396 }
+        { kind: 'lever', x: 350, gate: 0 }, { kind: 'gate', x: 400, y: 436, h: 170 },
+        { kind: 'crate', x: 510 }, { kind: 'crate', x: 640 },
+        { kind: 'lever', x: 750, gate: 1 }, { kind: 'gate', x: 800, y: 436, h: 170 },
+        { kind: 'crate', x: 920 }, { kind: 'spring', x: 1300 }, { kind: 'chest', x: 1270, y: 455 },
+        { kind: 'lever', x: 1450, gate: 2 }, { kind: 'gate', x: 1500, y: 436, h: 170 },
+        { kind: 'chest', x: 1640, y: 440 }
+      ]
+    },
+    // ===== 新 6 张（末世废土：每张专属 pstyle / gstyle / 平台布局）=====
+    { id: 'w1', key: 'maps/w1_highway.webp', name: '废土公路', sub: '锈蚀黄昏 · 废车坟场', boss: 'scorpion', bossName: '沙暴巨蝎·锈钳', accent: '#ff9a3d', theme: 'highway', pstyle: 'slab', gstyle: 'asphalt',
+      weather: { type: 'none', name: '', wind: 60, dark: 0 },
+      tint: ['rgba(52,36,18,0.5)', 'rgba(92,58,28,0.14)', 'rgba(24,13,7,0.58)'], fog: 'rgba(150,100,60,0.25)',
+      mobs: ['hyena'],
+      zones: [Z('入口公路', 0, 400), Z('废车坟场', 400, 800, ['hyena']), Z('断桥峡谷', 800, 1200, ['hyena', 'hyena']), Z('补给营地', 1200, 1500), Z('沙暴前线', 1500, 1800, ['hyena', 'hyena']), Z('巨蝎巢穴', 1800, 2900)],
+      platforms: [{ x: 80, y: 470, w: 170 }, { x: 270, y: 420, w: 120 }, { x: 480, y: 468, w: 170 }, { x: 560, y: 396, w: 110 }, { x: 640, y: 330, w: 90 }, { x: 880, y: 456, w: 160 }, { x: 960, y: 384, w: 110 }, { x: 1050, y: 316, w: 90 }, { x: 1210, y: 462, w: 150 }, { x: 1360, y: 400, w: 130 }, { x: 1600, y: 446, w: 140 }, { x: 1700, y: 376, w: 90 }],
+      objects: [
+        { kind: 'lever', x: 350, gate: 0 }, { kind: 'gate', x: 400, y: 436, h: 170 },
+        { kind: 'crate', x: 560 }, { kind: 'crate', x: 620 },
+        { kind: 'lever', x: 750, gate: 1 }, { kind: 'gate', x: 800, y: 436, h: 170 },
+        { kind: 'crate', x: 930 }, { kind: 'spring', x: 1250 }, { kind: 'chest', x: 1280, y: 462 },
+        { kind: 'lever', x: 1450, gate: 2 }, { kind: 'gate', x: 1500, y: 436, h: 170 },
+        { kind: 'chest', x: 1640, y: 446 }
+      ]
+    },
+    { id: 'w2', key: 'maps/w2_industrial.webp', name: '工业废墟', sub: '炼钢炉 · 烟囱管廊', boss: 'titan', bossName: '熔炉泰坦·炉心', accent: '#ff6a3d', theme: 'industrial', pstyle: 'girder', gstyle: 'metal',
+      weather: { type: 'storm', name: '雷暴', wind: 140, dark: 0.16 },
+      tint: ['rgba(40,30,24,0.55)', 'rgba(80,50,32,0.16)', 'rgba(16,12,10,0.6)'], fog: 'rgba(120,70,50,0.25)',
+      mobs: ['crab'],
+      zones: [Z('厂区大门', 0, 400), Z('熔渣车间', 400, 800, ['crab']), Z('烟囱管廊', 800, 1200, ['crab', 'crab']), Z('检修站', 1200, 1500), Z('炉前平台', 1500, 1800, ['crab', 'crab']), Z('熔炉核心', 1800, 2900)],
+      platforms: [{ x: 90, y: 440, w: 150 }, { x: 250, y: 360, w: 130 }, { x: 480, y: 452, w: 150 }, { x: 480, y: 350, w: 140 }, { x: 630, y: 430, w: 100 }, { x: 630, y: 330, w: 100 }, { x: 890, y: 420, w: 170 }, { x: 890, y: 310, w: 140 }, { x: 1080, y: 440, w: 120 }, { x: 1210, y: 450, w: 140 }, { x: 1310, y: 340, w: 130 }, { x: 1600, y: 420, w: 160 }, { x: 1650, y: 310, w: 120 }],
+      objects: [
+        { kind: 'lever', x: 350, gate: 0 }, { kind: 'gate', x: 400, y: 436, h: 170 },
+        { kind: 'crate', x: 520 }, { kind: 'crate', x: 700 },
+        { kind: 'lever', x: 750, gate: 1 }, { kind: 'gate', x: 800, y: 436, h: 170 },
+        { kind: 'crate', x: 920 }, { kind: 'spring', x: 1250 }, { kind: 'chest', x: 1230, y: 450 },
+        { kind: 'lever', x: 1450, gate: 2 }, { kind: 'gate', x: 1500, y: 436, h: 170 },
+        { kind: 'chest', x: 1630, y: 420 }
+      ]
+    },
+    { id: 'w3', key: 'maps/w3_toxic.webp', name: '生化毒沼', sub: '荧光沼泽 · 蘑菇林', boss: 'toad', bossName: '毒沼蟾王·孢母', accent: '#8fe04a', theme: 'toxic', pstyle: 'cap', gstyle: 'moss',
+      weather: { type: 'none', name: '', wind: 40, dark: 0 },
+      tint: ['rgba(22,42,28,0.5)', 'rgba(30,60,36,0.14)', 'rgba(7,18,11,0.58)'], fog: 'rgba(60,110,50,0.22)',
+      mobs: ['toadlet'],
+      zones: [Z('沼泽边缘', 0, 400), Z('毒雾水洼', 400, 800, ['toadlet']), Z('蘑菇林', 800, 1200, ['toadlet', 'toadlet']), Z('安全浮岛', 1200, 1500), Z('毒渠上游', 1500, 1800, ['toadlet', 'toadlet']), Z('孢母巢穴', 1800, 2900)],
+      platforms: [{ x: 90, y: 470, w: 90 }, { x: 240, y: 414, w: 90 }, { x: 490, y: 458, w: 90 }, { x: 620, y: 400, w: 90 }, { x: 660, y: 332, w: 70 }, { x: 900, y: 462, w: 90 }, { x: 1010, y: 404, w: 90 }, { x: 1100, y: 336, w: 80 }, { x: 1220, y: 462, w: 100 }, { x: 1350, y: 404, w: 90 }, { x: 1610, y: 448, w: 90 }, { x: 1690, y: 380, w: 80 }],
+      objects: [
+        { kind: 'lever', x: 350, gate: 0 }, { kind: 'gate', x: 400, y: 436, h: 170 },
+        { kind: 'crate', x: 500 }, { kind: 'crate', x: 680 },
+        { kind: 'lever', x: 750, gate: 1 }, { kind: 'gate', x: 800, y: 436, h: 170 },
+        { kind: 'crate', x: 930 }, { kind: 'spring', x: 1250 }, { kind: 'chest', x: 1250, y: 462 },
+        { kind: 'lever', x: 1450, gate: 2 }, { kind: 'gate', x: 1500, y: 436, h: 170 },
+        { kind: 'chest', x: 1640, y: 448 }
+      ]
+    },
+    { id: 'w4', key: 'maps/w4_frozen.webp', name: '核冬雪原', sub: '冰封街区 · 雪崩坡', boss: 'colossus', bossName: '霜核巨像·凛冬', accent: '#9fd8ff', theme: 'frozen', pstyle: 'ice', gstyle: 'ice',
+      weather: { type: 'snow', name: '风雪', wind: 70, dark: 0.08 },
+      tint: ['rgba(46,70,100,0.5)', 'rgba(84,106,138,0.14)', 'rgba(18,28,46,0.56)'], fog: 'rgba(130,160,200,0.2)',
+      mobs: ['hedgehog'],
+      zones: [Z('雪原边缘', 0, 400), Z('冰封街区', 400, 800, ['hedgehog']), Z('冰裂湖面', 800, 1200, ['hedgehog', 'hedgehog']), Z('避风屋', 1200, 1500), Z('雪崩坡', 1500, 1800, ['hedgehog', 'hedgehog']), Z('霜核核心', 1800, 2900)],
+      platforms: [{ x: 80, y: 470, w: 180 }, { x: 250, y: 350, w: 70 }, { x: 480, y: 430, w: 170 }, { x: 530, y: 350, w: 130 }, { x: 880, y: 450, w: 190 }, { x: 1000, y: 360, w: 150 }, { x: 1150, y: 300, w: 80 }, { x: 1190, y: 462, w: 150 }, { x: 1300, y: 380, w: 120 }, { x: 1340, y: 300, w: 80 }, { x: 1590, y: 450, w: 190 }, { x: 1620, y: 360, w: 130 }],
+      objects: [
+        { kind: 'lever', x: 350, gate: 0 }, { kind: 'gate', x: 400, y: 436, h: 170 },
+        { kind: 'crate', x: 540 }, { kind: 'crate', x: 700 },
+        { kind: 'lever', x: 750, gate: 1 }, { kind: 'gate', x: 800, y: 436, h: 170 },
+        { kind: 'crate', x: 940 }, { kind: 'spring', x: 1240 }, { kind: 'chest', x: 1240, y: 462 },
+        { kind: 'lever', x: 1450, gate: 2 }, { kind: 'gate', x: 1500, y: 436, h: 170 },
+        { kind: 'chest', x: 1650, y: 450 }
+      ]
+    },
+    { id: 'w5', key: 'maps/w5_dunes.webp', name: '沙海遗迹', sub: '沙吞摩天楼 · 巨兽骨谷', boss: 'worm', bossName: '沙海巨虫·噬沙', accent: '#e8c07a', theme: 'dunes', pstyle: 'rock', gstyle: 'sand',
+      weather: { type: 'none', name: '', wind: 110, dark: 0 },
+      tint: ['rgba(66,50,28,0.5)', 'rgba(116,88,44,0.14)', 'rgba(28,18,9,0.58)'], fog: 'rgba(170,120,60,0.22)',
+      mobs: ['hermit'],
+      zones: [Z('沙丘入口', 0, 400), Z('沉船遗迹', 400, 800, ['hermit']), Z('巨骨沙谷', 800, 1200, ['hermit', 'hermit']), Z('绿洲残泉', 1200, 1500), Z('流沙坡', 1500, 1800, ['hermit', 'hermit']), Z('虫巢深渊', 1800, 2900)],
+      platforms: [{ x: 80, y: 470, w: 160 }, { x: 260, y: 410, w: 130 }, { x: 480, y: 460, w: 150 }, { x: 640, y: 400, w: 90 }, { x: 640, y: 310, w: 80 }, { x: 880, y: 462, w: 150 }, { x: 970, y: 392, w: 120 }, { x: 1040, y: 320, w: 100 }, { x: 1210, y: 452, w: 140 }, { x: 1340, y: 382, w: 120 }, { x: 1610, y: 440, w: 120 }, { x: 1650, y: 350, w: 110 }],
+      objects: [
+        { kind: 'lever', x: 350, gate: 0 }, { kind: 'gate', x: 400, y: 436, h: 170 },
+        { kind: 'crate', x: 500 }, { kind: 'crate', x: 700 },
+        { kind: 'lever', x: 750, gate: 1 }, { kind: 'gate', x: 800, y: 436, h: 170 },
+        { kind: 'crate', x: 920 }, { kind: 'spring', x: 1250 }, { kind: 'chest', x: 1240, y: 452 },
+        { kind: 'lever', x: 1450, gate: 2 }, { kind: 'gate', x: 1500, y: 436, h: 170 },
+        { kind: 'chest', x: 1650, y: 440 }
+      ]
+    },
+    { id: 'w6', key: 'maps/w6_metro.webp', name: '地铁暗窟', sub: '塌方隧道 · 青绿菌光', boss: 'spider', bossName: '地铁蛛后·轨蛛', accent: '#b07cff', theme: 'metro', pstyle: 'tile', gstyle: 'tile',
+      weather: { type: 'none', name: '', wind: 30, dark: 0 },
+      tint: ['rgba(14,24,28,0.55)', 'rgba(20,36,40,0.16)', 'rgba(4,9,11,0.62)'], fog: 'rgba(20,40,45,0.3)',
+      mobs: ['rat'],
+      zones: [Z('站台入口', 0, 400), Z('轨道车厢', 400, 800, ['rat']), Z('塌方隧道', 800, 1200, ['rat', 'rat']), Z('维修间', 1200, 1500), Z('灯灭隧道', 1500, 1800, ['rat', 'rat']), Z('蛛后巢穴', 1800, 2900)],
+      platforms: [{ x: 100, y: 462, w: 180 }, { x: 290, y: 392, w: 100 }, { x: 480, y: 452, w: 160 }, { x: 600, y: 382, w: 130 }, { x: 660, y: 300, w: 70 }, { x: 890, y: 460, w: 170 }, { x: 1040, y: 390, w: 120 }, { x: 1100, y: 318, w: 90 }, { x: 1210, y: 462, w: 170 }, { x: 1360, y: 392, w: 120 }, { x: 1600, y: 452, w: 160 }, { x: 1690, y: 382, w: 100 }],
+      objects: [
+        { kind: 'lever', x: 350, gate: 0 }, { kind: 'gate', x: 400, y: 436, h: 170 },
+        { kind: 'crate', x: 520 }, { kind: 'crate', x: 640 },
+        { kind: 'lever', x: 750, gate: 1 }, { kind: 'gate', x: 800, y: 436, h: 170 },
+        { kind: 'crate', x: 920 }, { kind: 'spring', x: 1240 }, { kind: 'chest', x: 1250, y: 462 },
+        { kind: 'lever', x: 1450, gate: 2 }, { kind: 'gate', x: 1500, y: 436, h: 170 },
+        { kind: 'chest', x: 1640, y: 452 }
       ]
     }
   ];
 
-  // ==================== 数据：Boss ====================
+  // ==================== 数据：Boss（6 只末世废土 Boss，帧：wb<i>/f01~f07 = 待机/前摇/普攻A/普攻B/技能A/技能B/大招）====================
+  function BF7(i) {
+    return {
+      idle: [WBF(i, 1)], windup: [WBF(i, 2)],
+      slam: WBF(i, 3), slam2: WBF(i, 4), skillA: WBF(i, 5), skillB: WBF(i, 6),
+      hurt: WBF(i, 1), rise: WBF(i, 2), enrage: WBF(i, 7), burst: WBF(i, 7)
+    };
+  }
+  // 每种招式对应的出手帧（cast 状态画这个帧）：陨石/冲击波用普攻A，召唤用普攻B，弹幕用技能A，弧斩用技能B
+  var BCAST = { meteor: 'slam', wave: 'slam', summon: 'slam2', barrage: 'skillA', sweep: 'skillB', shield: 'windup' };
+
+  // ==================== Boss 专属技能表（6 只新 Boss）====================
+  // frame：出招时显示的关键帧槽（BF7）：slam=f03 普攻A / slam2=f04 普攻B / skillA=f05 技能A / skillB=f06 技能B / enrage=f07 大招
+  // kind（出招形态）：
+  //   breath  横向吐息（贴地光焰带，跳过去或跑出射程）
+  //   orbs    水平专属弹幕（火球 / 毒液球 / 酸液球）
+  //   lob     抛物线弹（落地炸开，落地后留一滩区域）
+  //   spikes  地刺（预警后从地里钻出，垂直伤害，翻滚无效）
+  //   pool    地面区域（毒雾 / 冻雾 / 蛛网 / 流沙漩涡：持续掉血或减速/吸引）
+  //   tornado 贴地滚动的沙卷风
+  //   meteor  落石雨（预警圈 + 落点爆炸，带主题配色；poolStyle 可让落点留池）
+  //   wave    贴地冲击波（主题配色）
+  //   stomp   踏地双向震波
+  //   summon  召唤本图小怪
+  // pick：far = 玩家远时更爱出 / near = 玩家近时更爱出 / any = 不挑距离
+  var BOSS_SKILLS = {
+    // —— 1 沙暴巨蝎·锈钳（废土公路）：沙 + 余烬 ——
+    sc_spikes:  { name: '尾刺破地!', frame: 'slam', kind: 'spikes', style: 'sand', n: 4, w: 56, spread: 80, hgt: 96, delay: 0.72, pick: 'near', sfx: 'tele_meteor' },
+    sc_breath:  { name: '沙炎吐息!', frame: 'skillA', kind: 'breath', style: 'fire', len: 580, h: 108, dur: 0.95, cast: 0.95, pick: 'far', sfx: 'tele_barrage' },
+    sc_tornado: { name: '沙暴旋风!', frame: 'skillB', kind: 'tornado', style: 'sand', n: 2, spd: 300, dur: 2.5, h: 170, pick: 'any', sfx: 'tele_wave' },
+    sc_storm:   { name: '沙暴崩裂!', frame: 'enrage', kind: 'meteor', style: 'sand', offs: [-210, -105, 0, 105, 210], pick: 'far', sfx: 'tele_meteor' },
+    sc_summon:  { name: '唤沙豺!', frame: 'slam2', kind: 'summon', mob: 'hyena', n: 2, pick: 'far', sfx: 'tele_summon' },
+
+    // —— 2 熔炉泰坦·炉心（工业废墟）：火 + 熔核 ——
+    ti_slam:    { name: '熔炉震击!', frame: 'slam', kind: 'wave', style: 'fire', spd: 520, pick: 'near', sfx: 'tele_wave' },
+    ti_breath:  { name: '熔炉烈焰!', frame: 'skillA', kind: 'breath', style: 'fire', len: 620, h: 122, dur: 1.0, cast: 1.0, pick: 'far', sfx: 'tele_barrage' },
+    ti_fireball:{ name: '熔火弹幕!', frame: 'skillB', kind: 'orbs', orb: 'fire', ys: [-70, -130, -190], n: 3, spd: 430, pick: 'far', sfx: 'tele_barrage' },
+    ti_overload:{ name: '熔炉过载!', frame: 'enrage', kind: 'meteor', style: 'fire', offs: [-230, -140, -50, 40, 130, 220], poolStyle: 'lava', poolDur: 2.4, pick: 'far', sfx: 'tele_meteor' },
+    ti_summon:  { name: '召唤爬行者!', frame: 'slam2', kind: 'summon', mob: 'crab', n: 2, pick: 'far', sfx: 'tele_summon' },
+
+    // —— 3 毒沼蟾王·孢母（生化毒沼）：毒 ——
+    to_tongue:  { name: '长舌横扫!', frame: 'slam', kind: 'wave', style: 'toxic', spd: 620, pick: 'near', sfx: 'tele_sweep' },
+    to_poison:  { name: '毒液弹幕!', frame: 'skillA', kind: 'orbs', orb: 'poison', ys: [-64, -112, -160], n: 3, spd: 410, wob: 30, pick: 'far', sfx: 'tele_barrage' },
+    to_miasma:  { name: '瘴气毒雾!', frame: 'skillB', kind: 'pool', style: 'poison', w: 220, dur: 4.0, tickIv: 0.7, pick: 'any', sfx: 'tele_wave' },
+    to_spores:  { name: '红孢弹雨!', frame: 'enrage', kind: 'meteor', style: 'poison', offs: [-200, -100, 0, 100, 200], poolStyle: 'poison', poolW: 110, poolDur: 2.2, pick: 'far', sfx: 'tele_meteor' },
+    to_stomp:   { name: '毒沼跃压!', frame: 'slam2', kind: 'stomp', style: 'toxic', spd: 500, pick: 'near', sfx: 'tele_wave' },
+    to_summon:  { name: '唤毒蛙!', frame: 'slam2', kind: 'summon', mob: 'toadlet', n: 2, pick: 'far', sfx: 'tele_summon' },
+
+    // —— 4 霜核巨像·凛冬（核冬雪原）：冰 ——
+    co_punch:   { name: '重拳冰爆!', frame: 'slam', kind: 'stomp', style: 'ice', spd: 560, pick: 'near', sfx: 'tele_wave' },
+    co_breath:  { name: '凛冬吐息!', frame: 'skillA', kind: 'breath', style: 'ice', len: 600, h: 116, dur: 1.0, cast: 1.0, pick: 'far', sfx: 'tele_barrage' },
+    co_mist:    { name: '霜雾冻结!', frame: 'skillB', kind: 'pool', style: 'ice', w: 230, dur: 3.4, tickIv: 0.9, pick: 'any', sfx: 'tele_wave' },
+    co_icefall: { name: '冰刺丛生!', frame: 'enrage', kind: 'spikes', style: 'ice', n: 5, w: 58, spread: 100, hgt: 104, delay: 0.7, stagger: 0.08, pick: 'any', sfx: 'tele_meteor' },
+    co_summon:  { name: '唤冰刺猬!', frame: 'slam2', kind: 'summon', mob: 'hedgehog', n: 2, pick: 'far', sfx: 'tele_summon' },
+
+    // —— 5 沙海巨虫·噬沙（沙海遗迹）：沙 ——
+    wo_charge:  { name: '破沙冲撞!', frame: 'slam', kind: 'wave', style: 'sand', spd: 560, pick: 'near', sfx: 'tele_wave' },
+    wo_rock:    { name: '沙岩轰炸!', frame: 'skillA', kind: 'lob', orb: 'sand', n: 3, spread: 90, T: 1.05, pick: 'far', sfx: 'tele_meteor' },
+    wo_eruption:{ name: '沙涌!', frame: 'skillB', kind: 'spikes', style: 'sand', n: 4, w: 64, spread: 88, hgt: 104, delay: 0.68, pick: 'near', sfx: 'tele_meteor' },
+    wo_vortex:  { name: '流沙漩涡!', frame: 'enrage', kind: 'pool', style: 'vortex', w: 280, dur: 3.6, tickIv: 0.8, pull: 210, pick: 'any', sfx: 'tele_wave' },
+    wo_summon:  { name: '唤寄居蟹!', frame: 'slam2', kind: 'summon', mob: 'hermit', n: 2, pick: 'far', sfx: 'tele_summon' },
+
+    // —— 6 地铁蛛后·轨蛛（地铁暗窟）：酸毒 + 蛛丝 ——
+    sp_legs:    { name: '蛛腿刺杀!', frame: 'slam', kind: 'spikes', style: 'web', n: 3, w: 52, spread: 74, hgt: 96, delay: 0.58, stagger: 0.05, pick: 'near', sfx: 'tele_meteor' },
+    sp_acid:    { name: '腐酸弹幕!', frame: 'skillA', kind: 'orbs', orb: 'acid', ys: [-66, -116, -166], n: 3, spd: 440, wob: 26, pick: 'far', sfx: 'tele_barrage' },
+    sp_web:     { name: '吐丝结网!', frame: 'skillB', kind: 'pool', style: 'web', w: 250, dur: 4.4, pick: 'any', sfx: 'tele_wave' },
+    sp_net:     { name: '天罗地网!', frame: 'enrage', kind: 'lob', orb: 'web', n: 4, spread: 110, T: 1.15, pool: { style: 'web', w: 150, dur: 2.4 }, pick: 'far', sfx: 'tele_meteor' },
+    sp_summon:  { name: '唤菌鼠!', frame: 'slam2', kind: 'summon', mob: 'rat', n: 2, pick: 'far', sfx: 'tele_summon' }
+  };
+  // 技能配色（CSS 前缀 + 粒子色 + 弹幕贴图名）：所有程序化特效（吐息/地刺/地池/旋风/震波/爆环）都按它上色
+  var SKILL_PAL = {
+    fire:   { a: 'rgba(255,238,160,', b: 'rgba(255,150,60,',  c: 'rgba(170,45,8,',   parts: '#ffb347', fx: 'fire_orb' },
+    lava:   { a: 'rgba(255,230,140,', b: 'rgba(255,120,50,',  c: 'rgba(150,36,6,',   parts: '#ff8a3d', fx: 'fire_orb' },
+    poison: { a: 'rgba(216,255,150,', b: 'rgba(126,214,74,',  c: 'rgba(26,82,18,',   parts: '#9ae04a', fx: 'poison_orb' },
+    toxic:  { a: 'rgba(216,255,150,', b: 'rgba(126,214,74,',  c: 'rgba(26,82,18,',   parts: '#9ae04a', fx: 'poison_orb' },
+    ice:    { a: 'rgba(236,250,255,', b: 'rgba(122,202,255,', c: 'rgba(26,74,132,',  parts: '#a8e4ff', fx: 'ice_orb' },
+    sand:   { a: 'rgba(255,236,180,', b: 'rgba(220,170,90,',  c: 'rgba(104,66,20,',  parts: '#e0b060', fx: 'sand_orb' },
+    acid:   { a: 'rgba(206,255,220,', b: 'rgba(84,232,150,',  c: 'rgba(16,86,58,',   parts: '#6ef0a0', fx: 'acid_orb' },
+    web:    { a: 'rgba(244,236,255,', b: 'rgba(190,160,255,', c: 'rgba(76,46,128,',  parts: '#d9c6ff', fx: 'web_orb' },
+    vortex: { a: 'rgba(255,236,180,', b: 'rgba(214,164,84,',  c: 'rgba(96,60,18,',   parts: '#e0b060', fx: 'sand_orb' },
+    void:   { a: 'rgba(232,216,255,', b: 'rgba(176,124,255,', c: 'rgba(66,28,118,',  parts: '#c79bff', fx: 'void_orb' }
+  };
+  // 冲击波高度（判定用）：lava/fire 贴地矮波要跳、sweep 高斩、其余主题中高
+  var WAVE_H = { lava: 46, fire: 46, sweep: 104, ice: 88, sand: 70, toxic: 64, void: 104 };
   var BOSS_DEFS = {
-    magma: {
-      id: 'magma', name: '熔岩巨灵', sub: '地底熔岩的暴君', hp: 170, targetH: 230, bigW: 560, bigDx: -70, bigFlip: false,
-      color: '#ff7a3c', color2: '#ffd166',
+    scorpion: { id: 'scorpion', name: '沙暴巨蝎·锈钳', sub: '废土公路的沙暴之王', hp: 200, targetH: 320, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
+      color: '#ff9a3d', color2: '#ffd166', minion: 'hyena', waveKind: 'lava', orbCol: 'rgba(255,170,90,',
+      frames: BF7(1), castFrames: BCAST,
+      attacks: ['sc_spikes', 'sc_breath', 'sc_tornado', 'sc_summon'], attacksEnraged: ['sc_storm', 'sc_breath', 'sc_tornado', 'sc_spikes', 'sc_summon'],
+      arena: { cols: ['#ff9a3d', '#ffd166', '#3a1a08'], platforms: [{ x: 1980, y: 434, w: 150 }, { x: 2340, y: 384, w: 150 }], fissures: [{ x: 2150, w: 170 }, { x: 2500, w: 160 }] }
+    },
+    titan: { id: 'titan', name: '熔炉泰坦·炉心', sub: '工业废墟的熔核暴君', hp: 230, targetH: 360, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
+      color: '#ff6a3d', color2: '#ffd166', minion: 'crab', waveKind: 'lava', orbCol: 'rgba(255,138,70,',
+      frames: BF7(2), castFrames: BCAST,
+      attacks: ['ti_slam', 'ti_fireball', 'ti_breath', 'ti_summon'], attacksEnraged: ['ti_overload', 'ti_breath', 'ti_fireball', 'ti_slam', 'ti_summon'],
+      arena: { cols: ['#ff6a3d', '#ffd166', '#2e1008'], platforms: [{ x: 1996, y: 430, w: 150 }, { x: 2352, y: 382, w: 150 }], fissures: [{ x: 2160, w: 166 }, { x: 2520, w: 152 }] }
+    },
+    toad: { id: 'toad', name: '毒沼蟾王·孢母', sub: '生化毒沼的瘴气女王', hp: 180, targetH: 300, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
+      color: '#8fe04a', color2: '#d2ff9e', minion: 'toadlet', waveKind: 'sweep', orbCol: 'rgba(150,224,90,',
+      frames: BF7(3), castFrames: BCAST,
+      attacks: ['to_tongue', 'to_poison', 'to_miasma', 'to_summon'], attacksEnraged: ['to_spores', 'to_poison', 'to_miasma', 'to_tongue', 'to_stomp', 'to_summon'],
+      arena: { cols: ['#8fe04a', '#d2ff9e', '#122c08'], platforms: [{ x: 1988, y: 438, w: 150 }, { x: 2336, y: 388, w: 150 }], fissures: [{ x: 2144, w: 172 }, { x: 2496, w: 158 }] }
+    },
+    colossus: { id: 'colossus', name: '霜核巨像·凛冬', sub: '核冬雪原的冰封巨像', hp: 240, targetH: 360, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
+      color: '#9fd8ff', color2: '#e6f6ff', minion: 'hedgehog', waveKind: 'sweep', orbCol: 'rgba(160,220,255,',
+      frames: BF7(4), castFrames: BCAST,
+      attacks: ['co_punch', 'co_breath', 'co_mist', 'co_summon'], attacksEnraged: ['co_icefall', 'co_breath', 'co_mist', 'co_punch', 'co_summon'],
+      arena: { cols: ['#9fd8ff', '#e6f6ff', '#0e1e2c'], platforms: [{ x: 1992, y: 434, w: 150 }, { x: 2344, y: 384, w: 150 }], fissures: [{ x: 2152, w: 168 }, { x: 2504, w: 156 }] }
+    },
+    worm: { id: 'worm', name: '沙海巨虫·噬沙', sub: '沙海遗迹的深渊掘客', hp: 210, targetH: 320, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
+      color: '#e8c07a', color2: '#ffe8b0', minion: 'hermit', waveKind: 'lava', orbCol: 'rgba(232,192,122,',
+      frames: BF7(5), castFrames: BCAST,
+      attacks: ['wo_charge', 'wo_rock', 'wo_eruption', 'wo_summon'], attacksEnraged: ['wo_vortex', 'wo_rock', 'wo_eruption', 'wo_charge', 'wo_summon'],
+      arena: { cols: ['#e8c07a', '#ffe8b0', '#2e220c'], platforms: [{ x: 1986, y: 436, w: 150 }, { x: 2340, y: 386, w: 150 }], fissures: [{ x: 2148, w: 170 }, { x: 2508, w: 154 }] }
+    },
+    spider: { id: 'spider', name: '地铁蛛后·轨蛛', sub: '地铁暗窟的丝网猎手', hp: 200, targetH: 320, bigW: 0, bigDx: 0, bigFlip: false, artRight: true, flatScale: true,
+      color: '#b07cff', color2: '#e2ccff', minion: 'rat', waveKind: 'sweep', orbCol: 'rgba(176,124,255,',
+      frames: BF7(6), castFrames: BCAST,
+      attacks: ['sp_legs', 'sp_acid', 'sp_web', 'sp_summon'], attacksEnraged: ['sp_net', 'sp_acid', 'sp_web', 'sp_legs', 'sp_summon'],
+      arena: { cols: ['#b07cff', '#e2ccff', '#1c0e34'], platforms: [{ x: 1990, y: 434, w: 150 }, { x: 2336, y: 380, w: 150 }], fissures: [{ x: 2146, w: 172 }, { x: 2502, w: 158 }] }
+    },
+    // ===== 旧 2 只 Boss（保留：原像素帧 BK，bigW/bigDx/bigFlip 供前摇大字帧）=====
+    magma: { id: 'magma', name: '熔岩巨灵', sub: '地底熔岩的暴君', hp: 170, targetH: 300, bigW: 560, bigDx: -70, bigFlip: false,
+      color: '#ff7a3c', color2: '#ffd166', minion: 'golem', waveKind: 'lava', orbCol: 'rgba(255,150,70,', orbKind: 'fire',
       frames: {
         idle: [BK('boss1_rongyan', 'actions', 0), BK('boss1_rongyan', 'actions', 5)],
         windup: [BK('boss1_rongyan', 'actions', 2), BK('boss1_rongyan', 'actions', 3)],
@@ -307,14 +515,12 @@
         burst: BK('boss1_rongyan', 'state', 2),
         rise: BK('boss1_rongyan', 'state', 3)
       },
-      attacks: ['meteor', 'wave', 'summon'],
-      attacksEnraged: ['meteor', 'wave', 'summon', 'meteor', 'wave'],   // 狂暴换整张招式表（陨石/冲击波比重提高）
-      // Boss 战地形：醒来后竞技场升起的黑曜石台（单向平台，可站上去躲地面冲击波）+ 熔岩裂隙（狂暴后周期性喷发）
-      arena: { theme: 'lava', platforms: [{ x: 1200, y: 436, w: 150 }, { x: 1688, y: 380, w: 150 }], fissures: [{ x: 1384, w: 190 }, { x: 1840, w: 164 }] }
+      castFrames: { meteor: 'slam', wave: 'slam', summon: 'slam', barrage: 'slam', sweep: 'slam', shield: 'windup' },
+      attacks: ['meteor', 'wave', 'summon'], attacksEnraged: ['meteor', 'wave', 'summon', 'meteor', 'wave'],
+      arena: { theme: 'lava', cols: ['#ff7a3c', '#ffd166', '#3a1408'], platforms: [{ x: 1980, y: 436, w: 150 }, { x: 2340, y: 384, w: 150 }], fissures: [{ x: 2150, w: 170 }, { x: 2500, w: 160 }] }
     },
-    void: {
-      id: 'void', name: '虚空吞噬者', sub: '裂隙彼端的凝视者', hp: 190, targetH: 236, bigW: 540, bigDx: -50, bigFlip: true,
-      color: '#b07cff', color2: '#e2ccff',
+    void: { id: 'void', name: '虚空吞噬者', sub: '裂隙彼端的凝视者', hp: 190, targetH: 300, bigW: 540, bigDx: -50, bigFlip: true,
+      color: '#b07cff', color2: '#e2ccff', minion: 'cultist', waveKind: 'sweep', orbCol: 'rgba(176,124,255,',
       frames: {
         idle: [BK('boss2_xukong', 'actions', 0)],
         windup: [BK('boss2_xukong', 'actions', 1), BK('boss2_xukong', 'actions', 3)],
@@ -326,40 +532,50 @@
         enrage: BK('boss2_xukong', 'state', 2),
         burst: BK('boss2_xukong', 'state', 2)
       },
-      attacks: ['barrage', 'sweep', 'shield', 'barrage', 'summon'],
-      attacksEnraged: ['sweep', 'barrage', 'summon', 'sweep', 'barrage'],  // 狂暴换表：不再套盾，紫弧斩 + 弹幕压制
-      // Boss 战地形：虚空浮石台（单向平台）+ 虚空裂隙（狂暴后周期性喷发）
-      arena: { theme: 'void', platforms: [{ x: 1216, y: 404, w: 140 }, { x: 1706, y: 444, w: 150 }], fissures: [{ x: 1400, w: 180 }, { x: 1846, w: 160 }] }
+      castFrames: { meteor: 'slam', wave: 'slam', summon: 'slam', barrage: 'slam', sweep: 'slam', shield: 'shield' },
+      attacks: ['barrage', 'sweep', 'shield', 'barrage', 'summon'], attacksEnraged: ['sweep', 'barrage', 'summon', 'sweep', 'barrage'],
+      arena: { theme: 'void', cols: ['#b07cff', '#e2ccff', '#241040'], platforms: [{ x: 2010, y: 420, w: 140 }, { x: 2380, y: 392, w: 150 }], fissures: [{ x: 2200, w: 160 }, { x: 2560, w: 150 }] }
     }
+
   };
   var ATTACK_TITLE = {
-    meteor: '陨石落石!', wave: '熔岩冲击波!', summon: '召唤援兵!',
-    barrage: '虚空弹幕!', sweep: '紫弧斩!', shield: '虚空护盾!'
+    meteor: '陨石落石!', wave: '冲击波!', summon: '召唤小怪!',
+    barrage: '弹幕压制!', sweep: '横扫斩击!', shield: '护盾!'
   };
+  // 地面基线从 y=606 抬到地表线 y=505 之后：地图 / 竞技场里按旧基线写的绝对 y 统一上移 101，
+  // 这样「平台离地高度、门高、宝箱高度」全部保持原来的相对关系，只是整张关卡跟着地表一起上移
+  var GROUND_Y_SHIFT = 606 - GY;
+  (function shiftGroundY() {
+    function shiftArr(arr) { (arr || []).forEach(function (o) { if (o && o.y != null) o.y -= GROUND_Y_SHIFT; }); }
+    MAP_LIST.forEach(function (m) { shiftArr(m.platforms); shiftArr(m.objects); });
+    Object.keys(BOSS_DEFS).forEach(function (k) {
+      var ar = BOSS_DEFS[k].arena; if (!ar) return;
+      shiftArr(ar.platforms); shiftArr(ar.fissures);
+    });
+  })();
 
-  // ==================== 数据：小怪 ====================
+  // ==================== 数据：小怪（6 只主题小怪，帧：wm<i>/f01~f04 = 待机A/待机B/攻击A/攻击B）====================
+  function MF4(i) { return { idle: [WMF(i, 1), WMF(i, 2)], attack: [WMF(i, 3), WMF(i, 4)], dead: [WMF(i, 1)] }; }
   var MOB_DEFS = {
-    drone: {
-      dir: 'mob1_drone', k: 1.48, hw: 26, hh: 18, cy: 96, fly: true, hp: 18, spd: 85, name: '机械蜂',
-      frames: { idle: [MK('mob1_drone', 'actions', 0), MK('mob1_drone', 'actions', 1)], attack: [MK('mob1_drone', 'actions', 2), MK('mob1_drone', 'actions', 3)], dead: [MK('mob1_drone', 'state', 3)] }
-    },
-    wolf: {
-      dir: 'mob2_ironwolf', k: 1.75, hw: 30, hh: 24, cy: 24, fly: false, hp: 28, spd: 130, name: '冲锋铁狼',
-      frames: { idle: [0, 1, 2, 3, 4, 5].map(function (i) { return MK('mob2_ironwolf', 'actions', i); }), attack: [MK('mob2_ironwolf', 'actions', 2), MK('mob2_ironwolf', 'actions', 3)], dead: [MK('mob2_ironwolf', 'state', 3)] }
-    },
-    cultist: {
-      dir: 'mob3_cultist', k: 1.85, hw: 20, hh: 30, cy: 84, fly: true, hp: 20, spd: 60, name: '咒符浮士',
-      frames: { idle: [MK('mob3_cultist', 'actions', 0)], attack: [MK('mob3_cultist', 'actions', 1), MK('mob3_cultist', 'actions', 2)], dead: [MK('mob3_cultist', 'state', 3)] }
-    },
-    golem: {
-      dir: 'mob4_stonegolem', k: 2.25, hw: 30, hh: 30, cy: 30, fly: false, hp: 44, spd: 48, name: '岩甲投掷兵',
-      frames: { idle: [MK('mob4_stonegolem', 'actions', 5), MK('mob4_stonegolem', 'actions', 0)], attack: [MK('mob4_stonegolem', 'actions', 1), MK('mob4_stonegolem', 'actions', 2)], dead: [MK('mob4_stonegolem', 'state', 3)] }
-    }
+    hyena:     { k: 0.72, hw: 30, hh: 24, cy: 24, fly: false, ai: 'charge', hp: 30, spd: 155, name: '锈爪沙豺', frames: MF4(1) },
+    crab:      { k: 0.78, hw: 34, hh: 22, cy: 22, fly: false, ai: 'melee',  hp: 48, spd: 52,  name: '焦渣爬行者', frames: MF4(2) },
+    toadlet:   { k: 0.70, hw: 24, hh: 22, cy: 22, fly: false, ai: 'ranged', hp: 24, spd: 55,  name: '毒囊蛙', frames: MF4(3), projCol: 'rgba(150,224,90,', orbKind: 'poison' },
+    hedgehog:  { k: 0.70, hw: 28, hh: 18, cy: 18, fly: false, ai: 'charge', hp: 26, spd: 175, name: '冰棘刺猬', frames: MF4(4) },
+    hermit:    { k: 0.78, hw: 32, hh: 20, cy: 20, fly: false, ai: 'melee',  hp: 46, spd: 46,  name: '沙壳寄居蟹', frames: MF4(5) },
+    rat:       { k: 0.68, hw: 22, hh: 20, cy: 20, fly: false, ai: 'charge', hp: 22, spd: 165, name: '菌背巨鼠', frames: MF4(6) },
+    // ===== 旧 4 只小怪（保留：机械蜂 / 冲锋铁狼 / 咒符浮士 / 岩甲投掷兵）=====
+    // artRight：素材原生朝右（drawMobs 的默认约定是「素材朝左」）；atkArtRight：攻击帧与待机帧方向相反
+    drone:   { k: 1.48, hw: 26, hh: 18, cy: 96, fly: true, ai: 'melee', hp: 18, spd: 85, name: '机械蜂', orbKind: 'fire', frames: { idle: [MK('mob1_drone', 'actions', 0)], attack: [MK('mob1_drone', 'actions', 2)], dead: [MK('mob1_drone', 'state', 3)] } },
+    wolf:    { k: 1.75, hw: 30, hh: 24, cy: 24, fly: false, ai: 'charge', hp: 28, spd: 130, name: '冲锋铁狼', artRight: true, frames: { idle: [MK('mob2_ironwolf', 'actions', 0)], attack: [MK('mob2_ironwolf', 'actions', 2)], dead: [MK('mob2_ironwolf', 'state', 3)] } },
+    cultist: { k: 1.85, hw: 20, hh: 30, cy: 84, fly: true, ai: 'ranged', hp: 20, spd: 60, name: '咒符浮士', artRight: true, orbKind: 'void', frames: { idle: [MK('mob3_cultist', 'actions', 0)], attack: [MK('mob3_cultist', 'actions', 2)], dead: [MK('mob3_cultist', 'state', 3)] }, projCol: 'rgba(176,124,255,' },
+    golem:   { k: 2.25, hw: 30, hh: 30, cy: 30, fly: false, ai: 'ranged', hp: 44, spd: 48, name: '岩甲投掷兵', artRight: true, orbKind: 'sand', frames: { idle: [MK('mob4_stonegolem', 'actions', 0)], attack: [MK('mob4_stonegolem', 'actions', 2)], dead: [MK('mob4_stonegolem', 'state', 3)] }, projCol: 'rgba(214,170,110,' }
+
   };
 
   var FX_NAMES = ['dust', 'ring_white', 'afterimage', 'hit_red', 'shield_blue', 'sparks_gold', 'impact_burst', 'coin_heap',
     'fire_ring', 'meteor', 'lava_explosion', 'lava_crack', 'void_orb', 'purple_slash', 'purple_smoke',
-    'sparks_ice', 'ring_ice', 'impact_ice', 'sparks_photon', 'ring_photon', 'vortex_photon'];
+    'sparks_ice', 'ring_ice', 'impact_ice', 'sparks_photon', 'ring_photon', 'vortex_photon',
+    'fire_orb', 'poison_orb', 'ice_orb', 'sand_orb', 'acid_orb', 'web_orb'];   // 末 6 个：Boss 专属弹幕贴图（火/毒/冰/沙/酸/丝）
 
   // ==================== 状态 ====================
   var G = {
@@ -373,6 +589,7 @@
     train: false, trainMsgT: 0,       // C4 招式练习模式
     meta: { coins: 0, hp: 0, atk: 0, gauge: 0, hero5: false }, metaOpen: false, metaMsg: '', metaMsgT: 0,   // C2 局外成长
     fx: [], parts: [], texts: [], timers: [],
+    haz: [],                          // Boss 专属技能场地物：吐息 / 地刺 / 地池 / 沙卷风 / 爆环（见 BOSS_SKILLS）
     shakeT: 0, shakeMag: 0, flashT: 0, flashColor: '255,60,60',
     score: 0, coinCount: 0, coinBonus: 0, kills: 0, endT: 0, dyingT: 0,
     inp: { left: false, right: false, up: false, down: false },
@@ -633,6 +850,7 @@
       attackIdx: 0, attackDur: 0.30, attackSpec: ATTACK_SEGS[0], chainIdx: 0, chainT: 0, airAtk: false,
       grapple: null, rollHits: [], mods: {}, leech: 0, dmgTaken: 0, maxCombo: 0, thunderT: 0,  // thunderT：雷戈「雷力状态」剩余秒数
       spdDashT: 0, spdDashCd: 0, spdDashVx: 0, airDash: false, pdT: 0,   // 高操作：冲刺（Shift）/ 空中冲刺已用 / 完美闪避冷却
+      webSlowT: 0,                          // 蛛网/冻雾减速（Boss 技能地池）剩余秒数
       atkMul: 1 + 0.1 * (meta.atk || 0)      // C2 局外成长：每级攻击 +10%
     };
   }
@@ -701,6 +919,7 @@
     p.attackCd = Math.max(0, p.attackCd - dt); p.landT = Math.max(0, p.landT - dt); p.jumpT += dt;
     p.spdDashCd = Math.max(0, p.spdDashCd - dt); if (p.pdT > 0) p.pdT = Math.max(0, p.pdT - dt);
     if (p.thunderT > 0) p.thunderT = Math.max(0, p.thunderT - dt);   // 第 6 英雄：雷力状态倒计时
+    if (p.webSlowT > 0) p.webSlowT = Math.max(0, p.webSlowT - dt);   // 蛛网 / 冻雾减速倒计时
     if (p.guardT > 0) p.guardT = Math.max(0, p.guardT - dt);
     if (p.comboT > 0) { p.comboT -= dt; if (p.comboT <= 0) p.hitCombo = 0; }
     // A4 连段窗口：0.45s 内没有按下一段 J 就回到第一段
@@ -754,7 +973,7 @@
     } else if (!p.rolling) {
       if (p.skillT > 0 || p.ultT > 0) dir = 0;
       if (dir !== 0 && p.attackT <= 0) p.face = dir;   // 出招瞬间锁朝向，避免贴图来回翻
-      var tv = dir * P_SPEED;
+      var tv = dir * P_SPEED * ((p.webSlowT > 0) ? 0.55 : 1);   // 踩到蛛网/冻雾：移速 -45%
       if (p.vx < tv) p.vx = Math.min(tv, p.vx + P_ACC * dt);
       else if (p.vx > tv) p.vx = Math.max(tv, p.vx - P_ACC * dt);
     }
@@ -1081,7 +1300,7 @@
     shake(0.35, 10);
     // 清弹幕 + 清掉延迟出招定时器（狂暴二连波 / 0.22s·0.44s 延迟弹）→ 不会再「大招后 0.6s 又冒出弹」
     clearTimers('b');
-    G.orbs.length = 0; G.waves.length = 0; G.warnRings.length = 0; G.meteors.length = 0; G.rocks.length = 0;
+    G.orbs.length = 0; G.waves.length = 0; G.warnRings.length = 0; G.meteors.length = 0; G.rocks.length = 0; G.haz.length = 0;
     var ultMult = attackMult(p), ultSd = Math.round(h.ultDmg * ultMult);
     for (var i = 0; i < G.mobs.length; i++) {
       if (G.mobs[i].dead) continue;
@@ -1256,7 +1475,7 @@
       // ---- 状态机：windup（前摇）/ retreat（远程后撤）/ guard（格挡）/ patrol（巡逻）/ idle ----
       if (m.state === 'windup') {
         if (m.stateT <= 0) {
-          m.state = D.fly ? 'retreat' : 'idle'; m.stateT = D.fly ? 0.5 : 0;
+          m.state = (D.fly || D.ai === 'ranged') ? 'retreat' : 'idle'; m.stateT = (D.fly || D.ai === 'ranged') ? 0.5 : 0;
           m.retreatDir = -m.face;
           mobHit(m);
           m.fireT = rand(2.0, 3.0) / m.spdMul;
@@ -1299,7 +1518,13 @@
         m.x = clamp(m.x + (want === 0 ? 0 : (want * m.face) * D.spd * m.spdMul * dt), 80, P_MAX_X);
         m.fireT -= dt * m.spdMul;
         if (m.fireT <= 0) { m.state = 'windup'; m.stateT = 0.4 / m.spdMul; sfx('mob_warn'); }
-      } else if (m.kind === 'wolf') {
+      } else if (D.ai === 'ranged') {
+        // 地面远程怪：保持 240~340 距离吐弹，太近会后退
+        var wantR = (adx > 340) ? 1 : (adx < 240 ? -1 : 0);
+        if (wantR !== 0) m.x = clamp(m.x + (wantR * m.face) * D.spd * m.spdMul * dt, 80, P_MAX_X);
+        m.fireT -= dt * m.spdMul;
+        if (m.fireT <= 0) { m.state = 'windup'; m.stateT = 0.45 / m.spdMul; sfx('mob_warn'); }
+      } else if (D.ai === 'charge') {
         var spd = adx < 420 ? D.spd * 1.7 * m.spdMul : D.spd * m.spdMul;
         if (adx > 74) m.x = clamp(m.x + m.face * spd * dt, 80, P_MAX_X);
         if (adx < 110 && Math.abs(GY - p.y) < 90) { m.state = 'windup'; m.stateT = 0.3 / m.spdMul; sfx('mob_warn'); }
@@ -1321,21 +1546,16 @@
   function mobHit(m) {
     var D = m.def, p = G.player;
     if (D.fly) {
-      // 水平弹：roll 可躲，跳跃可过
-      spawnOrb(m.x + m.face * 26, GY - D.cy - 4, m.face * 340, m.kind === 'cultist' ? 'void' : 'dark');
+      // 水平弹：roll 可躲，跳跃可过（弹种按小怪 orbKind 上色：机械蜂火弹 / 咒符浮士虚空弹）
+      spawnOrb(m.x + m.face * 26, GY - D.cy - 4, m.face * 340, D.orbKind || 'void', D.projCol);
       return;
     }
-    // 近战 / 抛石
-    if (m.kind === 'golem') {
-      var t = 0.85, sx = m.x + m.face * 26, vx = clamp((p.x - m.x) / t, -420, 420);
-      G.rocks.push({ x: sx, y: GY - 86, vx: vx, vy: -520, r: 22, t: 0 });
-      sfx('rock_toss');
-      // B6 预警语言统一：抛石落点也画一个收缩预警圈（与 Boss 陨石同款，t≈0.80s 正好是石头落地时间）
-      G.warnRings.push({ x: clamp(sx + vx * 0.80, 40, P_MAX_X), t: 0.80, tMax: 0.80, r: 56, kind: 'rock', dropped: true });
-      addFx('dust', m.x + m.face * 30, GY - 40, { w: 90, h: 80, dur: 0.25, add: false, alpha: 0.7 });
+    if (D.ai === 'ranged') {
+      // 地面远程吐弹（毒囊蛙毒液弹 / 岩甲投掷兵沙岩弹）
+      spawnOrb(m.x + m.face * 26, GY - D.hh - 30, m.face * 340, D.orbKind || 'void', D.projCol || 'rgba(255,170,90,');
       return;
     }
-    // 铁狼/近战爪击
+    // 近战爪击 / 冲锋撞击
     addFx('hit_red', m.x + m.face * 40, GY - 46, { w: 110, h: 110, dur: 0.22, add: true, alpha: 0.8 });
     if (Math.abs(p.x - (m.x + m.face * 46)) < 62 && Math.abs(GY - p.y) < 80) hitPlayer(1, m.x, 'h');
   }
@@ -1357,7 +1577,7 @@
     // 出场演出（P0-1）：1.2s 内镜头从当前位右推到 BOSS_CAM，期间锁输入、冻结世界（见 update），
     // 演出结束时 Boss 立绘 / 弹幕生成点(b.x-84) / 冲击波生成点(b.x-96) 全部落在画布内
     var bz = (G.map.zones && G.map.zones[G.map.zones.length - 1]) || { name: 'BOSS 房' };
-    G.cine = { t: 0, dur: CINE_DUR, from: G.cam, to: clamp(BOSS_CAM, 0, WORLD_W - W), zoneName: bz.name, sub: 'BOSS · ' + b.def.name + '  ' + (b.def.sub || ''), color: b.def.color || '#ffd166' };   // A5：出场大字（区域名 + Boss 名）
+    G.cine = { t: 0, dur: CINE_DUR, from: G.cam, to: clamp(BOSS_CAM, 0, WORLD_W - W), zoneName: bz.name, sub: b.def.name + (b.def.sub ? ' · ' + b.def.sub : ''), color: b.def.color || '#ffd166' };   // A5：出场大字（区域名 + Boss 名）
     G.banner = null;   // BUG-03：Boss 出场大字期间压掉跨区横幅，避免两条横幅抢同一位置
     var p = G.player;
     if (p) { p.vx = 0; if (p.rolling) { p.rolling = false; p.rollT = 0; } }
@@ -1368,30 +1588,33 @@
   }
   function startBossAttack(name) {
     var b = G.boss;
-    b.action = name; b.state = 'windup'; b.t = 0.75; b.bigT = 0.0; b.bigDur = 0.75;
-    addText(b.x - 90, GY - 300, ATTACK_TITLE[name] || '', b.def.color, 30);
-    sfx(TELE_SFX[name] || 'boss');
+    var sk = BOSS_SKILLS[name];
+    var wu = (sk && sk.windup) || 0.75;
+    b.action = name; b.state = 'windup'; b.t = wu; b.bigT = 0.0; b.bigDur = wu;
+    addText(b.x - 90, GY - 300, sk ? sk.name : (ATTACK_TITLE[name] || ''), b.def.color, 30);
+    sfx((sk && sk.sfx) || TELE_SFX[name] || 'boss');
   }
   function pickBossAttack() {
     // B5：加权读招（按距离 / 是否滞空 / 护盾冷却 / 上一次招式），狂暴阶段换整张招式表
+    // 专属技能（BOSS_SKILLS）按 sk.pick 计权：far 玩家远时更爱出 / near 玩家近时更爱出 / any 不挑
     var b = G.boss, p = G.player;
     var table = (b.enraged && b.def.attacksEnraged) ? b.def.attacksEnraged : b.def.attacks;
     var dist = Math.abs(p.x - b.x), air = (GY - p.y) > 90;
     var w = {};
     table.forEach(function (n) {
-      var v = 1;
-      if (b.id === 'magma') {
+      var v = 1, sk = BOSS_SKILLS[n];
+      if (sk) {
+        if (sk.pick === 'far') v = dist > 420 ? 2.0 : 0.5;
+        else if (sk.pick === 'near') v = dist < 480 ? 2.1 : 0.45;
+        if (air && (sk.kind === 'spikes' || sk.kind === 'breath')) v *= 1.3;
+      } else {
         if (n === 'wave') v = dist < 460 ? 2.2 : 0.8;
         else if (n === 'meteor') v = dist > 420 ? 1.8 : 1.0;
         else if (n === 'summon') v = dist > 560 ? 1.6 : 0.35;
-        if (air && n === 'meteor') v *= 0.6;
-        if (b.enraged) { if (n === 'wave') v *= 1.3; if (n === 'meteor' && air) v *= 1.5; }
-      } else {
-        if (n === 'sweep') v = dist < 480 ? 2.2 : 0.9;
+        else if (n === 'sweep') v = dist < 480 ? 2.2 : 0.9;
         else if (n === 'barrage') v = dist > 430 ? 2.0 : 0.9;
         else if (n === 'shield') v = (b.shieldCd > 0 || b.shield) ? 0 : 1.0;
-        else if (n === 'summon') v = dist > 560 ? 1.4 : 0.4;
-        if (air && n === 'sweep') v *= 1.4;
+        if (air && (n === 'meteor' || n === 'sweep')) v *= 1.4;
       }
       if (n === b.lastAction) v *= 0.12;                          // 刚出过的招大幅降权
       if (n === b.lastTwo[0] && n !== b.lastAction) v *= 0.6;     // 避免 A→B→A 背板循环
@@ -1401,11 +1624,11 @@
     for (k in w) tot += w[k];
     var r = rng() * tot, chosen = table[0];
     if (tot > 0) { for (k in w) { r -= w[k]; if (r <= 0) { chosen = k; break; } } }
-    if (b.id === 'void' && chosen === 'shield' && (b.shieldCd > 0 || b.shield)) chosen = 'barrage';
+    if (chosen === 'shield' && (b.shieldCd > 0 || b.shield)) chosen = table[0];
     // 硬规则：同一张表里还有别的可出招时，绝不连续两轮重复同一招（权重只决定「更倾向出什么」，背板循环不成立）
     if (chosen === b.lastAction) {
       var cand = [], ct = 0, n3;
-      for (n3 in w) { if (n3 !== chosen && w[n3] > 0 && !(b.id === 'void' && n3 === 'shield' && (b.shieldCd > 0 || b.shield))) { cand.push(n3); ct += w[n3]; } }
+      for (n3 in w) { if (n3 !== chosen && w[n3] > 0 && !(n3 === 'shield' && (b.shieldCd > 0 || b.shield))) { cand.push(n3); ct += w[n3]; } }
       if (cand.length && ct > 0) {
         var r2 = rng() * ct, ch2 = cand[0];
         for (k = 0; k < cand.length; k++) { r2 -= w[cand[k]]; if (r2 <= 0) { ch2 = cand[k]; break; } }
@@ -1426,10 +1649,10 @@
     if (b.shield) { b.shieldT -= dt; if (b.shieldT <= 0) b.shield = false; }
     b.shieldCd = Math.max(0, (b.shieldCd || 0) - dt);
     b.introT = Math.max(0, b.introT - dt);
-    b.face = G.player.x < b.x ? -1 : 1;
+    if (b.state !== 'cast') b.face = G.player.x < b.x ? -1 : 1;   // 出招中锁朝向：吐息/弹幕方向与关键帧一致
     if (b.state === 'windup') {
       b.t -= dt; b.bigT += dt;
-      if (b.t <= 0) { b.state = 'cast'; b.t = 0.35; executeBossAttack(b.action); }
+      if (b.t <= 0) { var csk = BOSS_SKILLS[b.action]; b.state = 'cast'; b.t = (csk && csk.cast) || 0.35; executeBossAttack(b.action); }
     } else if (b.state === 'cast') {
       b.t -= dt;
       if (b.t <= 0) {
@@ -1452,6 +1675,8 @@
   }
   function executeBossAttack(name) {
     var b = G.boss, p = G.player;
+    var sk = BOSS_SKILLS[name];
+    if (sk) { castBossSkill(b, sk); return; }      // 6 只新 Boss：专属技能（见 BOSS_SKILLS / castBossSkill）
     if (name === 'meteor') {
       var offs = b.enraged ? [-170, -60, 60, 170] : [-90, 0, 90];
       for (var i = 0; i < offs.length; i++) {
@@ -1461,17 +1686,17 @@
       }
       sfx('meteor_warn');   // 落点圈生成（0.95s 反应窗口起点）；每轮只播一次，不逐圈叠
     } else if (name === 'wave') {
-      spawnWave(b.x - 96, b.face, 420, 'lava');
-      if (b.enraged) after(0.45, function () { if (b && !b.dead) spawnWave(b.x - 96, b.face, 460, 'lava'); }, 'b');
+      spawnWave(b.x - 96, b.face, 420, b.def.waveKind || 'lava');
+      if (b.enraged) after(0.45, function () { if (b && !b.dead) spawnWave(b.x - 96, b.face, 460, b.def.waveKind || 'lava'); }, 'b');
     } else if (name === 'summon') {
-      if (b.id === 'magma') { spawnMob('golem', b.x - 170); spawnMob('wolf', b.x - 250); }
-      else { spawnMob('cultist', b.x - 180); spawnMob('drone', b.x - 240); }
+      var mk = b.def.minion || 'hyena';
+      spawnMob(mk, b.x - 170); spawnMob(mk, b.x - 250);
     } else if (name === 'barrage') {
-      var spd = b.enraged ? 470 : 410;
-      spawnOrb(b.x - 84, GY - 70, -spd, 'void');
-      after(0.22, function () { if (b && !b.dead) spawnOrb(b.x - 84, GY - 70, -spd, 'void'); }, 'b');
-      spawnOrb(b.x - 84, GY - 132, -spd, 'void');
-      if (b.enraged) after(0.44, function () { if (b && !b.dead) spawnOrb(b.x - 84, GY - 70, -spd, 'void'); }, 'b');
+      var spd = b.enraged ? 470 : 410, oc = b.def.orbCol, ok = b.def.orbKind || 'void';
+      spawnOrb(b.x - 84, GY - 70, -spd, ok, oc);
+      after(0.22, function () { if (b && !b.dead) spawnOrb(b.x - 84, GY - 70, -spd, ok, oc); }, 'b');
+      spawnOrb(b.x - 84, GY - 132, -spd, ok, oc);
+      if (b.enraged) after(0.44, function () { if (b && !b.dead) spawnOrb(b.x - 84, GY - 70, -spd, ok, oc); }, 'b');
     } else if (name === 'sweep') {
       spawnWave(b.x - 96, b.face, 560, 'sweep');
       if (b.enraged) after(0.55, function () { if (b && !b.dead) spawnWave(b.x - 96, b.face, 620, 'sweep'); }, 'b');
@@ -1480,7 +1705,126 @@
       addFx('ring_white', b.x - 86, GY - 120, { w: 300, h: 300, dur: 0.4, add: true });
       sfx('shieldup');
     }
-    if (b.id === 'magma' && name === 'meteor') { addFx('dust', b.x - 86, GY + 2, { w: 240, h: 110, dur: 0.4, ground: true, add: false }); }
+    if (name === 'meteor') { addFx('dust', b.x - 86, GY + 2, { w: 240, h: 110, dur: 0.4, ground: true, add: false }); }
+  }
+  // ==================== Boss 专属技能：出招 + 场地物更新 ====================
+  // 场地物统一放 G.haz（吐息 / 地刺 / 地池 / 沙卷风 / 爆环），由 updateHazards / drawHazards 处理
+  function castBossSkill(b, sk) {
+    var p = G.player, dir = b.face, bx = b.x - 86;
+    // 配色：显式 style → 弹种 orb（弹幕/抛物线弹技能只写了 orb）→ 落池配色 → 兜底 fire
+    var style = sk.style || sk.orb || (sk.pool && sk.pool.style) || 'fire', pal = SKILL_PAL[style] || SKILL_PAL.fire;
+    var i, xmin = arenaLeft() + 30, xmax = P_MAX_X - 10;
+    if (sk.kind === 'breath') {
+      var my = GY - (b.def.targetH || 300) * 0.52;
+      G.haz.push({ kind: 'breath', x: bx + dir * 96, y: my, dir: dir, len: sk.len || 560, h: sk.h || 110, t: 0, dur: sk.dur || 0.9, style: style, seed: rng() * 10, pt: 0 });
+      addFx('ring_white', bx + dir * 110, my, { w: 170, h: 170, dur: 0.24, add: true, alpha: 0.8 });
+      shake(0.22, 6);
+    } else if (sk.kind === 'tornado') {
+      var n1 = sk.n || 2;
+      for (i = 0; i < n1; i++) {
+        (function (ii) {
+          var tx = clamp(bx + dir * (110 + ii * 150), xmin, xmax);
+          after(0.3 * ii, function () {
+            if (!b || b.dead || G.boss !== b) return;
+            G.haz.push({ kind: 'tornado', x: tx, vx: dir * (sk.spd || 300), t: 0, dur: sk.dur || 2.4, h: sk.h || 170, style: style, seed: rng() * 10 });
+          }, 'b');
+        })(i);
+      }
+      addFx('dust', bx, GY + 2, { w: 230, h: 110, dur: 0.4, ground: true, add: false });
+    } else if (sk.kind === 'spikes') {
+      var n2 = sk.n || 4, sp = sk.spread || 78, half = ((n2 - 1) * sp) / 2;
+      var base = sk.center === 'boss' ? bx + dir * 180 : clamp(p.x, xmin + half, xmax - half);
+      for (i = 0; i < n2; i++) {
+        var sx = clamp(base + (i - (n2 - 1) / 2) * sp, xmin, xmax);
+        G.haz.push({ kind: 'spike', x: sx, w: sk.w || 58, t: 0, delay: (sk.delay || 0.72) + i * (sk.stagger || 0), grow: 0.16, hold: sk.hold || 0.5, fade: 0.22, style: style, hgt: sk.hgt || 96, seed: rng() * 10 });
+      }
+      sfx('meteor_warn');
+    } else if (sk.kind === 'pool') {
+      var px0 = clamp(p.x, xmin + 70, xmax - 70);
+      G.haz.push({ kind: 'pool', x: px0, w: sk.w || 210, t: 0, dur: sk.dur || 3.6, style: style, tick: 0, tickIv: sk.tickIv || 0.7, pull: sk.pull || 0, seed: rng() * 10 });
+      G.haz.push({ kind: 'burst', x: px0, y: GY - 18, t: 0, dur: 0.32, style: style, r0: 20, r1: (sk.w || 210) * 0.55 });
+      addFx('dust', px0, GY + 2, { w: 220, h: 100, dur: 0.4, ground: true, add: false });
+      sfx('meteor_warn');
+    } else if (sk.kind === 'meteor') {
+      var offs = sk.offs || (b.enraged ? [-170, -60, 60, 170] : [-90, 0, 90]);
+      for (i = 0; i < offs.length; i++) {
+        var wx = clamp(p.x + offs[i] + rand(-14, 14), xmin + 40, xmax - 40);
+        G.warnRings.push({ x: wx, t: 0.95, tMax: 0.95, r: 70, kind: 'meteor', style: style,
+          pool: sk.poolStyle ? { style: sk.poolStyle, w: sk.poolW || 130, dur: sk.poolDur || 2.2 } : null });
+      }
+      sfx('meteor_warn');
+      addFx('dust', bx, GY + 2, { w: 240, h: 110, dur: 0.4, ground: true, add: false });
+    } else if (sk.kind === 'wave') {
+      spawnWave(bx + dir * 14, dir, sk.spd || 520, style);
+      if (sk.dbl && b.enraged) after(0.45, function () { if (b && !b.dead) spawnWave(b.x - 86 + b.face * 14, b.face, sk.spd || 520, style); }, 'b');
+    } else if (sk.kind === 'stomp') {
+      var spd3 = sk.spd || 520;
+      spawnWave(bx, -1, spd3, style); spawnWave(bx, 1, spd3 * 0.85, style);
+      G.haz.push({ kind: 'burst', x: bx, y: GY - 20, t: 0, dur: 0.32, style: style, r0: 30, r1: 210 });
+      addFx('dust', bx, GY + 2, { w: 320, h: 150, dur: 0.45, ground: true, add: false });
+      addParts(bx, GY - 16, 18, pal.parts, { spd1: 360, up: 220 });
+      shake(0.3, 12); sfx('explode');
+    } else if (sk.kind === 'orbs') {
+      var n3 = sk.n || 3, ys = sk.ys || [-70, -130, -190], spdO = (b.enraged ? 1.12 : 1) * (sk.spd || 430);
+      for (i = 0; i < n3; i++) {
+        spawnOrb(bx + dir * 16, GY + ys[i % ys.length], dir * spdO, sk.orb || 'fire', pal.b, { r: 17, wobY: sk.wob || 0, ph: i * 1.9 });
+      }
+      if (b.enraged) after(0.26, function () {
+        if (b && !b.dead) spawnOrb(b.x - 86 + b.face * 16, GY + ys[0], b.face * spdO, sk.orb || 'fire', pal.b, { r: 17, wobY: sk.wob || 0, ph: 1.3 });
+      }, 'b');
+    } else if (sk.kind === 'lob') {
+      var T = sk.T || 1.05, g = 1300, n4 = sk.n || 3, spr = sk.spread || 80;
+      var ox = bx + dir * 30, oy2 = GY - (b.def.targetH || 300) * 0.55;
+      for (i = 0; i < n4; i++) {
+        var tx2 = clamp(p.x + (i - (n4 - 1) / 2) * spr + rand(-12, 12), xmin + 30, xmax - 30);
+        var vx2 = (tx2 - ox) / T;
+        var vy2 = ((GY - 16) - oy2 - 0.5 * g * T * T) / T;
+        spawnOrb(ox, oy2, vx2, sk.orb || 'sand', pal.b, { vy: vy2, grav: g, r: sk.r || 18, pool: sk.pool || null });
+      }
+    } else if (sk.kind === 'summon') {
+      var mk = sk.mob || b.def.minion || 'hyena', n5 = sk.n || 2;
+      for (i = 0; i < n5; i++) spawnMob(mk, clamp(bx - 150 - i * 90, xmin + 20, xmax));
+      addFx('ring_white', bx - 120, GY - 60, { w: 220, h: 120, dur: 0.3, add: true, alpha: 0.7 });
+    }
+  }
+  // 场地物逐帧更新 + 命中判定
+  function updateHazards(dt) {
+    var p = G.player; if (!p) return;
+    for (var i = G.haz.length - 1; i >= 0; i--) {
+      var z = G.haz[i]; z.t += dt;
+      if (z.kind === 'breath') {
+        if (z.t > z.dur) { G.haz.splice(i, 1); continue; }
+        var pal = SKILL_PAL[z.style] || SKILL_PAL.fire;
+        var x0 = Math.min(z.x, z.x + z.dir * z.len), x1 = Math.max(z.x, z.x + z.dir * z.len);
+        if (!p.dead && z.t > 0.06 && p.x > x0 - 8 && p.x < x1 + 8 && p.y > GY - z.h) hitPlayer(1, z.x, 'h');
+        z.pt -= dt;
+        if (z.pt <= 0) { z.pt = 0.045; addParts(z.x + z.dir * rand(40, z.len * 0.92), GY - rand(8, z.h * 0.9), 2, pal.parts, { spd1: 200, up: 120, life: 0.4, grav: 200 }); }
+      } else if (z.kind === 'spike') {
+        var tt = z.t, d = z.delay;
+        if (tt > d && tt < d + z.grow + z.hold + 0.05) {
+          if (!p.dead && Math.abs(p.x - z.x) < z.w * 0.42 && p.y > GY - z.hgt * 0.82) hitPlayer(1, z.x, 'v');
+        }
+        if (tt > d + z.grow + z.hold + z.fade) G.haz.splice(i, 1);
+      } else if (z.kind === 'pool') {
+        if (z.t > z.dur) { G.haz.splice(i, 1); continue; }
+        var inz = !p.dead && Math.abs(p.x - z.x) < z.w * 0.46 && p.y > GY - 26;
+        if (inz && (z.style === 'web' || z.style === 'ice')) p.webSlowT = Math.max(p.webSlowT || 0, 0.3);
+        if (inz && z.style !== 'web') {
+          z.tick -= dt;
+          if (z.tick <= 0) { z.tick = z.tickIv || 0.7; hitPlayer(1, z.x, 'h'); }
+        }
+        if (z.pull && !p.dead) {
+          var dxz = z.x - p.x;
+          if (Math.abs(dxz) > 6 && Math.abs(dxz) < z.w * 1.7) p.x = clamp(p.x + sgn(dxz) * z.pull * dt * clamp(Math.abs(dxz) / 80, 0.25, 1), arenaLeft(), P_MAX_X);
+        }
+      } else if (z.kind === 'tornado') {
+        z.x += z.vx * dt;
+        if (z.t > z.dur || z.x < arenaLeft() - 50 || z.x > P_MAX_X + 120) { G.haz.splice(i, 1); continue; }
+        if (!p.dead && Math.abs(p.x - z.x) < 42 && p.y > GY - z.h * 0.82) hitPlayer(1, z.x, 'h');
+      } else if (z.kind === 'burst') {
+        if (z.t > z.dur) G.haz.splice(i, 1);
+      } else { G.haz.splice(i, 1); }
+    }
   }
   // 返回是否真正造成伤害：护盾挡住 / 已死 / 未唤醒 → false，调用方据此决定是否计命中、回能、加连击
   function damageBoss(d, byUlt) {
@@ -1516,7 +1860,7 @@
     var b = G.boss; if (!b || b.dead) return;
     b.dead = true; b.deadT = 0; b.shield = false; b.stunT = 0;
     clearTimers('b');
-    G.orbs.length = 0; G.waves.length = 0; G.warnRings.length = 0; G.meteors.length = 0; G.rocks.length = 0;
+    G.orbs.length = 0; G.waves.length = 0; G.warnRings.length = 0; G.meteors.length = 0; G.rocks.length = 0; G.haz.length = 0;
     for (var i = 0; i < G.mobs.length; i++) { if (!G.mobs[i].dead) { G.mobs[i].dead = true; G.mobs[i].deadT = 0; } }
     var hx = b.x - 86, hy = GY - 120;
     addFx('lava_explosion', hx, hy, { w: 520, h: 520, dur: 0.9, add: true, s0: 0.4, s1: 1.3 });
@@ -1529,20 +1873,47 @@
   }
 
   // ==================== 弹幕 / 冲击波 / 落石 ====================
-  function spawnOrb(x, y, vx, kind) {
-    G.orbs.push({ x: x, y: y, vx: vx, r: 15, kind: kind, t: 0 });
+  function spawnOrb(x, y, vx, kind, col, opt) {
+    // opt：vy 初速 / grav 重力 / r 半径 / wobY 上下摆动幅度 / pool 落地后留下的地池 —— 抛物线弹（沙岩弹/蛛丝弹）用
+    opt = opt || {};
+    G.orbs.push({ x: x, y: y, y0: y, vx: vx, vy: opt.vy || 0, grav: opt.grav || 0, r: opt.r || 15, kind: kind, col: col, t: 0,
+      wobY: opt.wobY || 0, ph: opt.ph || 0, pool: opt.pool || null });
     sfx('orb_fire');
   }
   function spawnWave(x, dir, spd, kind) {
     G.waves.push({ x: x, vx: dir * spd, kind: kind, t: 0 });
-    addFx(kind === 'lava' ? 'dust' : 'purple_smoke', x, GY - (kind === 'lava' ? 10 : 60), { w: 170, h: 120, dur: 0.3, add: false, alpha: 0.7 });
-    sfx(kind === 'lava' ? 'wave_fire' : 'sweep_fire');
+    if (kind === 'lava' || kind === 'fire') addFx('dust', x, GY - 10, { w: 170, h: 120, dur: 0.3, add: false, alpha: 0.7 });
+    else if (kind === 'sweep' || kind === 'void') addFx('purple_smoke', x, GY - 60, { w: 170, h: 120, dur: 0.3, add: false, alpha: 0.7 });
+    else addFx('dust', x, GY + 2, { w: 170, h: 100, dur: 0.3, ground: true, add: false, alpha: 0.7 });
+    sfx(kind === 'lava' || kind === 'fire' ? 'wave_fire' : 'sweep_fire');
+  }
+  // 弹幕命中/落地的小爆环（按弹种配色）
+  function orbBurstFx(kind, x, y, big) {
+    var pal = SKILL_PAL[kind] || SKILL_PAL.fire;
+    G.haz.push({ kind: 'burst', x: x, y: y, t: 0, dur: big ? 0.3 : 0.22, style: kind, r0: 8, r1: big ? 84 : 54 });
+    addParts(x, y, big ? 10 : 5, pal.parts, { spd1: 220 });
+    if (kind === 'void') addFx('purple_smoke', x, y, { w: 120, h: 120, dur: 0.28, add: true });
   }
   function updateProjectiles(dt) {
     var p = G.player, b = G.boss, i, o;
     // 弹幕
     for (i = G.orbs.length - 1; i >= 0; i--) {
       o = G.orbs[i]; o.t += dt; o.x += o.vx * dt;
+      if (o.wobY) o.y = o.y0 + Math.sin(o.t * 6.5 + o.ph) * o.wobY;     // 毒液/酸液弹：波浪飞行
+      if (o.grav) {
+        o.vy += o.grav * dt; o.y += o.vy * dt;
+        if (o.y >= GY - 14 && o.vy > 0) {
+          // 抛物线弹落地：炸开 + 可能留下一滩地池
+          var lp = SKILL_PAL[o.kind] || SKILL_PAL.fire;
+          addFx('dust', o.x, GY + 2, { w: 150, h: 84, dur: 0.32, ground: true, add: false });
+          G.haz.push({ kind: 'burst', x: o.x, y: GY - 18, t: 0, dur: 0.26, style: o.kind, r0: 12, r1: 92 });
+          addParts(o.x, GY - 14, 10, lp.parts, { spd1: 280, up: 140 });
+          if (o.pool) G.haz.push({ kind: 'pool', x: clamp(o.x, arenaLeft() + 50, P_MAX_X - 50), w: o.pool.w || 140, t: 0, dur: o.pool.dur || 2.4, style: o.pool.style || o.kind, tick: 0, tickIv: 0.8, pull: 0, seed: rng() * 10 });
+          sfx('break');
+          if (!p.dead && Math.abs(p.x - o.x) < 62 && (GY - p.y) < 76) hitPlayer(1, o.x, 'v');
+          G.orbs.splice(i, 1); continue;
+        }
+      }
       if (o.x < G.cam - 120 || o.x > G.cam + W + 200) { G.orbs.splice(i, 1); continue; }
       if (o.friendly) {
         // C1 强化「反弹」：被反弹的弹幕飞向 Boss，命中造成 12 点伤害
@@ -1562,7 +1933,7 @@
         var before = p.hp;
         hitPlayer(1, o.x, 'h');
         if (p.hp < before || p.invuln > 0 || inRollDodge(p)) {
-          addFx(o.kind === 'void' ? 'purple_smoke' : 'sparks_gold', o.x, o.y, { w: 120, h: 120, dur: 0.28, add: true });
+          orbBurstFx(o.kind, o.x, o.y, false);
           G.orbs.splice(i, 1);
         }
       }
@@ -1572,11 +1943,8 @@
       var w = G.waves[i]; w.t += dt; w.x += w.vx * dt;
       if (w.x < G.cam - 200 || w.x > G.cam + W + 200) { G.waves.splice(i, 1); continue; }
       if (!p.dead) {
-        if (w.kind === 'lava') {
-          if (Math.abs(w.x - p.x) < 52 && (GY - p.y) < 46) hitPlayer(1, w.x, 'h');
-        } else {
-          if (Math.abs(w.x - p.x) < 56 && (GY - p.y) < 104) hitPlayer(1, w.x, 'h');
-        }
+        var wh = WAVE_H[w.kind] || 104, ww = w.kind === 'lava' ? 52 : 56;
+        if (Math.abs(w.x - p.x) < ww && (GY - p.y) < wh) hitPlayer(1, w.x, 'h');
       }
     }
     // 落石预警圈：收缩到 METEOR_FALL(≈0.642s，正好是落石从 y=-60 落到地面的时间) 时就开始落石，
@@ -1586,17 +1954,28 @@
       var rkind = r.kind || 'meteor';
       if (rkind === 'meteor' && !r.dropped && r.t <= METEOR_FALL) {
         r.dropped = true;
-        G.meteors.push({ x: r.x, y: -60, vy: 1000, r: 26 });
+        r.hinted = false;
+        G.meteors.push({ x: r.x, y: -60, vy: 1000, r: 26, style: r.style || 'fire', pool: r.pool || null });
         // BUG-08：落石启程（约 0.642s 后砸地）这一刻给「该跳了」信号：圈提亮 + 扩散亮环 + 「跳！」。
-        // 看到后 0.12~0.46s 内起跳落在安全窗内（跳跃 0.7s，h>112 的区间约在砸地前 0.18~0.52s）；不改伤害/跳窗数值
-        addText(r.x, GY - 96, '跳！', '#ffe066', 40);
+        // 多圈同落时只给离玩家最近的那一圈提示（见下方统一处理），避免满屏文字糊成一团
       }
       if (r.t <= 0) G.warnRings.splice(i, 1);
     }
+    // 只给离玩家最近、刚落下的那一圈一个「跳！」提示（上一圈提示还在就不重复弹）；主题落石（r.style）由 drawWarnings 画小字「跳」
+    var hintR = null, hintD = 1e9, hintedAlive = false;
+    for (i = 0; i < G.warnRings.length; i++) {
+      var hr = G.warnRings[i];
+      if ((hr.kind || 'meteor') !== 'meteor') continue;
+      if (hr.hinted && hr.dropped) hintedAlive = true;
+      if (hr.dropped && !hr.hinted && !hr.style) {
+        var hd = Math.abs(hr.x - p.x); if (hd < hintD) { hintD = hd; hintR = hr; }
+      }
+    }
+    if (hintR && !hintedAlive) { hintR.hinted = true; addText(hintR.x, GY - 96, '跳！', '#ffe066', 40); }
     // 陨石下落
     for (i = G.meteors.length - 1; i >= 0; i--) {
       var mt = G.meteors[i]; mt.y += mt.vy * dt;
-      if (mt.y >= GY - 24) { G.meteors.splice(i, 1); meteorImpact(mt.x); }
+      if (mt.y >= GY - 24) { G.meteors.splice(i, 1); meteorImpact(mt.x, mt.style, mt.pool); }
     }
     // 抛石（岩甲兵）
     for (i = G.rocks.length - 1; i >= 0; i--) {
@@ -1611,12 +1990,22 @@
       }
     }
   }
-  function meteorImpact(x) {
-    addFx('lava_explosion', x, GY - 30, { w: 240, h: 240, dur: 0.5, add: true, s0: 0.6, s1: 1.1 });
-    addFx('lava_crack', x, GY + 6, { w: 200, h: 116, dur: 1.2, ground: true, add: true });
+  function meteorImpact(x, style, pool) {
+    style = style || 'fire';
+    var pal = SKILL_PAL[style] || SKILL_PAL.fire;
     addFx('dust', x, GY + 2, { w: 200, h: 110, dur: 0.45, ground: true, add: false });
-    addParts(x, GY - 20, 16, '#ff8a3d', { spd1: 380, up: 220 });
+    if (style === 'fire' || style === 'lava') {
+      addFx('lava_explosion', x, GY - 30, { w: 240, h: 240, dur: 0.5, add: true, s0: 0.6, s1: 1.1 });
+      addFx('lava_crack', x, GY + 6, { w: 200, h: 116, dur: 1.2, ground: true, add: true });
+    } else if (style === 'ice') {
+      addFx('impact_ice', x, GY - 30, { w: 240, h: 240, dur: 0.5, add: true, s0: 0.6, s1: 1.1 });
+    } else if (style === 'void') {
+      addFx('purple_smoke', x, GY - 30, { w: 240, h: 240, dur: 0.5, add: true });
+    }
+    G.haz.push({ kind: 'burst', x: x, y: GY - 24, t: 0, dur: 0.34, style: style, r0: 20, r1: 150 });
+    addParts(x, GY - 20, 16, pal.parts, { spd1: 380, up: 220 });
     shake(0.3, 10); sfx('explode');
+    if (pool) G.haz.push({ kind: 'pool', x: clamp(x, arenaLeft() + 40, P_MAX_X - 40), w: pool.w || 130, t: 0, dur: pool.dur || 2.2, style: pool.style || style, tick: 0, tickIv: 0.8, pull: 0, seed: rng() * 10 });
     var p = G.player;
     // 落石属于「垂直伤害」：翻滚不顶用，要跳起来躲（玩家高度离地 > 112 才安全）
     if (p && !p.dead && Math.abs(p.x - x) < 70 && (GY - p.y) < 112) hitPlayer(1, x, 'v');
@@ -1756,7 +2145,7 @@
 
   // ==================== 流程 + 阶段 B/C 关卡构建与交互 ====================
   function clearWorld() {
-    G.mobs.length = 0; G.orbs.length = 0; G.waves.length = 0; G.rocks.length = 0; G.warnRings.length = 0; G.meteors.length = 0; G.axes.length = 0;
+    G.mobs.length = 0; G.orbs.length = 0; G.waves.length = 0; G.rocks.length = 0; G.warnRings.length = 0; G.meteors.length = 0; G.axes.length = 0; G.haz.length = 0;
     G.platforms.length = 0; G.grapples.length = 0; G.interactables.length = 0;
     G.fx.length = 0; G.parts.length = 0; G.texts.length = 0; G.timers.length = 0;
     G.score = 0; G.coinCount = 0; G.coinBonus = 0; G.kills = 0; G.endT = 0; G.dyingT = 0;
@@ -1776,7 +2165,7 @@
   function buildLevel(map) {
     var i, pl, gp, o;
     for (i = 0; i < map.platforms.length; i++) { pl = map.platforms[i]; G.platforms.push({ x: pl.x, y: pl.y, w: pl.w, h: 16 }); }
-    for (i = 0; i < map.grapples.length; i++) { gp = map.grapples[i]; G.grapples.push({ x: gp.x, y: gp.y, t: 0 }); }
+    for (i = 0; i < (map.grapples || []).length; i++) { gp = map.grapples[i]; G.grapples.push({ x: gp.x, y: gp.y, t: 0 }); }
     for (i = 0; i < map.objects.length; i++) {
       o = map.objects[i];
       var it = { kind: o.kind, x: o.x, y: o.y == null ? GY : o.y, w: 0, h: 0, dead: false, open: false, pulled: false, animT: 0, gateRef: null, gateId: o.gate || 0, id: i };
@@ -1978,9 +2367,9 @@
       G.cam = BOSS_CAM; G.camTarget = BOSS_CAM; G.zoneIdx = G.map.zones.length - 1;
       G.boss.awake = true; G.boss.state = 'idle'; G.boss.t = 1.8; G.boss.introT = 0.6;
       buildArena(G.boss);
-      showBanner('招式练习', '1~6 强制出招 · G 无敌 · H 回满状态 · T 返回菜单', '#9fe8ff', 3.2);
+      showBanner('招式练习', '数字键 1~' + trainSkillList(G.boss).length + ' 强制出招 · G 无敌 · H 回满状态 · T 返回菜单', '#9fe8ff', 3.2);
     } else {
-      showBanner(G.map.zones[0].name, G.map.zones[0].sub, G.map.accent, 2.2);
+      showBanner(G.map.zones[0].name, G.map.sub, G.map.accent, 2.2);
     }
     saveState();
   }
@@ -2010,7 +2399,18 @@
   }
   function computeBossScales(b) {
     var sc = {};
-    ['idle', 'windup', 'slam', 'rise', 'shield', 'hurt', 'enrage', 'burst'].forEach(function (st) {
+    // flatScale：新 6 只 Boss 的 7 帧都是同尺寸画布 → 用一个统一缩放（以 idle 帧为基准），
+    // 避免「每个状态各自缩放到 targetH」导致换招时 Boss 忽大忽小（如蟾王 idle 0.90 / slam 0.98）
+    if (b.flatScale) {
+      var idv = b.frames.idle, iarr = Array.isArray(idv) ? idv : [idv];
+      var ihs = iarr.map(function (k) { return IMG[k] ? IMG[k].height : 100; }).sort(function (a, b2) { return a - b2; });
+      var base = clamp(b.targetH / (ihs[Math.floor(ihs.length / 2)] || 100), 0.6, 4.5);
+      ['idle', 'windup', 'slam', 'slam2', 'skillA', 'skillB', 'rise', 'shield', 'hurt', 'enrage', 'burst'].forEach(function (st) {
+        if (b.frames[st]) sc[st] = base;
+      });
+      return sc;
+    }
+    ['idle', 'windup', 'slam', 'slam2', 'skillA', 'skillB', 'rise', 'shield', 'hurt', 'enrage', 'burst'].forEach(function (st) {
       var v = b.frames[st]; if (!v) return;
       var arr = Array.isArray(v) ? v : [v];
       var hs = arr.map(function (k) { return IMG[k] ? IMG[k].height : 100; }).sort(function (a, b2) { return a - b2; });
@@ -2287,15 +2687,26 @@
   }
 
   // ==================== 更新 ====================
-  // C4：招式练习强制出招（虚空/熔岩没有对应招式时映射到等价招式）
+  // C4：招式练习强制出招（新 6 只 Boss 出自己的专属技能，最多 6 个；旧 2 只 Boss 仍用通用 6 招）
+  function trainSkillList(b) {
+    var d = b && b.def; if (!d) return TRAIN_ATTACKS;
+    if (d.attacks && d.attacks.length && BOSS_SKILLS[d.attacks[0]]) {
+      var list = d.attacks.slice();
+      (d.attacksEnraged || []).forEach(function (n) { if (list.indexOf(n) < 0) list.push(n); });
+      return list.slice(0, 6);
+    }
+    return TRAIN_ATTACKS;
+  }
+  function skillTitle(name) { var sk = BOSS_SKILLS[name]; return sk ? sk.name : (ATTACK_TITLE[name] || name); }
   function forceTrainAttack(i) {
     var b = G.boss; if (!b || b.dead) return;
-    var name = TRAIN_ATTACKS[i] || 'meteor';
-    if (b.id === 'magma') { if (name === 'barrage' || name === 'sweep') name = 'wave'; if (name === 'shield') name = 'summon'; }
-    else { if (name === 'meteor' || name === 'wave') name = 'barrage'; if (name === 'summon') name = 'shield'; }
-    b.action = name; b.state = 'windup'; b.t = 0.55; b.bigT = 0; b.bigDur = 0.55;
-    addText(b.x - 90, GY - 300, (ATTACK_TITLE[name] || name) + '（练习）', b.def.color, 30);
-    sfx(TELE_SFX[name] || 'boss');
+    var list = trainSkillList(b);
+    var name = list[i] || list[0] || 'meteor';
+    var sk = BOSS_SKILLS[name];
+    var wu = (sk && sk.windup) || 0.55;
+    b.action = name; b.state = 'windup'; b.t = wu; b.bigT = 0; b.bigDur = wu;
+    addText(b.x - 90, GY - 300, skillTitle(name) + '（练习）', b.def.color, 30);
+    sfx((sk && sk.sfx) || TELE_SFX[name] || 'boss');
   }
   // C2：结算时把本局金币存入局外账户（失败也记），用于工坊永久强化
   function settleMeta(win) {
@@ -2369,6 +2780,7 @@
       updateMobs(dt);
       updateBoss(dt);
       updateArena(dt);                                // Boss 战地形：裂隙喷发 / 平台
+      updateHazards(dt);                              // Boss 专属技能场地物：吐息 / 地刺 / 地池 / 沙卷风 / 爆环
       updateProjectiles(dt);
       updateInteractables(dt);
       updateTimers(dt);
@@ -2421,92 +2833,62 @@
   };
   function drawBackground(ctx) {
     var img = IMG[G.map.key]; if (!img) return;
-    var zs = G.map.zones || [];
-    var z = zs[G.zoneIdx] || {};
-    var par = z.par || { farA: 0.5, midA: 0.9, fog: 'rgba(70,95,140,0.20)', near: 'rgba(16,20,34,0.82)' };
-    var cam = G.cam, i;
-    var tint = SKY_TINT[(G.map.weather && G.map.weather.type) || 'none'] || ['rgba(10,14,32,0.58)', 'rgba(14,16,30,0.22)', 'rgba(6,8,16,0.52)'];
-    ctx.imageSmoothingEnabled = false;            // 像素风：最近邻放大，保持硬边像素块
-    // ---- 远景层（0.15）：像素地图放大铺满 + 压暗 ----
-    var fdw = 2560, fdh = 1440, fbx = -cam * 0.15, fby = -360;
-    ctx.save(); ctx.globalAlpha = par.farA;
-    ctx.drawImage(img, fbx, fby, fdw, fdh);
-    ctx.restore();
+    var tint = G.map.tint || ['rgba(10,14,32,0.58)', 'rgba(14,16,30,0.22)', 'rgba(6,8,16,0.52)'];
+    var fog = G.map.fog || 'rgba(70,95,140,0.20)';
+    ctx.imageSmoothingEnabled = false;
+    // ---- 侧视背景整幅铺满（1280×720，固定不动；地面/平台/角色在它之上滚动）----
+    ctx.drawImage(img, 0, 0, 1280, 720);
+    // 主题天光渐变（按地图 tint）
     var sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, tint[0]); sky.addColorStop(0.55, tint[1]); sky.addColorStop(1, tint[2]);
     ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-    // ---- 中景层（0.42）：像素主背景图（2048 宽 = 640 网格 ×3.2）----
-    var dw = 2048, dh = 1152;
-    var bx = Math.round(-cam * 0.42), by = (H - dh) / 2;
-    ctx.save(); ctx.globalAlpha = par.midA;
-    ctx.drawImage(img, bx, by, dw, dh);
-    ctx.restore();
-    // ---- 近景层（0.80）：像素废墟剪影（断墙 / 残柱 / 钢筋 / 零星窗灯，全部对齐 4px 像素格）----
-    var nearOff = Math.round(((cam * 0.80) % 260) / 4) * 4;
-    var baseY = GROUND_TOP + 8;
-    ctx.save();
-    for (i = -1; i < 7; i++) {
-      var idx = Math.floor((cam * 0.80) / 260) + i;
-      var nx = Math.round((i * 260 - nearOff) / 4) * 4;
-      var seedH = 72 + (((idx * 53) % 5) + 5) % 5 * 24;
-      var seedW = 64 + (((idx * 31) % 3) + 3) % 3 * 20;
-      ctx.fillStyle = par.near;
-      ctx.fillRect(nx, baseY - seedH, seedW, seedH);
-      ctx.fillRect(nx + 8, baseY - seedH - 12, Math.round(seedW * 0.32 / 4) * 4, 12);
-      if ((((idx * 17) % 3) + 3) % 3 === 0) ctx.fillRect(nx + Math.round(seedW * 0.62 / 4) * 4, baseY - seedH - 24, 8, 24);
-      if ((((idx * 23) % 4) + 4) % 4 === 1) ctx.fillRect(nx + seedW + 16, baseY - Math.round(seedH * 0.55 / 4) * 4, 12, Math.round(seedH * 0.55 / 4) * 4);
-      if ((((idx * 7) % 2) + 2) % 2 === 0) { ctx.fillStyle = 'rgba(255,190,110,0.16)'; ctx.fillRect(nx + Math.round(seedW * 0.3 / 4) * 4, baseY - Math.round(seedH * 0.72 / 4) * 4, 12, 16); }
-    }
-    ctx.restore();
-    // 雾带（贴着地面线，柔化近景底部）
-    var fog = ctx.createLinearGradient(0, GROUND_TOP - 130, 0, GROUND_TOP + 20);
-    fog.addColorStop(0, 'rgba(0,0,0,0)'); fog.addColorStop(1, par.fog);
-    ctx.fillStyle = fog; ctx.fillRect(0, GROUND_TOP - 130, W, 150);
-    // 光柱（3 道斜向柔光，缓慢漂移）
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (i = 0; i < 3; i++) {
-      var lx = ((i * 430 - cam * 0.22 + G.tGlobal * 6) % (W + 400) + (W + 400)) % (W + 400) - 200;
-      var lg = ctx.createLinearGradient(lx, 0, lx + 150, GROUND_TOP);
-      lg.addColorStop(0, 'rgba(255,224,170,0.11)'); lg.addColorStop(1, 'rgba(255,224,170,0)');
-      ctx.fillStyle = lg;
-      ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + 96, 0); ctx.lineTo(lx + 250, GROUND_TOP); ctx.lineTo(lx + 120, GROUND_TOP); ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
-    // 飘尘粒子（0.55 视差 + 上浮）
-    ctx.save();
-    for (i = 0; i < 26; i++) {
-      var dx2 = ((i * 173 + G.tGlobal * (14 + (i % 4) * 6) - cam * 0.55) % (W + 60) + (W + 60)) % (W + 60) - 30;
-      var dy2 = 180 + ((i * 97) % 330) + Math.sin(G.tGlobal * 0.9 + i) * 14;
-      ctx.globalAlpha = 0.16 + 0.2 * (0.5 + 0.5 * Math.sin(G.tGlobal * 1.6 + i * 1.3));
-      ctx.fillStyle = (i % 5 === 0) ? '#ffd9a0' : '#cfd8e6';
-      ctx.fillRect(dx2, dy2, 2 + (i % 3), 2 + (i % 2));
-    }
-    ctx.restore();
+    // 雾带（贴着地面线，柔化背景与地面交界）
+    var fogG = ctx.createLinearGradient(0, GROUND_TOP - 130, 0, GROUND_TOP + 20);
+    fogG.addColorStop(0, 'rgba(0,0,0,0)'); fogG.addColorStop(1, fog);
+    ctx.fillStyle = fogG; ctx.fillRect(0, GROUND_TOP - 130, W, 150);
     // 统一压暗，保证角色与弹幕可读
     var g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'rgba(8,12,16,0.14)'); g.addColorStop(0.5, 'rgba(8,12,16,0.06)'); g.addColorStop(1, 'rgba(6,10,12,0.46)');
+    g.addColorStop(0, 'rgba(8,12,16,0.12)'); g.addColorStop(0.5, 'rgba(8,12,16,0.05)'); g.addColorStop(1, 'rgba(6,10,12,0.46)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
 // ==================== 2D 像素地形（参考样例：亮草皮顶 + 沙土/砖石体 + 圆灌木/树）====================
   // 全部按 4px 像素格拼块绘制（离屏 canvas 缓存 + 最近邻），色板按地图分 3 套
   var PX = 4;
   var PXC = {};                             // 离屏像素缓存：key → canvas
-  var GROUND_PAL = {
-    // grass:[暗,中,亮,高光] 草皮 / rim 草皮底边暗绿 / base,light,dark 土体 / brick,brickHi,mortar 砖层 / pebble 小石子
-    map1: { grass: ['#2f7a3a', '#4fae3f', '#8fe04a', '#c8f76a'], rim: '#1c4426', base: '#c98f4e', light: '#e8b877', dark: '#8a5a2c', brick: '#8a4f24', brickHi: '#b0703a', mortar: '#3a2412', pebble: '#f2d49a' },
-    map2: { grass: ['#3f6f66', '#63a68c', '#9ed6b4', '#d6f2e2'], rim: '#23424a', base: '#9aa7ae', light: '#cfdae0', dark: '#5f6c78', brick: '#4a5a68', brickHi: '#71869a', mortar: '#1f2a34', pebble: '#f2f7fb' },
-    map3: { grass: ['#2b6a44', '#3f9a52', '#7bd65e', '#b8f07e'], rim: '#16382a', base: '#a8763f', light: '#d6a262', dark: '#6a4522', brick: '#6e4420', brickHi: '#96622f', mortar: '#2a180c', pebble: '#f0d089' }
+  // 9 套地形色板（grass=地表主色 4 阶 / rim 地表底边 / base,light,dark 土体或路面体 / brick,brickHi,mortar 砖石层 / pebble 碎石、铆钉、警示线等点缀色）
+  var THEME_PAL = {
+    // 旧 3 图（草皮 + 土 + 砖）
+    ruincity:  { grass: ['#2f7a3a', '#4fae3f', '#8fe04a', '#c8f76a'], rim: '#1c4426', base: '#c98f4e', light: '#e8b877', dark: '#8a5a2c', brick: '#8a4f24', brickHi: '#b0703a', mortar: '#3a2412', pebble: '#f2d49a' },
+    overpass:  { grass: ['#3f6f66', '#63a68c', '#9ed6b4', '#d6f2e2'], rim: '#23424a', base: '#9aa7ae', light: '#cfdae0', dark: '#5f6c78', brick: '#4a5a68', brickHi: '#71869a', mortar: '#1f2a34', pebble: '#f2f7fb' },
+    village:   { grass: ['#2b6a44', '#3f9a52', '#7bd65e', '#b8f07e'], rim: '#16382a', base: '#a8763f', light: '#d6a262', dark: '#6a4522', brick: '#6e4420', brickHi: '#96622f', mortar: '#2a180c', pebble: '#f0d089' },
+    // 新 6 图
+    highway:   { grass: ['#2c2c30', '#3e3e44', '#52525a', '#d8b84a'], rim: '#16161a', base: '#6a5a42', light: '#8a7452', dark: '#4a3e2c', brick: '#5a4a36', brickHi: '#6e5c44', mortar: '#241c14', pebble: '#9a8464' },
+    industrial:{ grass: ['#3e3a38', '#504a46', '#665e58', '#867a6e'], rim: '#241f1c', base: '#5a5048', light: '#6e6258', dark: '#3e362e', brick: '#544a40', brickHi: '#665a4e', mortar: '#241c16', pebble: '#b0a088' },
+    toxic:     { grass: ['#2a4a2c', '#3a5e38', '#4a7044', '#5e8454'], rim: '#162a18', base: '#3e4a2e', light: '#52603a', dark: '#28321a', brick: '#32401f', brickHi: '#42542a', mortar: '#16200e', pebble: '#9fe04a' },
+    frozen:    { grass: ['#c8dcee', '#dceaf6', '#eaf4fc', '#f8fcff'], rim: '#8aa8c0', base: '#7e96aa', light: '#96aebf', dark: '#547086', brick: '#5e7a90', brickHi: '#7290a6', mortar: '#2e4252', pebble: '#f8fcff' },
+    dunes:     { grass: ['#c8a068', '#d8b078', '#e8c088', '#f4d098'], rim: '#8a6a3e', base: '#c8a06a', light: '#d8b47c', dark: '#96763e', brick: '#8a6a3c', brickHi: '#a07c4a', mortar: '#4a3418', pebble: '#e8d0a0' },
+    metro:     { grass: ['#33302c', '#403c36', '#4e4840', '#5c564c'], rim: '#1e1c18', base: '#4a443e', light: '#5a524a', dark: '#302a24', brick: '#3e3830', brickHi: '#504838', mortar: '#1c1812', pebble: '#e8c04a' }
   };
   var GRASS_PAL = {
-    map1: ['#2f7a3a', '#4fae3f', '#a6e85a'],
-    map2: ['#3f6f66', '#63a68c', '#b8e6cc'],
-    map3: ['#2b6a44', '#3f9a52', '#8fe072']
+    ruincity: ['#2f7a3a', '#4fae3f', '#a6e85a'],
+    overpass: ['#3f6f66', '#63a68c', '#b8e6cc'],
+    village: ['#2b6a44', '#3f9a52', '#8fe072'],
+    highway: ['#7a5a3a', '#a8825a', '#d8a86a'],
+    industrial: ['#5a3e2a', '#8a5a3a', '#ff9a4a'],
+    toxic: ['#2a6a3a', '#4fa84a', '#9fe04a'],
+    frozen: ['#8aa8c0', '#c0d8ea', '#f0f8ff'],
+    dunes: ['#a8844a', '#c8a86a', '#e8c888'],
+    metro: ['#2a4a3e', '#4a8a6e', '#8fe0b4']
   };
+  // 主题 → 地面形态（buildGroundTop / drawGround 用）
+  var GSTYLE_OF = { ruincity: 'grass', overpass: 'grass', village: 'grass', highway: 'asphalt', industrial: 'metal', toxic: 'moss', frozen: 'ice', dunes: 'sand', metro: 'tile' };
   function hash2(x, y) { var h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
-  // 地面「路面层」（y 505→606，101px ≈ 25 行）：0~5 行草皮（锯齿顶 + 垂落草根）→ 6~14 行沙土（带小石子）→ 15~24 行砖石
+  // 地面「路面层」（y 505→606，101px ≈ 25 行）：按地图 gstyle 画不同形态
+  // grass 草皮（旧 3 图）· asphalt 沥青路 · metal 钢板格栅 · moss 苔泥 · ice 冰雪 · sand 沙层 · tile 地铁地砖
   function buildGroundTop(id, variant) {
-    var p = GROUND_PAL[id] || GROUND_PAL.map1;
-    var cw = 128, ch = GY - GROUND_TOP;
+    var p = THEME_PAL[id] || THEME_PAL.highway;
+    var gs = GSTYLE_OF[id] || 'grass';
+    var cw = 128, ch = GROUND_BAND;
     var c = document.createElement('canvas'); c.width = cw; c.height = ch;
     var g = c.getContext('2d');
     g.fillStyle = p.base; g.fillRect(0, 0, cw, ch);
@@ -2516,24 +2898,87 @@
         rnd = hash2(cx + variant * 31, cy + 7);
         h = hash2(cx + variant * 17, 3);
         col = null;
-        if (cy === 0) col = rnd > 0.78 ? p.grass[2] : p.grass[3];                 // 草尖高光（锯齿亮边）
-        else if (cy === 1) col = h > 0.6 ? p.grass[3] : p.grass[2];
-        else if (cy === 2) col = rnd > 0.7 ? p.grass[2] : p.grass[1];
-        else if (cy === 3) col = rnd > 0.55 ? p.grass[1] : p.grass[0];
-        else if (cy === 4) col = p.grass[0];
-        else if (cy === 5) col = h > 0.62 ? p.grass[0] : p.rim;                    // 草皮底边 + 垂落草根
-        else if (cy === 6) col = h > 0.62 ? p.rim : (rnd > 0.5 ? p.dark : p.base);
-        else if (cy < 15) {                                                        // 沙土层：块面色差 + 小石子
-          col = rnd > 0.88 ? p.light : (rnd < 0.14 ? p.dark : p.base);
-          if (cy === 7 && rnd > 0.55) col = p.light;                               // 贴近草皮的亮边
-          if (hash2(cx * 3 + 1, cy * 5 + 2) > 0.985) col = p.pebble;               // 零星小石子
-        } else if (cy < rows - 1) {                                                // 砖石层：错缝砖
-          var br = Math.floor((cy - 15) / 3), by = (cy - 15) % 3;
-          var bx = (cx + (br % 2 ? 3 : 0)) % 6;
-          if (by === 2 || bx === 5) col = p.mortar;                                // 灰缝
-          else if (by === 0 && bx < 2) col = p.brickHi;                            // 砖顶高光
-          else col = rnd > 0.85 ? p.brickHi : p.brick;
-        } else col = p.mortar;
+        if (gs === 'grass') {
+          // 旧 3 图：草皮顶（锯齿 + 垂落草根）→ 土 → 错缝砖
+          if (cy === 0) col = rnd > 0.78 ? p.grass[2] : p.grass[3];
+          else if (cy === 1) col = h > 0.6 ? p.grass[3] : p.grass[2];
+          else if (cy === 2) col = rnd > 0.7 ? p.grass[2] : p.grass[1];
+          else if (cy === 3) col = rnd > 0.55 ? p.grass[1] : p.grass[0];
+          else if (cy === 4) col = p.grass[0];
+          else if (cy === 5) col = h > 0.62 ? p.grass[0] : p.rim;
+          else if (cy === 6) col = h > 0.62 ? p.rim : (rnd > 0.5 ? p.dark : p.base);
+          else if (cy < 15) {
+            col = rnd > 0.88 ? p.light : (rnd < 0.14 ? p.dark : p.base);
+            if (cy === 7 && rnd > 0.55) col = p.light;
+            if (hash2(cx * 3 + 1, cy * 5 + 2) > 0.985) col = p.pebble;
+          }
+        } else if (gs === 'asphalt') {
+          // 废土公路：混凝土路缘 → 掉漆黄线 → 沥青（裂纹）→ 砂石垫层
+          if (cy === 0) col = rnd > 0.5 ? p.grass[2] : p.grass[1];
+          else if (cy === 1) col = (cx % 12) < 6 ? p.grass[3] : p.grass[0];
+          else if (cy < 8) col = rnd > 0.93 ? p.rim : (rnd > 0.82 ? p.grass[2] : p.grass[0]);
+          else if (cy < 10) col = p.rim;
+          else if (cy < 15) {
+            col = rnd > 0.85 ? p.light : (rnd < 0.18 ? p.dark : p.base);
+            if (hash2(cx * 3 + 1, cy * 5 + 2) > 0.97) col = p.pebble;
+          }
+        } else if (gs === 'metal') {
+          // 工业废墟：钢板顶（铆钉）→ 钢体横纹 → 格栅
+          if (cy === 0) col = rnd > 0.55 ? p.grass[3] : p.grass[2];
+          else if (cy === 1) col = (cx % 8 === 2) ? p.pebble : p.grass[1];
+          else if (cy === 2) col = p.grass[0];
+          else if (cy === 3) col = p.rim;
+          else if (cy < 12) col = (cy % 3 === 0) ? p.dark : ((cx % 16 >= 14) ? p.rim : (rnd > 0.86 ? p.light : p.base));
+          else if (cy < 15) col = ((cx + cy) % 2 === 0) ? p.base : p.dark;
+        } else if (gs === 'moss') {
+          // 生化毒沼：苔藓 → 湿泥 → 深泥（荧光点）
+          if (cy === 0) col = rnd > 0.5 ? p.grass[3] : p.grass[2];
+          else if (cy === 1) col = h > 0.5 ? p.grass[2] : p.grass[1];
+          else if (cy === 2) col = rnd > 0.55 ? p.grass[1] : p.grass[0];
+          else if (cy === 3) col = h > 0.6 ? p.grass[0] : p.rim;
+          else if (cy === 4) col = p.rim;
+          else if (cy < 12) col = hash2(cx * 5 + 3, cy * 3 + 1) > 0.965 ? p.pebble : (rnd > 0.75 ? p.light : (rnd < 0.2 ? p.dark : p.base));
+          else if (cy < 25) col = rnd > 0.82 ? p.dark : (hash2(cx * 7, cy * 2) > 0.985 ? p.pebble : p.base);
+        } else if (gs === 'ice') {
+          // 核冬雪原：积雪 → 冰层（裂纹亮）→ 冰岩
+          if (cy === 0) col = rnd > 0.45 ? p.grass[3] : p.grass[2];
+          else if (cy === 1) col = p.grass[2];
+          else if (cy === 2) col = h > 0.5 ? p.grass[2] : p.grass[1];
+          else if (cy === 3) col = rnd > 0.75 ? p.grass[1] : p.grass[0];
+          else if (cy === 4) col = p.grass[0];
+          else if (cy === 5) col = h > 0.6 ? p.grass[0] : p.rim;
+          else if (cy < 10) col = rnd > 0.9 ? p.pebble : (h > 0.5 ? p.light : p.base);
+          else if (cy < 15) col = rnd > 0.86 ? p.pebble : (rnd < 0.2 ? p.dark : p.base);
+        } else if (gs === 'sand') {
+          // 沙海遗迹：亮沙脊 → 沙层横纹 → 砂岩砖（通用砖层）
+          if (cy === 0) col = rnd > 0.55 ? p.grass[3] : p.grass[2];
+          else if (cy === 1) col = h > 0.5 ? p.grass[2] : p.grass[1];
+          else if (cy === 2) col = rnd > 0.6 ? p.grass[1] : p.grass[0];
+          else if (cy < 13) col = (cy % 3 === 0) ? p.dark : (rnd > 0.8 ? p.light : p.base);
+          else if (cy < 15) col = p.dark;
+        } else if (gs === 'tile') {
+          // 地铁暗窟：黄色警示边 → 瓷砖格 → 暗垫层
+          if (cy === 0) col = (cx % 8) < 5 ? p.pebble : p.grass[1];
+          else if (cy === 1) col = p.grass[2];
+          else if (cy < 10) {
+            var ty = (cy - 2) % 4, tx = cx % 8;
+            if (ty === 3 || tx === 7) col = p.mortar;
+            else if (ty === 0 && tx < 4) col = p.brickHi;
+            else col = rnd > 0.85 ? p.light : p.base;
+          } else if (cy < 15) col = rnd > 0.8 ? p.dark : p.base;
+        }
+        // 通用：15 行以下错缝砖（gstyle != grass 未指定时也从此处补）
+        if (col == null && cy >= 15) {
+          if (cy >= rows - 1) col = p.mortar;
+          else {
+            var br = Math.floor((cy - 15) / 3), by = (cy - 15) % 3;
+            var bx2 = (cx + (br % 2 ? 3 : 0)) % 6;
+            if (by === 2 || bx2 === 5) col = p.mortar;
+            else if (by === 0 && bx2 < 2) col = p.brickHi;
+            else col = rnd > 0.85 ? p.brickHi : p.brick;
+          }
+        }
+        if (col == null) col = p.base;
         if (col) { g.fillStyle = col; g.fillRect(cx * PX, cy * PX, PX, PX); }
       }
     }
@@ -2541,8 +2986,8 @@
   }
   // 地底层（606→720）：暗土 + 石块（压暗的砖石）
   function buildGroundUnder(id) {
-    var p = GROUND_PAL[id] || GROUND_PAL.map1;
-    var cw = 128, ch = H - GY;
+    var p = THEME_PAL[id] || THEME_PAL.highway;
+    var cw = 128, ch = H - GY - GROUND_BAND;
     var c = document.createElement('canvas'); c.width = cw; c.height = ch;
     var g = c.getContext('2d');
     g.fillStyle = p.mortar; g.fillRect(0, 0, cw, ch);
@@ -2581,7 +3026,7 @@
   // 草飘动：沿脚线生成的像素草丛，随风（G.weather.wind）左右摆动，风越大摆幅越大
   function drawGrass(ctx, top, gy) {
     var cam = G.cam, w = G.weather, wind = w ? w.wind : 100;
-    var pal = GRASS_PAL[G.map.id] || GRASS_PAL.map1;
+    var pal = GRASS_PAL[G.map.theme] || GRASS_PAL.highway;
     var t = G.tGlobal;
     var start = Math.floor((cam - 40) / 26), end = Math.ceil((cam + W + 40) / 26);
     ctx.save();
@@ -2636,42 +3081,179 @@
     ctx.fillRect(Math.round((x - 18) / 4) * 4, Math.round((b - th - 78) / 4) * 4, 16, 8);  // 顶部亮斑
     ctx.fillRect(Math.round((x + 14) / 4) * 4, Math.round((b - th - 62) / 4) * 4, 12, 8);
   }
-  // B1：单向平台（参考样例：草皮顶 + 沙土 + 砖底的悬空草皮板；Boss 战平台按熔岩橙 / 虚空紫换色）
+  // B1：单向平台（9 种 pstyle 外观：slab 沥青路板 / girder 钢梁 / cap 菌盖 / ice 冰台 / rock 砂岩 / tile 站台砖 / concrete 水泥楼板 / bridge 桥板 / wood 木桥）
+  // 所有平台 20px 高，均用 4px 像素格拼块；Boss 战平台（pl.arena）沿用 Boss 主题色
+  function drawPlatSlab(ctx, x, y, w, i, pal, kind) {
+    var bx, hv;
+    if (kind === 'wood') {
+      // 旧图 3 木桥：草皮顶 + 横木板 + 暗底
+      for (bx = 0; bx < w; bx += 4) {
+        hv = hv2(bx, i);
+        ctx.fillStyle = hv > 0.7 ? pal.grass[2] : pal.grass[3]; ctx.fillRect(x + bx, y, 4, 4);
+        ctx.fillStyle = hv > 0.5 ? pal.grass[1] : pal.grass[0]; ctx.fillRect(x + bx, y + 4, 4, 4);
+        ctx.fillStyle = ((bx / 4) % 3 === 0) ? pal.dark : (hv > 0.6 ? pal.light : pal.base); ctx.fillRect(x + bx, y + 8, 4, 8);
+        ctx.fillStyle = pal.mortar; ctx.fillRect(x + bx, y + 16, 4, 4);
+      }
+      ctx.fillStyle = pal.mortar; ctx.fillRect(x + 12, y + 20, 8, 14); ctx.fillRect(x + w - 20, y + 20, 8, 14);
+      for (bx = 8; bx < w - 8; bx += 32) { ctx.fillStyle = pal.dark; ctx.fillRect(x + bx, y + 9, 3, 6); }
+    } else if (kind === 'bridge') {
+      // 旧图 2 高架桥板：冰青草顶 + 混凝土 + 钢梁底
+      for (bx = 0; bx < w; bx += 4) {
+        hv = hv2(bx, i);
+        ctx.fillStyle = hv > 0.7 ? pal.grass[2] : pal.grass[3]; ctx.fillRect(x + bx, y, 4, 4);
+        ctx.fillStyle = hv > 0.5 ? pal.grass[0] : pal.grass[1]; ctx.fillRect(x + bx, y + 4, 4, 4);
+        ctx.fillStyle = hv > 0.55 ? pal.light : pal.base; ctx.fillRect(x + bx, y + 8, 4, 4);
+        ctx.fillStyle = hv > 0.5 ? pal.base : pal.dark; ctx.fillRect(x + bx, y + 12, 4, 4);
+        ctx.fillStyle = pal.brick; ctx.fillRect(x + bx, y + 16, 4, 4);
+      }
+      for (bx = 10; bx < w - 10; bx += 24) { ctx.fillStyle = pal.mortar; ctx.fillRect(x + bx, y + 9, 4, 3); }
+      ctx.fillStyle = pal.brick; ctx.fillRect(x + 14, y + 20, 8, 16); ctx.fillRect(x + w - 22, y + 20, 8, 16);
+    } else if (kind === 'concrete') {
+      // 旧图 1 水泥楼板：草顶 + 混凝土 + 砖底
+      for (bx = 0; bx < w; bx += 4) {
+        hv = hv2(bx, i);
+        ctx.fillStyle = hv > 0.72 ? pal.grass[3] : pal.grass[2]; ctx.fillRect(x + bx, y, 4, 4);
+        ctx.fillStyle = hv > 0.45 ? pal.grass[1] : pal.grass[0]; ctx.fillRect(x + bx, y + 4, 4, 4);
+        ctx.fillStyle = hv > 0.6 ? pal.light : pal.base; ctx.fillRect(x + bx, y + 8, 4, 4);
+        ctx.fillStyle = hv > 0.5 ? pal.base : pal.dark; ctx.fillRect(x + bx, y + 12, 4, 4);
+        ctx.fillStyle = pal.brick; ctx.fillRect(x + bx, y + 16, 4, 4);
+      }
+      for (bx = 6; bx < w - 10; bx += 26) { ctx.fillStyle = pal.brickHi; ctx.fillRect(x + bx, y + 8, 6, 4); }
+      ctx.fillStyle = pal.mortar; ctx.fillRect(x + 12, y + 20, 8, 16); ctx.fillRect(x + w - 20, y + 20, 8, 16);
+    } else {
+      // 废土公路（slab）：沥青面 + 掉漆黄中线 + 砂石垫层 + 支柱
+      for (bx = 0; bx < w; bx += 4) {
+        hv = hv2(bx, i);
+        ctx.fillStyle = (bx % 32 < 16) ? pal.grass[3] : pal.grass[2]; ctx.fillRect(x + bx, y, 4, 4);
+        ctx.fillStyle = hv > 0.75 ? pal.light : pal.grass[1]; ctx.fillRect(x + bx, y + 4, 4, 4);
+        ctx.fillStyle = hv > 0.7 ? pal.light : pal.base; ctx.fillRect(x + bx, y + 8, 4, 4);
+        ctx.fillStyle = hv > 0.5 ? pal.base : pal.dark; ctx.fillRect(x + bx, y + 12, 4, 4);
+        ctx.fillStyle = pal.rim; ctx.fillRect(x + bx, y + 16, 4, 4);
+      }
+      for (bx = 4; bx < w - 6; bx += 40) { ctx.fillStyle = pal.dark; ctx.fillRect(x + bx, y + 8, 4, 8); }
+      ctx.fillStyle = pal.mortar; ctx.fillRect(x + 14, y + 20, 8, 16); ctx.fillRect(x + w - 22, y + 20, 8, 16);
+    }
+  }
+  function drawPlatGirder(ctx, x, y, w, i, pal) {
+    var bx, hv;
+    for (bx = 0; bx < w; bx += 4) {
+      hv = hv2(bx, i);
+      ctx.fillStyle = hv > 0.6 ? pal.grass[3] : pal.grass[2]; ctx.fillRect(x + bx, y, 4, 4);
+      ctx.fillStyle = (bx % 16 === 4) ? pal.pebble : pal.grass[1]; ctx.fillRect(x + bx, y + 4, 4, 4);
+      ctx.fillStyle = hv > 0.66 ? pal.dark : pal.base; ctx.fillRect(x + bx, y + 8, 4, 4);
+      ctx.fillStyle = hv > 0.5 ? pal.dark : pal.mortar; ctx.fillRect(x + bx, y + 12, 4, 4);
+      ctx.fillStyle = hv > 0.55 ? pal.base : pal.dark; ctx.fillRect(x + bx, y + 16, 4, 4);
+    }
+    ctx.fillStyle = pal.mortar; ctx.fillRect(x + 14, y + 20, 8, 18); ctx.fillRect(x + w - 22, y + 20, 8, 18);
+    ctx.fillStyle = pal.dark; ctx.fillRect(x + 14, y + 20, 4, 18); ctx.fillRect(x + w - 22, y + 20, 4, 18);
+    for (bx = 30; bx < w - 30; bx += 48) { ctx.fillStyle = pal.grass[0]; ctx.fillRect(x + bx, y + 8, 4, 8); }
+  }
+  function drawPlatCap(ctx, x, y, w, i, pal) {
+    var bx, hv, t, off;
+    for (bx = 0; bx < w; bx += 4) {
+      hv = hv2(bx, i);
+      t = Math.abs(bx + 2 - w / 2) / (w / 2);
+      off = Math.round(t * t * 12 / 4) * 4;
+      ctx.fillStyle = hv > 0.72 ? pal.grass[3] : pal.grass[2]; ctx.fillRect(x + bx, y + off, 4, 4);
+      ctx.fillStyle = hv > 0.5 ? pal.grass[1] : pal.grass[2]; ctx.fillRect(x + bx, y + off + 4, 4, 4);
+      ctx.fillStyle = hv > 0.6 ? pal.light : pal.dark; ctx.fillRect(x + bx, y + off + 8, 4, 4);
+      ctx.fillStyle = pal.rim; ctx.fillRect(x + bx, y + off + 12, 4, 4);
+    }
+    for (bx = 8; bx < w - 8; bx += 22) {
+      hv = hv2(bx + 3, i + 5);
+      if (hv > 0.35) { ctx.fillStyle = pal.pebble; ctx.fillRect(x + bx, y + 2 + Math.round(Math.abs(bx - w / 2) / (w / 2) * 12 / 4) * 4, 4, 4); }
+    }
+    ctx.fillStyle = pal.dark; ctx.fillRect(x + w / 2 - 4, y + 14, 8, 18);
+    ctx.fillStyle = pal.mortar; ctx.fillRect(x + w / 2 - 4, y + 14, 4, 18);
+    ctx.fillStyle = pal.dark; ctx.fillRect(x + 16, y + 16, 4, 10); ctx.fillRect(x + w - 20, y + 16, 4, 10);
+  }
+  function drawPlatIce(ctx, x, y, w, i, pal) {
+    var bx, hv, len;
+    for (bx = 0; bx < w; bx += 4) {
+      hv = hv2(bx, i);
+      ctx.fillStyle = hv > 0.55 ? pal.grass[3] : pal.grass[2]; ctx.fillRect(x + bx, y, 4, 4);
+      ctx.fillStyle = hv > 0.6 ? pal.grass[2] : pal.grass[1]; ctx.fillRect(x + bx, y + 4, 4, 4);
+      ctx.fillStyle = hv > 0.7 ? pal.pebble : (hv > 0.4 ? pal.base : pal.light); ctx.fillRect(x + bx, y + 8, 4, 4);
+      ctx.fillStyle = hv > 0.6 ? pal.light : pal.base; ctx.fillRect(x + bx, y + 12, 4, 4);
+      ctx.fillStyle = hv > 0.5 ? pal.dark : pal.grass[0]; ctx.fillRect(x + bx, y + 16, 4, 4);
+    }
+    for (bx = 6; bx < w - 6; bx += 18) {
+      hv = hv2(bx + 7, i + 11);
+      len = 4 + Math.floor(hv * 10 / 4) * 4;
+      ctx.fillStyle = pal.grass[2]; ctx.fillRect(x + bx, y + 20, 4, len);
+      ctx.fillStyle = pal.grass[3]; ctx.fillRect(x + bx, y + 20, 4, 4);
+    }
+  }
+  function drawPlatRock(ctx, x, y, w, i, pal) {
+    var bx, hv;
+    for (bx = 0; bx < w; bx += 4) {
+      hv = hv2(bx, i);
+      ctx.fillStyle = hv > 0.6 ? pal.grass[3] : pal.grass[2]; ctx.fillRect(x + bx, y, 4, 4);
+      ctx.fillStyle = hv > 0.55 ? pal.grass[1] : pal.grass[0]; ctx.fillRect(x + bx, y + 4, 4, 4);
+      ctx.fillStyle = hv > 0.6 ? pal.base : pal.dark; ctx.fillRect(x + bx, y + 8, 4, 8);
+      ctx.fillStyle = hv > 0.5 ? pal.dark : pal.brick; ctx.fillRect(x + bx, y + 16, 4, 4);
+    }
+    for (bx = 12; bx < w - 12; bx += 30) {
+      hv = hv2(bx + 3, i + 13);
+      if (hv > 0.3) { ctx.fillStyle = pal.brick; ctx.fillRect(x + bx, y + 20, 8, 4); ctx.fillStyle = pal.mortar; ctx.fillRect(x + bx + 2, y + 24, 4, 4 + (hv > 0.6 ? 4 : 0)); }
+    }
+    ctx.fillStyle = pal.mortar; ctx.fillRect(x + 14, y + 20, 8, 16); ctx.fillRect(x + w - 22, y + 20, 8, 16);
+  }
+  function drawPlatTile(ctx, x, y, w, i, pal) {
+    var bx, hv;
+    for (bx = 0; bx < w; bx += 4) {
+      hv = hv2(bx, i);
+      ctx.fillStyle = (bx % 16 < 8) ? pal.pebble : pal.grass[2]; ctx.fillRect(x + bx, y, 4, 4);
+      ctx.fillStyle = (bx % 16 === 4 || bx % 16 === 12) ? pal.mortar : (hv > 0.55 ? pal.light : pal.base); ctx.fillRect(x + bx, y + 4, 4, 8);
+      ctx.fillStyle = hv > 0.55 ? pal.dark : pal.brick; ctx.fillRect(x + bx, y + 12, 4, 4);
+      ctx.fillStyle = pal.mortar; ctx.fillRect(x + bx, y + 16, 4, 4);
+    }
+    for (bx = 10; bx < w - 10; bx += 36) { ctx.fillStyle = pal.grass[2]; ctx.fillRect(x + bx, y + 17, 8, 3); }
+    ctx.fillStyle = pal.mortar; ctx.fillRect(x + 14, y + 20, 8, 16); ctx.fillRect(x + w - 22, y + 20, 8, 16);
+    ctx.fillStyle = pal.brick; ctx.fillRect(x + 16, y + 20, 4, 16); ctx.fillRect(x + w - 20, y + 20, 4, 16);
+  }
+  function drawArenaPlatform(ctx, x, y, w, i) {
+    var pal = THEME_PAL[G.map.theme] || THEME_PAL.highway;
+    var cols = (G.arena && G.arena.cols) ? G.arena.cols : ['#9d6bff', '#e2ccff', '#221a3c'];
+    var cTop = cols[1], cHi = cols[0], cMid = cols[0], cLow = cols[2], cDirt = cols[2], cDirt2 = cols[2], cDk = cols[2];
+    var bx, hv, k;
+    ctx.fillStyle = pal.mortar; ctx.fillRect(x + 12, y + 20, 8, 16); ctx.fillRect(x + w - 20, y + 20, 8, 16);
+    for (bx = 0; bx < w; bx += 4) {
+      hv = hash2((x + bx) / 4, 3 + i);
+      ctx.fillStyle = hv > 0.7 ? cTop : cHi; ctx.fillRect(x + bx, y, 4, 4);
+      ctx.fillStyle = hv > 0.45 ? cMid : cLow; ctx.fillRect(x + bx, y + 4, 4, 4);
+      ctx.fillStyle = hv > 0.6 ? cDirt : cDirt2; ctx.fillRect(x + bx, y + 8, 4, 4);
+      ctx.fillStyle = hv > 0.5 ? cDirt2 : cDk; ctx.fillRect(x + bx, y + 12, 4, 4);
+      ctx.fillStyle = cDk; ctx.fillRect(x + bx, y + 16, 4, 4);
+    }
+    for (k = 6; k < w - 10; k += 28) { ctx.fillStyle = hv2(k, i) > 0.5 ? cMid : cLow; ctx.fillRect(x + k, y + 4, 8, 8); }
+  }
   function drawPlatforms(ctx) {
-    var pal = GROUND_PAL[G.map.id] || GROUND_PAL.map1;
+    var theme = G.map.theme;
+    var pal = THEME_PAL[theme] || THEME_PAL.highway;
+    var ps = G.map.pstyle || 'slab';
     var snow = !!(G.weather && G.weather.type === 'snow');
     ctx.imageSmoothingEnabled = false;
     for (var i = 0; i < G.platforms.length; i++) {
       var pl = G.platforms[i];
       if (pl.x + pl.w < G.cam - 80 || pl.x > G.cam + W + 80) continue;
       var x = Math.round(pl.x), y = Math.round(pl.y), w = Math.round(pl.w), h = 20;
-      var th = pl.arena && G.arena ? G.arena.theme : '';
-      var cTop = th === 'lava' ? '#c2542a' : (th === 'void' ? '#6d4bb8' : pal.grass[3]);
-      var cHi = th === 'lava' ? '#ff8a3d' : (th === 'void' ? '#b07cff' : pal.grass[2]);
-      var cMid = th === 'lava' ? '#5a2a1c' : (th === 'void' ? '#3a2a66' : pal.grass[1]);
-      var cLow = th === 'lava' ? '#2a1a18' : (th === 'void' ? '#221a3c' : pal.grass[0]);
-      var cDirt = th === 'lava' ? '#2a1a18' : (th === 'void' ? '#1e1838' : pal.base);
-      var cDirt2 = th === 'lava' ? '#1a1212' : (th === 'void' ? '#151024' : pal.brick);
-      var cDk = th === 'lava' ? '#120c0c' : (th === 'void' ? '#0e0a1c' : pal.mortar);
-      ctx.fillStyle = pal.mortar;                                      // 支撑柱（像素）
-      ctx.fillRect(x + 12, y + h, 8, 16); ctx.fillRect(x + w - 20, y + h, 8, 16);
-      for (var bx = 0; bx < w; bx += 4) {                              // 逐 4px 列拼块：草顶 → 草身 → 土 → 砖底
-        var hv = hash2((x + bx) / 4, 3 + i);
-        ctx.fillStyle = hv > 0.7 ? cTop : cHi; ctx.fillRect(x + bx, y, 4, 4);
-        ctx.fillStyle = hv > 0.45 ? cMid : cLow; ctx.fillRect(x + bx, y + 4, 4, 4);
-        ctx.fillStyle = hv > 0.6 ? cDirt : cDirt2; ctx.fillRect(x + bx, y + 8, 4, 4);
-        ctx.fillStyle = hv > 0.5 ? cDirt2 : cDk; ctx.fillRect(x + bx, y + 12, 4, 4);
-        ctx.fillStyle = cDk; ctx.fillRect(x + bx, y + 16, 4, 4);
-      }
-      for (var k = 6; k < w - 10; k += 28) { ctx.fillStyle = hv2(k, i) > 0.5 ? cMid : cLow; ctx.fillRect(x + k, y + 4, 8, 8); }  // 垂落草根
-      if (snow) { ctx.fillStyle = 'rgba(240,246,255,0.95)'; ctx.fillRect(x, y - 2, w, 4); for (var sx = 4; sx < w - 4; sx += 12) if (hash2(sx, i + 9) > 0.5) ctx.fillRect(x + sx, y + 2, 8, 4); }
-      ctx.fillStyle = 'rgba(159,232,255,0.36)';                      // 单向平台提示：底部向下小箭头（S+跳 下穿）
+      if (pl.arena && G.arena) drawArenaPlatform(ctx, x, y, w, i);
+      else if (ps === 'girder') drawPlatGirder(ctx, x, y, w, i, pal);
+      else if (ps === 'cap') drawPlatCap(ctx, x, y, w, i, pal);
+      else if (ps === 'ice') drawPlatIce(ctx, x, y, w, i, pal);
+      else if (ps === 'rock') drawPlatRock(ctx, x, y, w, i, pal);
+      else if (ps === 'tile') drawPlatTile(ctx, x, y, w, i, pal);
+      else drawPlatSlab(ctx, x, y, w, i, pal, ps);
+      if (snow && ps !== 'ice') { ctx.fillStyle = 'rgba(240,246,255,0.95)'; ctx.fillRect(x, y - 2, w, 4); for (var sx = 4; sx < w - 4; sx += 12) if (hash2(sx, i + 9) > 0.5) ctx.fillRect(x + sx, y + 2, 8, 4); }
+      ctx.fillStyle = 'rgba(159,232,255,0.36)';
       ctx.fillRect(x + w / 2 - 1, y + h + 2, 2, 8); ctx.fillRect(x + w / 2 - 4, y + h + 7, 8, 2);
     }
   }
   function hv2(k, i) { return hash2((k / 4) | 0, 91 + i); }
   function drawGround(ctx) {
-    var top = GROUND_TOP, gy = GY, wx = Math.round(G.cam), id = G.map.id;
+    // 地表线 = 脚底线 GY：草皮顶缘正好压在角色脚底，角色站在地表而不是埋在土里
+    var top = GY, wx = Math.round(G.cam), id = G.map.theme;
     var tw = 128;
     var T = PXC['gt_' + id] || (PXC['gt_' + id] = [buildGroundTop(id, 0), buildGroundTop(id, 1)]);
     var U = PXC['gu_' + id] || (PXC['gu_' + id] = buildGroundUnder(id));
@@ -2681,12 +3263,13 @@
     for (var i = -1; i * tw < W + tw; i++) {
       var idx = baseIdx + i;
       var t = T[((idx % T.length) + T.length) % T.length];
-      ctx.drawImage(t, i * tw - off, top);            // 路面层（505→606）：草皮 + 沙土 + 砖石
-      ctx.drawImage(U, i * tw - off, gy);             // 地底层（606→720）：暗土 + 碎石
+      ctx.drawImage(t, i * tw - off, top);                  // 路面层（top→top+101）：草皮 + 沙土 + 砖石
+      ctx.drawImage(U, i * tw - off, top + GROUND_BAND);    // 地底层（606→720）：暗土 + 碎石
     }
-    ctx.fillStyle = 'rgba(8,10,6,0.42)'; ctx.fillRect(0, gy - 2, W, 4);   // 脚线压暗
-    if (G.weather && G.weather.type === 'snow') drawSnowCap(ctx, top, gy);
-    drawGrass(ctx, top, gy);
+    ctx.fillStyle = 'rgba(8,10,6,0.42)'; ctx.fillRect(0, top - 2, W, 4);   // 脚线压暗
+    var gs = GSTYLE_OF[id] || 'grass';
+    if (gs === 'ice' || (G.weather && G.weather.type === 'snow')) drawSnowCap(ctx, top, top);
+    if (gs === 'grass' || gs === 'moss' || gs === 'ice') drawGrass(ctx, top, top);
     var vg = ctx.createLinearGradient(0, H - 70, 0, H);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.55)');
     ctx.fillStyle = vg; ctx.fillRect(0, H - 70, W, 70);
@@ -2841,7 +3424,7 @@
   // 裂隙平时发光；Boss 狂暴后周期喷发：0.9s 预兆（感叹号 + 收缩圈）→ 0.5s 喷发（站地面裂隙内 1 伤，跳开/上台可躲）
   function buildArena(b) {
     var a = b && b.def && b.def.arena; if (!a || G.arena) return;
-    var A = { theme: a.theme, platforms: [], fissures: [], enraged: false, eruptDelay: 0, t: 0 };
+    var A = { theme: a.theme, cols: a.cols, platforms: [], fissures: [], enraged: false, eruptDelay: 0, t: 0 };
     var i;
     for (i = 0; i < a.platforms.length; i++) {
       var pl = { x: a.platforms[i].x, y: a.platforms[i].y, w: a.platforms[i].w, h: 16, arena: true };
@@ -2869,8 +3452,8 @@
         f.t -= dt;
         if (f.t <= 0) {
           f.state = 'burst'; f.t = 0.5;
-          sfx(A.theme === 'lava' ? 'wave_fire' : 'sweep_fire'); shakeTier('light');
-          addParts(f.cx + rand(-f.w * 0.3, f.w * 0.3), GY - 10, 18, A.theme === 'lava' ? '#ff9a3d' : '#b07cff', { spd1: 380, up: 460, life: 0.75 });
+          sfx('wave_fire'); shakeTier('light');
+          addParts(f.cx + rand(-f.w * 0.3, f.w * 0.3), GY - 10, 18, (A.cols && A.cols[0]) || '#b07cff', { spd1: 380, up: 460, life: 0.75 });
           if (p && !p.dead && Math.abs(p.x - f.cx) < f.w / 2 + 12 && p.y > GY - 84) hitPlayer(1, f.cx, 'v');
         }
       } else {
@@ -2881,7 +3464,7 @@
   }
   function drawArenaTerrain(ctx) {
     var A = G.arena; if (!A) return;
-    var lava = A.theme === 'lava', col = lava ? ['#ff7a2e', '#ffd166', '#5a1a0c'] : ['#a56bff', '#e2ccff', '#241040'];
+    var col = (A.cols && A.cols.length === 3) ? A.cols : ['#a56bff', '#e2ccff', '#241040'];
     for (var i = 0; i < A.fissures.length; i++) {
       var f = A.fissures[i], x = f.x, w = f.w, y = GY;
       if (x + w < G.cam - 60 || x > G.cam + W + 60) continue;
@@ -2908,11 +3491,11 @@
   }
   function drawArenaBurst(ctx) {
     var A = G.arena; if (!A) return;
-    var col = A.theme === 'lava' ? '#ff8a3d' : '#b07cff', col2 = A.theme === 'lava' ? '#ffe08a' : '#e2ccff';
+    var col = (A.cols && A.cols[0]) || '#b07cff', col2 = (A.cols && A.cols[1]) || '#e2ccff';
     for (var i = 0; i < A.fissures.length; i++) {
       var f = A.fissures[i]; if (f.state !== 'burst') continue;
       var k = clamp(f.t / 0.5, 0, 1);
-      var hh = (A.theme === 'lava' ? 170 : 150) * (0.55 + 0.45 * (1 - k * 0.5));
+      var hh = 160 * (0.55 + 0.45 * (1 - k * 0.5));
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = clamp(0.85 * k + 0.15, 0, 1);
       for (var bx = 0; bx < f.w; bx += 12) {
         var h2 = hh * (0.55 + 0.45 * hash2(bx / 12 + i * 7, 5)) * (0.6 + 0.4 * Math.sin(k * 3.1));
@@ -2967,7 +3550,7 @@
     for (i = 0; i < G.grapples.length; i++) { var gp = G.grapples[i]; if (gp.x > G.cam - 200 && gp.x < G.cam + W + 200) glow(gp.x, gp.y, 70, '176,124,255', 0.26); }
     // Boss 战地形：熔岩 / 虚空裂隙辉光
     if (G.arena) {
-      var ac = G.arena.theme === 'lava' ? '255,120,50' : '165,107,255';
+      var ac = (G.arena.cols && G.arena.cols[0]) ? hexRgb(G.arena.cols[0]) : '165,107,255';
       for (i = 0; i < G.arena.fissures.length; i++) {
         var f = G.arena.fissures[i];
         if (f.x + f.w < G.cam - 60 || f.x > G.cam + W + 60) continue;
@@ -2994,16 +3577,8 @@
     ctx.restore();
   }
 
-  // 场景装饰（纯背景，不挡路）：废车 / 路障 / 油桶（按世界坐标固定）
-  var DECOR = [
-    { kind: 'wreck', x: 470 }, { kind: 'barrier', x: 820 }, { kind: 'barrel', x: 690 },
-    { kind: 'wreck', x: 1420 }, { kind: 'barrel', x: 1650 }, { kind: 'barrier', x: 1050 },
-    { kind: 'rubble', x: 1780 }, { kind: 'barrier', x: 1990 }, { kind: 'barrel', x: 1240 },
-    { kind: 'wreck', x: 2280 }, { kind: 'rubble', x: 300 }, { kind: 'barrel', x: 2340 },
-    { kind: 'lamp', x: 180 }, { kind: 'lamp', x: 620 }, { kind: 'lamp', x: 1120 }, { kind: 'lamp', x: 1520 }, { kind: 'lamp', x: 1880 },
-    { kind: 'tree', x: 80 }, { kind: 'tree', x: 560 }, { kind: 'tree', x: 1340 }, { kind: 'tree', x: 1700 }, { kind: 'tree', x: 2220 },
-    { kind: 'bush', x: 400, s: 1 }, { kind: 'bush', x: 920, s: 0.85 }, { kind: 'bush', x: 1580, s: 1 }, { kind: 'bush', x: 1950, s: 0.9 }, { kind: 'bush', x: 2400, s: 1 }
-  ];
+  // 场景装饰：末世废土已全部融入 6 张侧视背景，不再在脚线叠加废车/路障/油桶/树/灌木/路灯（按用户要求删除）
+  var DECOR = [];
   function drawDecor(ctx) {
     var b = GY + 2;
     for (var di = 0; di < DECOR.length; di++) {
@@ -3320,8 +3895,11 @@
     for (var i = 0; i < G.mobs.length; i++) {
       var m = G.mobs[i]; if (m.dead) continue;
       var D = m.def, F = D.frames;
-      var flip = m.face > 0;      // 素材原生朝左
       var bob = 0, key;
+      // 朝向：默认素材原生朝左；artRight=true 的素材原生朝右；atkArtRight 表示攻击帧与待机帧方向相反
+      var isWindup = m.state === 'windup';
+      var artRight = (isWindup && D.atkArtRight != null) ? !!D.atkArtRight : !!D.artRight;
+      var flip = artRight ? (m.face < 0) : (m.face > 0);
       // 浮空硬直（第三段连击 / 油桶击飞）
       var fy = m.flung > 0 ? -Math.sin((1 - m.flung / 0.4) * Math.PI) * 46 : 0;
       // 自爆词缀读条：闪红 + 倒计时
@@ -3336,26 +3914,20 @@
         continue;
       }
       var guardOn = m.state === 'guard';
-      if (m.kind === 'drone') {
+      if (D.fly) {
         bob = Math.sin(m.t * 7 + m.bob) * 5;
-        key = m.state === 'windup' ? F.attack[Math.floor(m.t * 12) % 2] : F.idle[Math.floor(m.t * 12) % 2];
+        key = m.state === 'windup' ? F.attack[Math.floor(m.t * 12) % F.attack.length] : F.idle[Math.floor(m.t * 12) % F.idle.length];
         shadow(ctx, m.x, 44, 0.2);
-        drawSpriteC(ctx, key, m.x, GY - D.cy + bob + fy, D.k, false);
-      } else if (m.kind === 'wolf') {
-        key = m.state === 'windup' ? F.attack[1] : F.idle[Math.floor(m.t * 14) % 6];
+        drawSpriteC(ctx, key, m.x, GY - D.cy + bob + fy, D.k, flip);   // 飞行怪也按 m.face 翻转（原来写死 false，永远朝一个方向）
+      } else {
+        key = m.state === 'windup' ? F.attack[F.attack.length > 1 ? 1 : 0] : F.idle[Math.floor(m.t * 6) % F.idle.length];
         shadow(ctx, m.x, 66, 0.36);
         drawSprite(ctx, key, m.x, GY + fy, D.k, flip);
-      } else if (m.kind === 'cultist') {
-        bob = Math.sin(m.t * 3.2 + m.bob) * 5;
-        key = m.state === 'windup' ? F.attack[Math.floor(m.t * 14) % 2] : F.idle[0];
-        shadow(ctx, m.x, 44, 0.22);
-        drawSpriteC(ctx, key, m.x, GY - D.cy + bob + fy, D.k, false);
-        if (m.state === 'windup') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5; ctx.fillStyle = '#b07cff'; ctx.beginPath(); ctx.arc(m.x + m.face * 22, GY - D.cy + fy, 14, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
-      } else {
-        key = m.state === 'windup' ? F.attack[1] : F.idle[Math.floor(m.t * 3) % 2];
-        shadow(ctx, m.x, 66, 0.4);
-        drawSprite(ctx, key, m.x, GY + fy, D.k, flip);
-        if (m.state === 'windup') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55; ctx.fillStyle = '#ffcf8a'; ctx.beginPath(); ctx.arc(m.x + m.face * 18, GY - 92 + fy, 12, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+        if (m.state === 'windup') {
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55;
+          ctx.fillStyle = (D.ai === 'ranged') ? '#9fe04a' : '#ffcf8a';
+          ctx.beginPath(); ctx.arc(m.x + m.face * 18, GY - 92 + fy, 12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
       }
       var cx = m.x, cy = (m.fly ? GY - D.cy : GY - D.hh) + fy;
       // B6 状态提示：格挡气泡 / 巡逻 / 后撤
@@ -3412,8 +3984,8 @@
     var b = G.boss; if (!b) return;
     var D = b.def, F = D.frames, K = D.scales || {};
     if (b.dead && b.deadT > 0.6) return;
-    // 身体朝向：Boss 在右、玩家在左 → 原生朝左，不用翻；玩家跑到右边才翻
-    var flip = b.face > 0;
+    // 身体朝向：素材默认朝左（旧 2 只正面/对称）；artRight=true 的 6 只新 Boss 素材原生朝右，玩家在左时要镜像过来
+    var flip = D.artRight ? (b.face < 0) : (b.face > 0);
     // 出手大字帧（在前摇后半段到出招瞬间显示）
     if (b.state === 'windup' && b.bigT > b.bigDur * 0.35) {
       var kk = clamp((b.bigT - b.bigDur * 0.35) / (b.bigDur * 0.65), 0, 1);
@@ -3436,7 +4008,12 @@
     else if (b.stunT > 0) { key = F.hurt || F.idle[0]; k = K.hurt || K.idle; }
     else if (b.state === 'recover') { key = F.hurt || F.idle[0]; k = K.hurt || K.idle; }   // B5 破绽窗口：受击姿态
     else if (b.state === 'windup' && b.bigT <= b.bigDur * 0.35) { key = F.windup[Math.floor(b.bigT * 12) % F.windup.length]; k = K.windup || K.idle; }
-    else if (b.state === 'cast' && F.slam) { key = F.slam; k = K.slam || K.idle; }
+    else if (b.state === 'cast') {
+      // 新 6 只 Boss：出招帧取专属技能的关键帧槽（skillA=f05 / skillB=f06 / slam=f03 / slam2=f04 / enrage=f07）
+      var bsk = BOSS_SKILLS[b.action];
+      var ck = (bsk && bsk.frame) || (D.castFrames && D.castFrames[b.action]) || 'slam';
+      key = F[ck] || F.slam; k = K[ck] || K.slam || K.idle;
+    }
     else if (b.enraged && Math.floor(G.tGlobal * 6) % 2 === 0 && F.enrage) { key = F.enrage; k = K.enrage || K.idle; }
     else if (b.introT > 0 && F.rise) { key = F.rise; k = K.rise || K.idle; }
     else { key = F.idle[Math.floor(G.tGlobal * 2.2) % F.idle.length]; k = K.idle; }
@@ -3477,16 +4054,24 @@
   // B6：统一预警语言 —— meteor（Boss 陨石，红）/ rock（石魔像抛石，橙褐）/ blast（精英自爆，紫红）
   // k：0→1 收缩；dropped=true 表示预警圈出现时落石/爆炸已启程（预警与伤害时间对齐）
   function drawWarnings(ctx) {
+    // 主题落石多圈同落：只给离玩家最近的那一圈一个「跳」提示，避免满屏文字糊成一团
+    var nearR = null, nearD = 1e9;
+    for (var q = 0; q < G.warnRings.length; q++) {
+      var rq = G.warnRings[q];
+      if (rq.dropped && (rq.kind || 'meteor') === 'meteor') { var dq = Math.abs(rq.x - G.player.x); if (dq < nearD) { nearD = dq; nearR = rq; } }
+    }
     for (var i = 0; i < G.warnRings.length; i++) {
       var r = G.warnRings[i], kind = r.kind || 'meteor';
       var tMax = r.tMax || 0.95;
       var k = 1 - clamp(r.t / tMax, 0, 1);
       var pulse = 0.6 + 0.4 * Math.sin(G.tGlobal * 22);
       var fillC, ringC, innerC, mark, markSize, markC;
+      var spal = (kind === 'meteor' && r.style) ? SKILL_PAL[r.style] : null;   // 主题落石：预警圈按技能配色
       if (kind === 'rock') { fillC = 'rgba(255,150,60,0.26)'; ringC = 'rgba(255,170,90,0.95)'; innerC = 'rgba(255,230,160,0.95)'; mark = '落石'; markSize = 22; markC = 'rgba(255,190,110,' + (0.7 + 0.3 * pulse) + ')'; }
       else if (kind === 'blast') { fillC = 'rgba(255,60,150,0.24)'; ringC = 'rgba(255,90,190,0.95)'; innerC = 'rgba(255,200,235,0.95)'; mark = '自爆'; markSize = 22; markC = 'rgba(255,130,210,' + (0.7 + 0.3 * pulse) + ')'; }
       // BUG-08：r.dropped（落石已启程）→ 陨石预警圈整体提亮 + 圈内标「跳！」提示此刻起跳
-      else if (r.dropped) { fillC = 'rgba(255,150,60,0.40)'; ringC = 'rgba(255,235,130,1)'; innerC = 'rgba(255,255,200,1)'; mark = '跳！'; markSize = 42; markC = '#ffe066'; }
+      else if (r.dropped) { fillC = (spal ? spal.b : 'rgba(255,150,60,') + '0.40)'; ringC = spal ? '#ffffff' : 'rgba(255,235,130,1)'; innerC = spal ? spal.a + '1)' : 'rgba(255,255,200,1)'; mark = spal ? (r === nearR ? '跳' : '') : (r.hinted ? '跳！' : ''); markSize = spal ? 26 : 42; markC = spal ? spal.a + '1)' : '#ffe066'; }
+      else if (spal) { fillC = spal.b + '0.18)'; ringC = spal.b + '0.95)'; innerC = spal.a + '0.95)'; mark = ''; markSize = 26; markC = spal.a + (0.7 + 0.3 * pulse) + ')'; }
       else { fillC = 'rgba(255,70,50,0.16)'; ringC = 'rgba(255,90,70,0.95)'; innerC = 'rgba(255,220,120,0.95)'; mark = '!'; markSize = 40; markC = 'rgba(255,90,70,' + (0.7 + 0.3 * pulse) + ')'; }
       var ry = GY + 4;
       ctx.save();
@@ -3506,21 +4091,34 @@
         ctx.beginPath(); ctx.ellipse(r.x, ry, r.r * (1 + (1 - pk) * 0.7), r.r * 0.34 * (1 + (1 - pk) * 0.7), 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
-      txt(ctx, mark, r.x, GY - (kind === 'meteor' ? (r.dropped ? 84 : 34) : 54), markSize, markC, { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
+      if (mark) txt(ctx, mark, r.x, GY - (kind === 'meteor' ? (r.dropped ? 84 : 34) : 54), markSize, markC, { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
       ctx.restore();
     }
   }
   function drawMeteors(ctx) {
     for (var i = 0; i < G.meteors.length; i++) {
       var m = G.meteors[i];
-      var im = IMG[FXK('meteor')];
+      var pal = SKILL_PAL[m.style] || SKILL_PAL.fire;
       shadow(ctx, m.x, 56, 0.3);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.9;
-      if (im) ctx.drawImage(im, m.x - 42, m.y - 42, 84, 84);
-      ctx.restore();
-      // 拖尾
-      ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#ff9a3d';
-      ctx.fillRect(m.x - 6, m.y - 96, 12, 60); ctx.restore();
+      if (!m.style || m.style === 'fire' || m.style === 'lava') {
+        var im = IMG[FXK('meteor')];
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.9;
+        if (im) ctx.drawImage(im, m.x - 42, m.y - 42, 84, 84);
+        ctx.restore();
+        // 拖尾
+        ctx.save(); ctx.globalAlpha = 0.5; ctx.fillStyle = '#ff9a3d';
+        ctx.fillRect(m.x - 6, m.y - 96, 12, 60); ctx.restore();
+      } else {
+        // 主题落石（沙/毒/冰/酸/丝）：按 SKILL_PAL 上色的发光球 + 拖尾
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.5; ctx.fillStyle = pal.b + '1)';
+        ctx.fillRect(m.x - 5, m.y - 112, 10, 96);
+        ctx.globalAlpha = 0.85; ctx.fillStyle = pal.b + '1)';
+        ctx.beginPath(); ctx.arc(m.x, m.y, 26 + 3 * Math.sin(G.tGlobal * 26), 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 0.95; ctx.fillStyle = pal.a + '1)';
+        ctx.beginPath(); ctx.arc(m.x, m.y, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
     }
   }
   function drawRocks(ctx) {
@@ -3534,22 +4132,70 @@
       ctx.restore();
     }
   }
+  // 弹幕：按 kind 选专属贴图（fire_orb / poison_orb / ice_orb / sand_orb / acid_orb / web_orb / void_orb）
   function drawOrbs(ctx) {
-    var im = IMG[FXK('void_orb')];
     for (var i = 0; i < G.orbs.length; i++) {
       var o = G.orbs[i];
-      var col = o.kind === 'void' ? 'rgba(176,124,255,' : 'rgba(255,170,90,';
-      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      var pal = SKILL_PAL[o.kind] || SKILL_PAL.void;
+      var col = o.col || pal.b;
+      var im = IMG[FXK(pal.fx)] || IMG[FXK('void_orb')];
+      var sz = Math.max(46, o.r * 3.6);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
       for (var k = 3; k >= 1; k--) {
-        ctx.globalAlpha = 0.14;
+        ctx.globalAlpha = 0.10;
         ctx.fillStyle = col + '1)';
-        ctx.beginPath(); ctx.arc(o.x - sgn(o.vx) * k * 10, o.y, o.r * (1 + k * 0.25), 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(o.x - sgn(o.vx) * k * 10 + (o.wobY ? 0 : 0), o.y - (o.grav ? sgn(o.vy) * k * 5 : 0), o.r * (1 + k * 0.25), 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 0.95;
-      if (im) ctx.drawImage(im, o.x - 30, o.y - 30, 60, 60);
-      else { ctx.fillStyle = col + '1)'; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill(); }
+      if (im) {
+        // 贴图本体用正常混合（lighter 会把绿毒球/蓝冰弹洗成黄白）；拖尾光晕才 additive
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = 1;
+        ctx.save(); ctx.translate(o.x, o.y);
+        if (o.vx > 0) ctx.scale(-1, 1);
+        if (o.grav) ctx.rotate(o.t * 5 * sgn(o.vx));
+        ctx.drawImage(im, -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      } else { ctx.fillStyle = col + '1)'; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore();
     }
+  }
+  // 主题冲击波（ice / sand / toxic / web…）：贴地滚动浪头，程序化上色（lava / sweep 仍用原贴图）
+  function drawThemeWave(ctx, w) {
+    var pal = SKILL_PAL[w.kind] || SKILL_PAL.fire;
+    var dir = sgn(w.vx), h = WAVE_H[w.kind] || 70, t = w.t;
+    ctx.save();
+    // 浪体主体：正常混合，沙黄 / 冰蓝 / 毒绿才不会被洗成白色
+    var grad = ctx.createLinearGradient(0, GY, 0, GY - h);
+    grad.addColorStop(0, pal.c + '0.96)'); grad.addColorStop(0.5, pal.b + '0.96)'); grad.addColorStop(1, pal.a + '0.98)');
+    ctx.fillStyle = grad; ctx.globalAlpha = 0.96;
+    ctx.beginPath();
+    ctx.moveTo(w.x - dir * 78, GY + 2);
+    ctx.quadraticCurveTo(w.x - dir * 46, GY - h * 0.6, w.x - dir * 10, GY - h * 0.86);
+    ctx.quadraticCurveTo(w.x + dir * 18, GY - h * 1.02 - 5 * Math.sin(t * 26), w.x + dir * 46, GY - h * 0.52);
+    ctx.quadraticCurveTo(w.x + dir * 62, GY - h * 0.22, w.x + dir * 74, GY + 2);
+    ctx.closePath(); ctx.fill();
+    // 内层高光（additive 提亮浪峰）
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5;
+    ctx.fillStyle = pal.a + '1)';
+    ctx.beginPath();
+    ctx.moveTo(w.x - dir * 40, GY);
+    ctx.quadraticCurveTo(w.x - dir * 20, GY - h * 0.5, w.x + dir * 8, GY - h * 0.78);
+    ctx.quadraticCurveTo(w.x + dir * 26, GY - h * 0.42, w.x + dir * 36, GY);
+    ctx.closePath(); ctx.fill();
+    // 浪尖飞沫
+    ctx.globalAlpha = 0.9; ctx.fillStyle = pal.a + '1)';
+    for (var j = 0; j < 4; j++) {
+      var ph = (t * 2.2 + j * 0.27) % 1;
+      var bx = w.x + dir * (16 + j * 10) - dir * ph * 26;
+      var by = GY - h * (0.95 + 0.12 * Math.sin(t * 18 + j * 1.7)) - ph * 26;
+      ctx.beginPath(); ctx.arc(bx, by, Math.max(1.5, 6 - ph * 3), 0, Math.PI * 2); ctx.fill();
+    }
+    // 白色浪缘
+    ctx.globalAlpha = 0.75; ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(w.x - dir * 60, GY - 4); ctx.quadraticCurveTo(w.x - dir * 28, GY - h * 0.62, w.x - dir * 4, GY - h * 0.84); ctx.stroke();
+    ctx.restore();
   }
   function drawWaves(ctx) {
     for (var i = 0; i < G.waves.length; i++) {
@@ -3559,12 +4205,219 @@
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.95;
         if (im) { ctx.imageSmoothingEnabled = true; ctx.drawImage(im, w.x - 70, GY - 78, 140, 84); }
         ctx.restore();
-      } else {
+      } else if (w.kind === 'sweep' || w.kind === 'void') {
         var im2 = IMG[FXK('purple_slash')];
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.95;
         if (im2) { ctx.imageSmoothingEnabled = true; ctx.save(); ctx.translate(w.x, GY - 66); ctx.scale(sgn(w.vx), 1); ctx.drawImage(im2, -92, -92, 184, 184); ctx.restore(); }
         ctx.restore();
+      } else drawThemeWave(ctx, w);
+    }
+  }
+  // ==================== Boss 专属技能场地物绘制 ====================
+  function drawBreath(ctx, z) {
+    var pal = SKILL_PAL[z.style] || SKILL_PAL.fire;
+    var k = Math.min(clamp(z.t / 0.08, 0, 1), clamp((z.dur - z.t) / 0.16, 0, 1));
+    if (k <= 0) return;
+    var ex = z.x + z.dir * z.len, t = z.t, hh = z.h;
+    var wob = Math.sin(t * 24) * 8, wob2 = Math.sin(t * 17 + 1.3) * 9;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    // 外层锥形光焰
+    ctx.globalAlpha = k;
+    var g = ctx.createLinearGradient(z.x, 0, ex, 0);
+    g.addColorStop(0, pal.a + '0.95)'); g.addColorStop(0.3, pal.b + '0.7)'); g.addColorStop(0.75, pal.c + '0.45)'); g.addColorStop(1, pal.c + '0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(z.x, z.y - 18);
+    ctx.quadraticCurveTo((z.x + ex) / 2, GY - hh * 0.92 + wob, ex, GY - hh + wob2);
+    ctx.lineTo(ex, GY + 2);
+    ctx.quadraticCurveTo((z.x + ex) / 2, GY - hh * 0.18 + wob, z.x, z.y + 18);
+    ctx.closePath(); ctx.fill();
+    // 内核亮带
+    ctx.globalAlpha = k * 0.8;
+    var g2 = ctx.createLinearGradient(z.x, 0, ex, 0);
+    g2.addColorStop(0, 'rgba(255,255,255,0.95)'); g2.addColorStop(0.45, pal.a + '0.65)'); g2.addColorStop(1, pal.a + '0)');
+    ctx.fillStyle = g2;
+    ctx.beginPath();
+    ctx.moveTo(z.x, z.y - 9);
+    ctx.quadraticCurveTo((z.x + ex) / 2, GY - hh * 0.44 + wob, ex, GY - hh * 0.6 + wob2);
+    ctx.lineTo(ex, GY - 6);
+    ctx.quadraticCurveTo((z.x + ex) / 2, GY - hh * 0.08, z.x, z.y + 9);
+    ctx.closePath(); ctx.fill();
+    // 翻卷的火舌团
+    ctx.fillStyle = pal.b + '1)';
+    for (var i = 1; i <= 6; i++) {
+      var u = i / 6, px = z.x + (ex - z.x) * u;
+      var r = (12 + u * hh * 0.36) * (0.85 + 0.15 * Math.sin(t * 28 + i * 2.3));
+      ctx.globalAlpha = k * 0.22;
+      ctx.beginPath(); ctx.arc(px, z.y + (GY - z.y) * u * 0.72 + Math.sin(t * 21 + i) * 7, r, 0, Math.PI * 2); ctx.fill();
+    }
+    // 嘴部闪光
+    ctx.globalAlpha = k * 0.7; ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath(); ctx.arc(z.x, z.y, 22 + 4 * Math.sin(t * 40), 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // 地面照亮条
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = k * 0.3;
+    var gg = ctx.createLinearGradient(z.x, 0, ex, 0);
+    gg.addColorStop(0, pal.b + '0.9)'); gg.addColorStop(1, pal.c + '0)');
+    ctx.fillStyle = gg; ctx.fillRect(Math.min(z.x, ex), GY - 4, Math.abs(ex - z.x), 8);
+    ctx.restore();
+  }
+  function drawSpike(ctx, z) {
+    var pal = SKILL_PAL[z.style] || SKILL_PAL.sand;
+    var t = z.t, d = z.delay;
+    if (t < d) {
+      // 预警：地面裂纹光（闪动）+ 小尘团
+      var kk = t / d, pulse = 0.5 + 0.5 * Math.sin(G.tGlobal * 26);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 + 0.5 * kk * pulse;
+      ctx.fillStyle = pal.b + '0.9)';
+      ctx.beginPath(); ctx.ellipse(z.x, GY + 2, z.w * 0.58 * (0.55 + 0.45 * kk), 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = pal.a + '0.95)'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(z.x, GY + 2, z.w * 0.5 * kk, 8 * kk, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    var k;
+    if (t < d + z.grow) k = (t - d) / z.grow;
+    else if (t < d + z.grow + z.hold) k = 1;
+    else k = Math.max(0, 1 - (t - d - z.grow - z.hold) / z.fade);
+    k = 1 - Math.pow(1 - clamp(k, 0, 1), 3);     // easeOut 弹出
+    var n = Math.max(2, Math.round(z.w / 28));
+    for (var i = 0; i < n; i++) {
+      var cx = z.x - z.w / 2 + (i + 0.5) * (z.w / n);
+      var f = 0.62 + 0.38 * Math.abs(Math.sin(i * 7.3 + z.seed));
+      var h = z.hgt * k * f, hw = (z.w / n) * 0.6;
+      if (h < 2) continue;
+      var gg = ctx.createLinearGradient(0, GY + 2, 0, GY - h);
+      gg.addColorStop(0, pal.c + '1)'); gg.addColorStop(0.5, pal.b + '1)'); gg.addColorStop(1, pal.a + '1)');
+      ctx.save();
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.moveTo(cx - hw, GY + 2); ctx.lineTo(cx, GY - h); ctx.lineTo(cx + hw, GY + 2); ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.6)';
+      ctx.beginPath(); ctx.moveTo(cx - hw * 0.32, GY); ctx.lineTo(cx, GY - h); ctx.lineTo(cx + hw * 0.06, GY); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+  function drawPool(ctx, z) {
+    var pal = SKILL_PAL[z.style] || SKILL_PAL.poison;
+    var fade = Math.min(1, z.t / 0.22) * Math.min(1, (z.dur - z.t) / 0.3);
+    if (fade <= 0) return;
+    var hw = z.w / 2, j;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    if (z.style === 'web') {
+      // 蛛网：放射丝线 + 三圈蛛丝环（贴地透视椭圆）
+      var wx = z.x, wy = GY + 3, wry = hw * 0.30;
+      ctx.globalAlpha = 0.75 * fade; ctx.strokeStyle = 'rgba(232,218,255,0.95)'; ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (j = 0; j < 8; j++) { var a = j * Math.PI / 4 + 0.2; ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * hw, wy + Math.sin(a) * wry); }
+      ctx.stroke();
+      for (j = 1; j <= 3; j++) { ctx.beginPath(); ctx.ellipse(wx, wy, hw * j / 3, wry * j / 3, 0, 0, Math.PI * 2); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      for (j = 0; j < 6; j++) {
+        var pj = j * 1.9 + z.seed;
+        ctx.globalAlpha = (0.25 + 0.25 * Math.sin(G.tGlobal * 4 + j)) * fade;
+        ctx.beginPath(); ctx.arc(wx + Math.cos(pj) * hw * 0.72, wy + Math.sin(pj) * wry * 0.72, 3, 0, Math.PI * 2); ctx.fill();
       }
+    } else if (z.style === 'vortex') {
+      // 流沙漩涡：旋转的同心椭圆环 + 中心暗涡
+      for (var ring = 0; ring < 4; ring++) {
+        var rr = hw * (1 - ring * 0.2);
+        ctx.globalAlpha = (0.35 + ring * 0.1) * fade;
+        ctx.strokeStyle = ring % 2 ? pal.a + '0.95)' : pal.b + '0.95)';
+        ctx.lineWidth = 5 - ring;
+        ctx.beginPath(); ctx.ellipse(z.x, GY + 3, rr, rr * 0.3, 0, z.t * (2.2 + ring * 0.8), z.t * (2.2 + ring * 0.8) + Math.PI * 1.5); ctx.stroke();
+      }
+      ctx.globalAlpha = 0.55 * fade; ctx.fillStyle = pal.c + '0.9)';
+      ctx.beginPath(); ctx.ellipse(z.x, GY + 3, hw * 0.28, hw * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // 地池（毒雾 / 冻雾 / 岩浆 / 酸液）：底池用正常混合（additive 会被背景洗成一片白），气团叠光晕
+      var gg = ctx.createRadialGradient(z.x, GY - 2, 4, z.x, GY - 2, hw);
+      gg.addColorStop(0, pal.a + '0.6)'); gg.addColorStop(0.55, pal.b + '0.55)'); gg.addColorStop(1, pal.c + '0.8)');
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = fade * 0.92; ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.ellipse(z.x, GY - 1, hw, hw * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = fade * 0.9; ctx.strokeStyle = pal.a + '0.92)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(z.x, GY - 1, hw * (0.94 + 0.05 * Math.sin(G.tGlobal * 5)), hw * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+      // 升腾的气团 / 气泡
+      for (var i = 0; i < 7; i++) {
+        var ph = (z.t * 0.55 + i * 0.37) % 1;
+        var px = z.x + Math.sin(z.seed + i * 2.3) * hw * 0.62 + Math.sin(z.t * 1.7 + i) * 10;
+        var py = GY - 8 - ph * 96;
+        var pr = Math.abs(11 + 9 * Math.sin(i * 1.7 + z.t * 2)) + 6;
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.globalAlpha = fade * (1 - ph) * 0.55;
+        ctx.fillStyle = i % 2 ? pal.a + '1)' : pal.b + '1)';
+        ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = fade * (1 - ph) * 0.4;
+        ctx.beginPath(); ctx.arc(px, py, pr * 1.55, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  function drawTornado(ctx, z) {
+    var pal = SKILL_PAL[z.style] || SKILL_PAL.sand;
+    var fade = Math.min(1, z.t / 0.2) * Math.min(1, (z.dur - z.t) / 0.3);
+    if (fade <= 0) return;
+    var h = z.h, t = z.t;
+    ctx.save();
+    // 沙柱本体（正常混合，沙色/毒色可读）
+    var ox0 = Math.sin(t * 9) * 8;
+    var cg = ctx.createLinearGradient(0, GY, 0, GY - h);
+    cg.addColorStop(0, pal.c + '0.85)'); cg.addColorStop(0.45, pal.b + '0.6)'); cg.addColorStop(1, pal.a + '0.25)');
+    ctx.globalAlpha = fade * 0.9; ctx.fillStyle = cg;
+    ctx.beginPath();
+    ctx.moveTo(z.x - 24, GY + 2);
+    ctx.quadraticCurveTo(z.x - 30 + ox0 * 0.4, GY - h * 0.5, z.x - 62 + ox0, GY - h);
+    ctx.lineTo(z.x + 62 + ox0, GY - h);
+    ctx.quadraticCurveTo(z.x + 30 + ox0 * 0.4, GY - h * 0.5, z.x + 24, GY + 2);
+    ctx.closePath(); ctx.fill();
+    // 底部飞沙
+    ctx.globalAlpha = 0.6 * fade; ctx.fillStyle = pal.b + '0.95)';
+    ctx.beginPath(); ctx.ellipse(z.x, GY + 2, 58, 13, 0, 0, Math.PI * 2); ctx.fill();
+    // 旋转沙环（下窄上宽）：先正常混合画实环，再叠一层 additive 提亮
+    for (var pass = 0; pass < 2; pass++) {
+      ctx.globalCompositeOperation = pass ? 'lighter' : 'source-over';
+      for (var i = 0; i < 9; i++) {
+        var u = i / 8, yy = GY - 6 - u * h, w = 18 + 48 * Math.pow(u, 1.45);
+        var ox = Math.sin(t * 9 + i * 0.7) * (4 + u * 10);
+        ctx.globalAlpha = fade * (pass ? 0.3 : (0.85 - u * 0.3));
+        ctx.strokeStyle = i % 2 ? pal.a + '0.95)' : pal.b + '0.95)';
+        ctx.lineWidth = pass ? 5 - u * 2 : 6 - u * 3;
+        ctx.beginPath(); ctx.ellipse(z.x + ox, yy, w, w * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    // 卷起的沙粒
+    ctx.fillStyle = pal.a + '1)';
+    for (var j = 0; j < 10; j++) {
+      var ph = (t * 1.3 + j * 0.31) % 1, rr = 14 + ph * 44, ang = t * 7 + j * 1.7;
+      ctx.globalAlpha = fade * (1 - ph) * 0.9;
+      ctx.fillRect(z.x + Math.cos(ang) * rr, GY - 8 - ph * h, 5, 5);
+    }
+    ctx.restore();
+  }
+  function drawBurst(ctx, z) {
+    var pal = SKILL_PAL[z.style] || SKILL_PAL.fire;
+    var k = clamp(z.t / z.dur, 0, 1);
+    var r = lerp(z.r0 || 10, z.r1 || 110, 1 - Math.pow(1 - k, 2.4));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (1 - k) * 0.85; ctx.strokeStyle = pal.a + '1)'; ctx.lineWidth = 7 * (1 - k) + 2;
+    ctx.beginPath(); ctx.ellipse(z.x, z.y, r, r * 0.72, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = (1 - k) * 0.5; ctx.strokeStyle = pal.b + '1)'; ctx.lineWidth = 12 * (1 - k) + 1;
+    ctx.beginPath(); ctx.ellipse(z.x, z.y, r * 0.72, r * 0.5, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  function drawHazards(ctx) {
+    var i, z;
+    for (i = 0; i < G.haz.length; i++) { z = G.haz[i]; if (z.kind === 'pool') drawPool(ctx, z); }
+    for (i = 0; i < G.haz.length; i++) {
+      z = G.haz[i];
+      if (z.kind === 'spike') drawSpike(ctx, z);
+      else if (z.kind === 'tornado') drawTornado(ctx, z);
+      else if (z.kind === 'burst') drawBurst(ctx, z);
+      else if (z.kind === 'breath') drawBreath(ctx, z);
     }
   }
   function drawFxLayer(ctx, layer) {
@@ -3774,7 +4627,9 @@
     }
     // ---- 训练房提示（C4）----
     if (G.train) {
-      txt(ctx, '招式练习：1 陨石 · 2 冲击波 · 3 召唤 · 4 弹幕 · 5 横扫 · 6 护盾　｜　G 无敌 · H 回满 · T 退出', W - 28, y0 - 8, 16, '#9fe8ff', { align: 'right', weight: 'normal', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+      var trl = trainSkillList(G.boss), trTxt = [];
+      for (var tri = 0; tri < trl.length; tri++) trTxt.push((tri + 1) + ' ' + skillTitle(trl[tri]).replace('!', ''));
+      txt(ctx, '招式练习：' + trTxt.join(' · ') + '　｜　G 无敌 · H 回满 · T 退出', W - 28, y0 - 8, 16, '#9fe8ff', { align: 'right', weight: 'normal', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
     }
 
     if (G.touch) {
@@ -3946,29 +4801,28 @@
       hotspot('hero' + i, x, hy, cw, ch);
     }
 
-    // 地图卡
-    txt(ctx, '选择地图（决定本局 Boss、小怪与 5 个 zone）　每局随机种子：' + G.seed + (G.seedFixed ? '（URL 固定）' : ''), 108, 444, ts(15), 'rgba(255,255,255,0.82)', { weight: 'normal' });
-    var mw = 342, mh = 90, mgap = 16, mx0 = (W - (mw * 3 + mgap * 2)) / 2, my = 454;
+    // 地图卡（9 张：旧 3 张废墟 + 新 6 张末世废土，3 列 × 3 行）；标题合并到「选择英雄」同一行右侧，避免与英雄卡底部文字重叠
+    txt(ctx, '地图 9 张（3 废墟 + 6 废土）· 种子 ' + G.seed + (G.seedFixed ? '（URL 固定）' : ''), W - 24, 170, ts(15), 'rgba(255,255,255,0.82)', { align: 'right', weight: 'normal' });
+    var mw = 342, mh = 60, mgap = 16, mgapY = 5, mx0 = (W - (mw * 3 + mgap * 2)) / 2, my0 = 430;
     for (var k = 0; k < MAP_LIST.length; k++) {
-      var m = MAP_LIST[k], mx = mx0 + k * (mw + mgap), sel2 = k === G.mapIdx, hov2 = isHover('map' + k);
-      roundRect(ctx, mx, my, mw, mh, 14);
+      var m = MAP_LIST[k], row = Math.floor(k / 3), col = k % 3;
+      var mx = mx0 + col * (mw + mgap), my = my0 + row * (mh + mgapY), sel2 = k === G.mapIdx, hov2 = isHover('map' + k);
+      roundRect(ctx, mx, my, mw, mh, 12);
       ctx.fillStyle = sel2 ? 'rgba(20,24,38,0.92)' : (hov2 ? 'rgba(18,20,32,0.86)' : 'rgba(10,12,20,0.74)'); ctx.fill();
       ctx.lineWidth = sel2 ? 3 : 2; ctx.strokeStyle = sel2 ? m.accent : 'rgba(255,255,255,0.14)'; ctx.stroke();
       var mim = IMG[m.key];
-      if (mim) { ctx.save(); roundRect(ctx, mx + 10, my + 9, 112, 72, 8); ctx.clip(); ctx.imageSmoothingEnabled = false; ctx.drawImage(mim, mx + 10, my + 9, 112, 72); ctx.restore(); }
-      txt(ctx, m.name, mx + 134, my + 34, ts(21), '#fff');
-      // B5（B-3）：触屏下地图卡三行字号 ×1.35 并下移行距；BOSS 行改短版避免顶到卡片右缘
-      txt(ctx, G.touch ? ('BOSS ' + m.bossName) : ('BOSS：' + m.bossName + '　' + (m.zones ? m.zones.length : 5) + ' 个区域'), mx + 134, my + (G.touch ? 57 : 56), ts(14), m.accent, { shadow: false });
+      if (mim) { ctx.save(); roundRect(ctx, mx + 8, my + 7, 82, 46, 6); ctx.clip(); ctx.imageSmoothingEnabled = false; ctx.drawImage(mim, mx + 8, my + 7, 82, 46); ctx.restore(); }
+      txt(ctx, m.name, mx + 100, my + 22, ts(G.touch ? 15 : 18), '#fff');
+      txt(ctx, G.touch ? ('首领 ' + m.bossName) : ('首领：' + m.bossName), mx + 100, my + 38, ts(G.touch ? 10 : 12), m.accent, { shadow: false });
       var mnames = m.mobs.map(function (id2) { return MOB_DEFS[id2].name; }).filter(function (v, ii, arr) { return arr.indexOf(v) === ii; });
-      txt(ctx, '小怪：' + mnames.slice(0, 2).join(' / ') + (mnames.length > 2 ? ' 等' : ''), mx + 134, my + (G.touch ? 80 : 77), ts(13), 'rgba(255,255,255,0.82)', { shadow: false, weight: 'normal' });
+      txt(ctx, '小怪：' + mnames.join(' / '), mx + 100, my + 52, ts(G.touch ? 9 : 11), 'rgba(255,255,255,0.82)', { shadow: false, weight: 'normal' });
       hotspot('map' + k, mx, my, mw, mh);
     }
 
     // 开始按钮
-    drawButton(ctx, 'start', W / 2 - 190, 568, 380, 56, G.touch ? '开 始 冒 险' : '开 始 冒 险 （Enter）', true);
-    // B5（B-3）：触屏用一句触屏操作说明替换整行键盘提示（按钮/摇杆功能）；第二行地图说明触屏用短版 + 放大字号
-    txt(ctx, G.touch ? '左下摇杆移动（上推跳 / 空中再推二段跳）· 右下按钮：跳 / 攻 / 滚 / 冲 / 技 / 大 · 右上「Ⅱ」暂停' : 'A/D 移动 · Shift 冲刺 · W 跳（二段跳） · S 翻滚（无敌帧 · 擦弹回能） · 空中 S 速降 · J 连击 · K 技能 · L 大招 · S+跳 下穿平台', W / 2, G.touch ? 650 : 648, ts(13), 'rgba(255,255,255,0.92)', { align: 'center', weight: 'normal', shadow: false });
-    txt(ctx, G.touch ? '5 区域 · 天气：暴雨 / 风雪 / 雷暴 · Boss 战升起地形 · 宝箱 · 弹簧板 · 击杀 4/8 弹三选一' : '每图 5 区域 + 专属天气（暴雨 / 风雪 / 雷暴）· Boss 战升起地形（浮台 + 狂暴裂隙喷发）· 宝箱 · 弹簧板 · 拉杆门 · 击杀 4/8 弹三选一', W / 2, G.touch ? 680 : 672, ts(12), 'rgba(255,255,255,0.84)', { align: 'center', weight: 'normal', shadow: false });
+    drawButton(ctx, 'start', W / 2 - 190, 630, 380, 44, G.touch ? '开 始 冒 险' : '开 始 冒 险 （Enter）', true);
+    // B5（B-3）：触屏用一句触屏操作说明替换整行键盘提示
+    txt(ctx, G.touch ? '左下摇杆移动（上推跳 / 空中再推二段跳）· 右下按钮：跳 / 攻 / 滚 / 冲 / 技 / 大 · 右上「Ⅱ」暂停' : 'A/D 移动 · Shift 冲刺 · W 跳（二段跳） · S 翻滚（无敌帧 · 擦弹回能） · 空中 S 速降 · J 连击 · K 技能 · L 大招 · S+跳 下穿平台 · 拉杆开门 · 宝箱 · 弹簧板', W / 2, 698, ts(13), 'rgba(255,255,255,0.92)', { align: 'center', weight: 'normal', shadow: false });
     if (G.metaOpen) drawWorkshop(ctx);
   }
   // 结算面板（C5：评级大字 S/A/B/C + 用时 / 最高连击 / 受伤 / 金币）
@@ -4122,15 +4976,13 @@
     drawWeatherBack(ctx);
     ctx.save();
     ctx.translate(-Math.round(G.cam), 0);
-    drawDecor(ctx);
     drawArenaTerrain(ctx);
     drawPlatforms(ctx);
-    drawSigns(ctx);
-    drawGrapples(ctx);
     drawInteractables(ctx);
     drawWarnings(ctx);
     drawBoss(ctx);
     drawMobs(ctx);
+    drawHazards(ctx);                                 // Boss 专属技能场地物：吐息 / 地刺 / 地池 / 沙卷风 / 爆环
     drawFxLayer(ctx, 'back');
     drawPlayer(ctx);
     drawAxes(ctx);
@@ -4203,6 +5055,7 @@
       boss: b ? { id: b.id, hp: b.hp, hpShown: +(b.hpShown == null ? b.hp : b.hpShown).toFixed(1), maxHp: b.maxHp, awake: b.awake, state: b.state, action: b.action, lastAction: b.lastAction || null, recoverT: b.recoverT ? +b.recoverT.toFixed(2) : 0, shield: b.shield, stun: +b.stunT.toFixed(2), enraged: b.enraged, dead: b.dead, face: b.face } : null,
       mobs: G.mobs.filter(function (m) { return !m.dead; }).map(function (m) { return m.kind + '@' + Math.round(m.x) + ':' + m.hp + (m.affix ? '/' + m.affix : '') + (m.state && m.state !== 'idle' && m.state !== 'windup' && m.state !== 'fly' ? '/' + m.state : '') + (m.stunT > 0 ? '/stun' : ''); }),
       orbs: G.orbs.length, waves: G.waves.length, rocks: G.rocks.length, warn: G.warnRings.length, meteors: G.meteors.length, fx: G.fx.length,
+      haz: G.haz.map(function (z) { return z.kind + ':' + z.style; }).join(','),
       axes: G.axes.length, thunder: p ? +(p.thunderT || 0).toFixed(2) : 0, heroId: p ? p.def.id : null,
       weather: G.weather ? G.weather.type : null, wind: G.weather ? Math.round(G.weather.wind) : 0, drops: G.weather ? G.weather.drops.length : 0, flakes: G.weather ? G.weather.flakes.length : 0, bolt: !!(G.weather && G.weather.bolt), flash: G.weather ? +G.weather.flash.toFixed(2) : 0,
       arena: G.arena ? { theme: G.arena.theme, platforms: G.arena.platforms.length, fissures: G.arena.fissures.map(function (f) { return f.state; }), enraged: !!G.arena.enraged } : null,
@@ -4302,7 +5155,7 @@
     });
     Object.keys(BOSS_DEFS).forEach(function (id) {
       var b = BOSS_DEFS[id];
-      ['idle', 'windup', 'slam', 'big', 'rise', 'shield', 'hurt', 'enrage', 'burst'].forEach(function (st) {
+      Object.keys(b.frames).forEach(function (st) {
         var v = b.frames[st]; if (!v) return;
         if (Array.isArray(v)) v.forEach(add); else add(v);
       });
