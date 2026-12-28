@@ -5320,6 +5320,7 @@
     });
     FX_NAMES.forEach(function (n) { add(FXK(n)); });
     MAP_LIST.forEach(function (m) { add(m.key); });
+    if (typeof STORY_ART === 'object' && STORY_ART) Object.keys(STORY_ART).forEach(function (k) { add(STORY_ART[k]); });
     return Object.keys(keys);
   }
   function enterMenu() {
@@ -6155,11 +6156,13 @@
     ctx.save(); ctx.translate(sx, sy);
     drawBackground(ctx);
     drawGround(ctx);
+    storyGroundArt(ctx);
     drawWeatherBack(ctx);
     ctx.save(); ctx.translate(-Math.round(G.cam), 0);
     drawArenaTerrain(ctx);
     drawStoryProps(ctx);
     drawPlatforms(ctx);
+    storyPlatformArt(ctx);
     drawInteractables(ctx);
     drawWarnings(ctx);
     drawBoss(ctx);
@@ -6274,56 +6277,188 @@
   }
 
   // 新 kind 的绘制（返回 true 表示这个互动物已由故事层画完）
+  // ==================== pixel-search 素材（assets/sprites/story，16×16 最近邻放大）====================
+  // 来源：HuggingFace pixel-search / Angais-pixel-art-atlas-1.4m（chest / lever / weather vane / computer / campfire / crate / coin / metal floor / grass / wooden sign）
+  var STORY_ART = {
+    chest: 'sprites/story/chest.png', chestOpen: 'sprites/story/chest_open.png',
+    lever: 'sprites/story/lever.png', leverOn: 'sprites/story/lever_on.png',
+    vane: 'sprites/story/vane.png', vaneLit: 'sprites/story/vane_lit.png',
+    terminal: 'sprites/story/terminal.png', campfire: 'sprites/story/campfire.png',
+    crate: 'sprites/story/crate.png', coin: 'sprites/story/coin.png', sign: 'sprites/story/sign.png',
+    tileStone: 'sprites/story/tile_stone.png', tileRust: 'sprites/story/tile_rust.png',
+    tilePale: 'sprites/story/tile_pale.png', rubble: 'sprites/story/rubble.png',
+    grassA: 'sprites/story/grass_a.png', grassB: 'sprites/story/grass_b.png', grassFlower: 'sprites/story/grass_flower.png'
+  };
+  function storyArt(key) { var im = IMG[STORY_ART[key] || key]; return (im && im.width) ? im : null; }
+  // 以底边中点对齐画像素素材；返回是否画成功（素材缺失时调用方回退到程序化画法）
+  function storyDraw(ctx, key, cx, byY, size, opt) {
+    var im = storyArt(key); if (!im) return false;
+    var o = opt || {};
+    var h = size, w = size * (im.width / im.height);
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    if (o.alpha != null) ctx.globalAlpha = o.alpha;
+    if (o.rot) { ctx.translate(cx, byY); ctx.rotate(o.rot); ctx.drawImage(im, -w / 2, -h, w, h); }
+    else if (o.flip) { ctx.translate(cx, byY); ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); }
+    else ctx.drawImage(im, cx - w / 2, byY - h, w, h);
+    ctx.restore();
+    return true;
+  }
+  function storyArtHash(n) { var v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); }
+  // 地面表层：floor tile 铺两排（上排实、下排虚）+ 草丛/碎石点缀，底层保留原程序化土面
+  function storyGroundArt(ctx) {
+    var top = GY, wx = Math.round(G.cam);
+    var village = ST.scene === 'village';
+    var tile = storyArt(village ? 'tileStone' : 'tileRust');
+    var tint = village ? 'rgba(96,104,84,0.34)' : 'rgba(150,96,52,0.34)';
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    if (tile) {
+      var cell = 22, off = ((wx % cell) + cell) % cell;
+      for (var row = 0; row < 2; row++) {
+        var y = top + row * cell - 2;
+        ctx.globalAlpha = row === 0 ? 0.74 : 0.46;
+        for (var x = -off; x < W + cell; x += cell) ctx.drawImage(tile, x, y, cell, cell);
+      }
+      ctx.globalAlpha = 1;
+      var tg = ctx.createLinearGradient(0, top - 2, 0, top + cell * 2);
+      tg.addColorStop(0, tint); tg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = tg; ctx.fillRect(0, top - 2, W, cell * 2);
+      ctx.fillStyle = 'rgba(10,12,10,0.30)'; ctx.fillRect(0, top - 2, W, 5);
+      var g = ctx.createLinearGradient(0, top + cell * 2 - 12, 0, top + GROUND_BAND);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.5)');
+      ctx.fillStyle = g; ctx.fillRect(0, top + cell * 2 - 12, W, GROUND_BAND - cell * 2 + 12);
+      ctx.fillStyle = 'rgba(255,238,200,0.13)'; ctx.fillRect(0, top + cell - 2, W, 2);
+    }
+    var step = village ? 92 : 150;
+    var startX = Math.floor((wx - step) / step) * step;
+    for (var sx = startX; sx < wx + W + step; sx += step) {
+      var r = storyArtHash(sx * 0.013 + 7);
+      if (village) {
+        var key = r > 0.72 ? 'grassFlower' : (r > 0.4 ? 'grassA' : 'grassB');
+        var im = storyArt(key);
+        if (im) ctx.drawImage(im, Math.round(sx - wx), top - 20, 26, 26);
+      } else if (r > 0.5) {
+        var rb = storyArt('rubble');
+        if (rb) { ctx.globalAlpha = 0.72; ctx.drawImage(rb, Math.round(sx - wx), top - 10, 26, 26); ctx.globalAlpha = 1; }
+      }
+    }
+    ctx.restore();
+  }
+  // 平台台面：floor tile 铺硬边台面（世界坐标，已在 translate(-cam) 内）
+  function storyPlatformArt(ctx) {
+    var tile = storyArt(ST.scene === 'village' ? 'tileStone' : 'tileRust');
+    if (!tile) return;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    var cell = 20;
+    for (var i = 0; i < G.platforms.length; i++) {
+      var pl = G.platforms[i];
+      if (pl.x + pl.w < G.cam - 100 || pl.x > G.cam + W + 100) continue;
+      if (pl.arena && G.arena) continue;
+      var x0 = Math.round(pl.x), y = Math.round(pl.y), w2 = Math.round(pl.w);
+      var off = ((x0 % cell) + cell) % cell;
+      ctx.globalAlpha = 0.9;
+      for (var x = x0 - off; x < x0 + w2; x += cell) ctx.drawImage(tile, x, y - 2, cell, Math.min(cell, 22));
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = ST.scene === 'village' ? 'rgba(96,104,84,0.14)' : 'rgba(150,96,52,0.14)';
+      ctx.fillRect(x0, y - 2, w2, Math.min(cell, 22));
+      ctx.fillStyle = 'rgba(255,238,196,0.18)'; ctx.fillRect(x0, y - 2, w2, 3);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x0, y + 18, w2, 3);
+    }
+    ctx.restore();
+  }
+  function drawStoryChest(ctx, it) {
+    var key = it.open ? 'chestOpen' : 'chest';
+    if (it.open) { storyDraw(ctx, key, it.x, it.y + 4, 52); return true; }
+    var bob = Math.sin(G.tGlobal * 2.4 + it.x) * 1.2;
+    storyDraw(ctx, key, it.x, it.y + 4 + bob, 52);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(255,206,110,' + (0.22 + 0.1 * Math.sin(G.tGlobal * 3 + it.x)) + ')';
+    ctx.beginPath(); ctx.ellipse(it.x, it.y + 2, 30, 10, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    return true;
+  }
+  function drawStoryLever(ctx, it) {
+    storyDraw(ctx, it.pulled ? 'leverOn' : 'lever', it.x, it.y + 2, 52);
+    if (!it.pulled) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.25 + 0.15 * Math.sin(G.tGlobal * 4);
+      ctx.fillStyle = '#9fe8ff'; ctx.beginPath(); ctx.arc(it.x, it.y - 34, 12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    return true;
+  }
+
   function drawStoryInteractable(ctx, it) {
     var x = it.x, y = it.y || GY, b = y + 2;
+    if (it.kind === 'chest' && storyArt('chest')) {
+      drawStoryChest(ctx, it);
+      if (it.tag) txt(ctx, it.tag, x, y - (it.open ? 40 : 62), ts(13), it.open ? 'rgba(255,255,255,0.5)' : '#ffe9a0', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      return true;
+    }
+    if (it.kind === 'lever' && storyArt('lever')) { drawStoryLever(ctx, it); return true; }
+    if ((it.kind === 'lore' || it.kind === 'micro') && storyArt('sign')) {
+      var doneL = !!(ST && it.sid && ST.flags && ST.flags['lore_' + it.sid]);
+      storyDraw(ctx, 'sign', x, b, 46, doneL ? { alpha: 0.5 } : null);
+      if (!doneL) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.18 + 0.08 * Math.sin(G.tGlobal * 3.4 + x);
+        ctx.fillStyle = '#ffe6b0';
+        ctx.beginPath(); ctx.ellipse(x, b - 18, 26, 14, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+      txt(ctx, doneL ? '已调查' : '调查', x, b - 54, ts(12), doneL ? 'rgba(255,255,255,0.45)' : '#ffe0a0', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      return true;
+    }
     if (it.kind === 'terminal') {
-      ctx.fillStyle = '#20262e'; ctx.fillRect(x - 26, b - 82, 52, 82);
-      ctx.fillStyle = '#2c343f'; ctx.fillRect(x - 20, b - 74, 40, 44);
-      ctx.fillStyle = ST && ST.flags.seal_w1 ? 'rgba(140,230,200,0.85)' : 'rgba(120,200,255,0.65)';
-      ctx.fillRect(x - 16, b - 70, 32, 30);
-      ctx.fillStyle = '#151a20'; ctx.fillRect(x - 16, b - 36, 32, 4);
-      for (var i = 0; i < 3; i++) { ctx.fillStyle = '#3d4653'; ctx.fillRect(x - 12 + i * 9, b - 28, 6, 4); }
-      txt(ctx, '旧终端', x, b - 100, ts(13), '#9fe8ff', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      if (!storyDraw(ctx, 'terminal', x, b, 66)) {
+        ctx.fillStyle = '#20262e'; ctx.fillRect(x - 26, b - 82, 52, 82);
+        ctx.fillStyle = '#2c343f'; ctx.fillRect(x - 20, b - 74, 40, 44);
+      }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.28 + 0.12 * Math.sin(G.tGlobal * 3.2);
+      ctx.fillStyle = ST && ST.flags.seal_w1 ? 'rgba(150,240,210,0.55)' : 'rgba(130,205,255,0.5)';
+      ctx.beginPath(); ctx.ellipse(x, b - 46, 32, 26, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      txt(ctx, '旧终端', x, b - 92, ts(13), '#9fe8ff', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
       return true;
     }
     if (it.kind === 'vane') {
-      ctx.fillStyle = '#3a342b'; ctx.fillRect(x - 3, b - 92, 6, 92);
-      ctx.fillStyle = '#4a4234'; ctx.fillRect(x - 16, b - 4, 32, 6);
-      ctx.save(); ctx.translate(x, b - 96);
-      var spin = (it.lit ? G.tGlobal * 5.2 : 0) + (it.lit ? 0 : Math.sin(G.tGlobal * 1.6) * 0.15);
-      ctx.rotate(spin);
-      for (var k = 0; k < 3; k++) {
-        ctx.rotate(Math.PI * 2 / 3);
-        ctx.fillStyle = it.lit ? '#ffd166' : '#8a7a5a';
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(26, -7); ctx.lineTo(30, 5); ctx.closePath(); ctx.fill();
+      var litv = !!it.lit;
+      ctx.fillStyle = '#3a342b'; ctx.fillRect(x - 2, b - 92, 4, 92);
+      ctx.fillStyle = '#4a4234'; ctx.fillRect(x - 14, b - 4, 28, 6);
+      if (!storyDraw(ctx, litv ? 'vaneLit' : 'vane', x, b - 86, 62)) {
+        ctx.save(); ctx.translate(x, b - 96); ctx.rotate(litv ? G.tGlobal * 5.2 : Math.sin(G.tGlobal * 1.6) * 0.06);
+        for (var k = 0; k < 3; k++) {
+          ctx.rotate(Math.PI * 2 / 3);
+          ctx.fillStyle = litv ? '#ffd166' : '#8a7a5a';
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(26, -7); ctx.lineTo(30, 5); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
       }
-      ctx.fillStyle = '#c8c0a8'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      if (it.lit) {
+      ctx.fillStyle = '#c8c0a8'; ctx.beginPath(); ctx.arc(x, b - 118, 3, 0, Math.PI * 2); ctx.fill();
+      if (litv) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(G.tGlobal * 4);
         ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(x, b - 96, 34, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.arc(x, b - 118, 34, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
       }
-      txt(ctx, it.lit ? '风向标（转着）' : '风向标（卡死）', x, b - 128, ts(13), it.lit ? '#ffd166' : '#ffe0a0', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      txt(ctx, litv ? '风向标（转着）' : '风向标（卡死）', x, b - 132, ts(13), litv ? '#ffd166' : '#ffe0a0', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
       return true;
     }
     if (it.kind === 'campfire') {
-      ctx.fillStyle = '#2a2018'; ctx.fillRect(x - 22, b - 10, 44, 10);
+      storyDraw(ctx, 'campfire', x, b, 60);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       var fl = 0.7 + 0.3 * Math.sin(G.tGlobal * 9);
-      ctx.fillStyle = 'rgba(255,150,60,' + (0.55 * fl) + ')';
-      ctx.beginPath(); ctx.ellipse(x, b - 30, 20 * fl, 30 * fl, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(255,230,150,0.5)';
-      ctx.beginPath(); ctx.ellipse(x, b - 24, 9, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,150,60,' + (0.5 * fl) + ')';
+      ctx.beginPath(); ctx.ellipse(x, b - 26, 22 * fl, 28 * fl, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,230,150,0.45)';
+      ctx.beginPath(); ctx.ellipse(x, b - 18, 9, 14, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-      txt(ctx, '营火', x, b - 76, ts(13), '#ffb347', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      txt(ctx, '营火', x, b - 74, ts(13), '#ffb347', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
       return true;
     }
     if (it.kind === 'questbox') {
-      drawCrate(ctx, x, b);
+      if (!storyDraw(ctx, 'crate', x, b, 52)) drawCrate(ctx, x, b);
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 + 0.2 * Math.sin(G.tGlobal * 4);
-      ctx.fillStyle = '#9fe8ff'; ctx.fillRect(x - 3, b - 60, 6, 6); ctx.restore();
-      txt(ctx, '货堆', x, b - 72, ts(13), 'rgba(200,240,255,0.85)', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      ctx.fillStyle = '#9fe8ff'; ctx.fillRect(x - 3, b - 58, 6, 6); ctx.restore();
+      txt(ctx, '货堆', x, b - 68, ts(13), 'rgba(200,240,255,0.85)', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
       return true;
     }
     if (it.kind === 'pocket') {
@@ -6422,8 +6557,10 @@
     txt(ctx, '小灯油 ' + ST.oilS + ' / 2（Q）', 24, 78, ts(14), '#ffd166', { shadow: false, weight: 'bold', stroke: 'rgba(0,0,0,0.85)', strokeW: 3.5 });
     txt(ctx, '大灯油 ' + ST.oilB + ' / 2（F）', 24, 102, ts(14), '#ff9fbe', { shadow: false, weight: 'bold', stroke: 'rgba(0,0,0,0.85)', strokeW: 3.5 });
     // 余烬币
-    ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(W - 132, 44, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#b07a10'; ctx.beginPath(); ctx.arc(W - 132, 44, 5.5, 0, Math.PI * 2); ctx.fill();
+    if (!storyDraw(ctx, 'coin', W - 132, 58, 26)) {
+      ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(W - 132, 44, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#b07a10'; ctx.beginPath(); ctx.arc(W - 132, 44, 5.5, 0, Math.PI * 2); ctx.fill();
+    }
     txt(ctx, '× ' + ST.coins, W - 112, 51, ts(17), '#ffe9a0', { shadow: false });
     // 场景 + 塔印
     txt(ctx, (STORY_SCENE_NAME[ST.scene] || '') + '　塔印 ' + ST.seals.length + ' / 8', W - 28, 82, ts(14), 'rgba(255,255,255,0.92)', { align: 'right', shadow: false, weight: 'bold', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });

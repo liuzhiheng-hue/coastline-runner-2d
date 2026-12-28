@@ -54,6 +54,7 @@ build_adventure.py     打包：adventure.html → 海岸疾跑冒险版.html；
 build.py               旧跑酷打包（未改动）
 legacy/runner.html     归档的跑酷入口原件
 assets/                像素素材（全部内联进单文件，无外链）
+assets/sprites/story/  pixel-search 16×16 物件素材（宝箱 / 拉杆 / 风向标 / 终端 / 营火 / 木牌 / 地砖 / 草）
 ```
 
 ## 打包
@@ -64,6 +65,28 @@ python build_adventure.py story    # 只打《归潮：海岸余烬》
 ```
 
 脚本会把 `src/style.css`、`src/story-data.js`、`src/adventure.js` 与用到的素材全部内联，产出 `归潮海岸余烬.html`（约 8.8 MB）；没有 node 时自动回退为内联全部素材。
+
+## 像素素材（pixel-search）
+
+宝箱、拉杆、风向标、旧终端、营火、货堆、金币、调查点木牌、地面与平台台面，全部换成 **16×16 像素素材**（最近邻放大、不模糊），来源是 HuggingFace 的 pixel-search 数据集 `Angais/pixel-art-atlas-1.4m`（1.4M 张 16×16 精灵图集，按 caption 检索下载）。
+
+| 游戏对象 | 素材文件（`assets/sprites/story/`） | 用在哪 |
+| --- | --- | --- |
+| 宝箱（关 / 开） | `chest.png` / `chest_open.png` | A 箱、B 箱、补给箱、侧袋 C 箱 |
+| 拉杆（升起 / 扳下） | `lever.png` / `lever_on.png` | 第五区捷径门拉杆 |
+| 风向标（卡死 / 转着） | `vane.png` / `vane_lit.png` | 三座风向标（亮起换金色） |
+| 旧终端 | `terminal.png` | 站内终端（存档 / 委托 / 回村） |
+| 营火 | `campfire.png` | 前哨营地歇脚点 |
+| 货堆 | `crate.png` | 阿满支线任务箱 |
+| 余烬币 | `coin.png` | HUD 金币图标 |
+| 调查木牌 | `sign.png` | 环境调查点（价牌 / 后备箱等，未调查时带暖光，调查后变暗显示「已调查」） |
+| 地面台面 | `tile_stone.png`（村）/ `tile_rust.png`（站） | 地表铺两排砖（上排实、下排虚），底下仍保留原程序化土面 |
+| 平台台面 | `tile_stone.png` / `tile_rust.png` | 所有可站立平台顶面 |
+| 地面点缀 | `grass_a/b.png`、`grass_flower.png`（村） / `rubble.png`（站） | 草簇与碎石 |
+
+- 素材缺失时自动回退到旧程序化画法（`storyArt()` 返回空就画原图元），不会出现空白物件。
+- 新增素材 key 已加入 `collectKeys()` 白名单，打包时会一起内联进单文件（不依赖外链）。
+- 想换素材：把同名 16×16 PNG 覆盖到 `assets/sprites/story/` 再 `python build_adventure.py` 即可。
 
 ## 剧情设定（M1 已落地部分）
 
