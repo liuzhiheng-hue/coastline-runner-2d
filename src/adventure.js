@@ -1,4 +1,4 @@
-﻿/* 海岸疾跑 · 冒险版（2D 像素横版动作冒险，类似泰拉瑞亚的侧视自由移动）
+/* 海岸疾跑 · 冒险版（2D 像素横版动作冒险，类似泰拉瑞亚的侧视自由移动）
  * 与跑酷版的区别：
  *  - 角色不会自动跑，也不卷轴推进；镜头跟着玩家走，玩家用 A/D 自己控制左右
  *  - 有普通攻击（J / 鼠标左键），有翻滚（S，带无敌帧，可以穿过水平技能）
@@ -882,6 +882,7 @@
     var dir = ((G.inp.right ? 1 : 0) - (G.inp.left ? 1 : 0)) || p.face;
     p.face = dir;
     p.spdDashT = 0.16; p.spdDashVx = dir * 660; p.spdDashCd = p.onGround ? 0.5 : 0.85;
+    if (storyFeatherOn()) p.spdDashCd *= 0.88;
     p.invuln = Math.max(p.invuln, 0.14);
     p.attackT = 0; p.attackHit = false; p.rolling = false; p.rollT = 0; p.vy = 0;
     addFx('afterimage', p.x - dir * 20, p.y - 40, { w: 70, h: 88, dur: 0.2, add: true, alpha: 0.42 });
@@ -1364,7 +1365,8 @@
     sfx('hurt');
     if (fromX != null) {
       var kd = sgn(p.x - fromX);
-      p.vx = kd * 220; p.x = clamp(p.x + kd * 26, arenaLeft(), P_MAX_X);
+      var kdr = storyWindbreakOn() ? 0.4 : 1;
+      p.vx = kd * 220 * kdr; p.x = clamp(p.x + kd * 26 * kdr, arenaLeft(), P_MAX_X);
     }
     if (p.hp <= 0) {
       p.hp = 0; p.dead = true; p.deadT = 0; p.thunderT = 0;
@@ -2175,6 +2177,18 @@
       else if (o.kind === 'chest') { it.w = 52; it.h = 40; }
       else if (o.kind === 'spring') { it.w = 64; it.h = 14; }
       else if (o.kind === 'lever') { it.w = 30; it.h = 52; }
+      it.sid = o.sid || null; it.tag = o.tag || null; it.name = o.name || null; it.lit = !!o.lit; it.hi = !!o.hi;
+      if (!it.w) {
+        if (o.kind === 'terminal') { it.w = 52; it.h = 82; }
+        else if (o.kind === 'vane') { it.w = 30; it.h = 96; }
+        else if (o.kind === 'campfire') { it.w = 52; it.h = 40; }
+        else if (o.kind === 'questbox') { it.w = 46; it.h = 44; }
+        else if (o.kind === 'pocket' || o.kind === 'exit') { it.w = 56; it.h = 90; }
+        else if (o.kind === 'npc') { it.w = 56; it.h = 96; }
+        else if (o.kind === 'lamps') { it.w = 220; it.h = 110; }
+        else if (o.kind === 'beacon') { it.w = 120; it.h = 160; }
+        else if (o.kind === 'lore') { it.w = 34; it.h = 40; }
+      }
       G.interactables.push(it);
     }
     var gates = G.interactables.filter(function (q) { return q.kind === 'gate' && !q.gateId; });
@@ -2185,6 +2199,12 @@
     }
   }
   function interactBox(it) {
+    if (it.kind === 'terminal' || it.kind === 'vane' || it.kind === 'campfire' || it.kind === 'questbox' ||
+      it.kind === 'pocket' || it.kind === 'exit' || it.kind === 'npc' || it.kind === 'lamps' ||
+      it.kind === 'beacon' || it.kind === 'lore') {
+      var w2 = it.w || 40, h2 = it.h || 40;
+      return { x0: it.x - w2 / 2, x1: it.x + w2 / 2, y0: it.y - h2, y1: it.y + 8 };
+    }
     if (it.kind === 'gate') return { x0: it.x - 12, x1: it.x + 12, y0: it.y, y1: it.y + it.h };
     if (it.kind === 'barrel') return { x0: it.x - 24, x1: it.x + 24, y0: it.y - 62, y1: it.y };
     if (it.kind === 'crate') return { x0: it.x - 26, x1: it.x + 26, y0: it.y - 48, y1: it.y };
@@ -2287,10 +2307,15 @@
       if (it.y >= floorY) { it.y = floorY; it.vy = 0; it.vx *= 0.6; }
       if (p && !p.dead) {
         var dx = p.x - it.x, dy = (p.y - 42) - it.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-        if (d < 120) { it.x += dx / d * 230 * dt; it.y += dy / d * 230 * dt; }
+        var magR = storyMagnetOn() ? 1.8 : 1, magV = storyMagnetOn() ? 1.4 : 1;
+        if (d < 120 * magR) { it.x += dx / d * 230 * magV * dt; it.y += dy / d * 230 * magV * dt; }
         if (d < 44) {
           G.interactables.splice(i, 1);
-          if (it.kind === 'coin') { G.coinCount++; G.score += 10; addText(it.x, it.y - 26, '+1 金币', '#ffd166', 20); sfx('coin'); }
+          if (it.kind === 'coin') {
+            if (STORY_MODE && ST) { storyCoins(1); addText(it.x, it.y - 26, '+1 余烬币', '#ffd166', 20); }
+            else { G.coinCount++; G.score += 10; addText(it.x, it.y - 26, '+1 金币', '#ffd166', 20); }
+            sfx('coin');
+          }
           else { p.gauge = Math.min(100, p.gauge + 15); addText(it.x, it.y - 26, '能量 +15', '#b07cff', 20); sfx('coin'); }
         }
       }
@@ -2298,6 +2323,7 @@
   }
   // C1：累计击杀 4 / 8 只 → 三选一强化（每局最多 2 次）
   function onKillCheck() {
+    if (STORY_MODE || G.story) return;   // 故事模式没有随机三选一
     if (G.choice || G.train || !G.player || G.player.dead) return;
     if (G.boostCount >= 2) return;
     if (G.kills >= KILLS_PER_BOOST * (G.boostCount + 1)) openChoice();
@@ -2458,7 +2484,8 @@
     KeyP: 'pause', Escape: 'esc', Enter: 'confirm', NumpadEnter: 'confirm', KeyM: 'mute', KeyR: 'restart',
     // 阶段 C 新增：1~6（练习出招 / 三选一）、G 无敌、H 回满、T 练习模式、B 强化工坊
     Digit1: 't1', Digit2: 't2', Digit3: 't3', Digit4: 't4', Digit5: 't5', Digit6: 't6',
-    KeyG: 'god', KeyH: 'heal', KeyT: 'train', KeyB: 'workshop'
+    KeyG: 'god', KeyH: 'heal', KeyT: 'train', KeyB: 'workshop',
+    KeyE: 'interact', KeyQ: 'oilS', KeyF: 'oilB'
   };
   // 触屏虚拟按键（1280×720 逻辑坐标下的圆心/半径；仅触屏设备显示与响应）
   var JOY = { cx: 150, cy: 596, r: 62 };
@@ -2531,6 +2558,10 @@
     // ==================== P0-3 触屏（pointer 事件，仅 pointerType !== 'mouse' 接管）====================
     var joyId = null, btnPtr = {};
     function hitTouchBtn(pt) {
+      if (G.story) {
+        var sdx = pt.x - 760, sdy = pt.y - 620;
+        if (sdx * sdx + sdy * sdy <= (44 + 14) * (44 + 14)) return { id: 'act', key: 'interact', x: 760, y: 620, r: 44, label: '查' };
+      }
       for (var i = 0; i < TOUCH_BTNS.length; i++) {
         var b = TOUCH_BTNS[i], dx = pt.x - b.x, dy = pt.y - b.y;
         if (dx * dx + dy * dy <= (b.r + 12) * (b.r + 12)) return b;
@@ -2628,9 +2659,18 @@
       if (sub) txt(ctx, sub, b.x, b.y + (G.touch ? 20 : 17), ts(12), 'rgba(255,255,255,0.92)', { align: 'center', shadow: false, weight: 'normal' });
       ctx.restore();
     }
+    if (G.story) {
+      ctx.save(); ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.arc(760, 620, 44, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(8,12,22,0.68)'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,220,150,0.85)'; ctx.stroke();
+      txt(ctx, '查', 760, 629, ts(24), '#ffe9a0', { align: 'center', shadow: false });
+      ctx.restore();
+    }
     ctx.restore();
   }
   function doAction(id) {
+    if (id.indexOf('s_') === 0) { storyAction(id.slice(2)); return; }
     if (id.indexOf('pick') === 0) { pickUpgrade(parseInt(id.slice(4), 10)); return; }
     if (id.indexOf('hero') === 0) {
       var hi = parseInt(id.slice(4), 10);
@@ -2728,6 +2768,7 @@
       G.cam = (Math.sin(G.tGlobal * 0.18) * 0.5 + 0.5) * 520;
       updateFx(dt); handleMenuInput(); G.just = {}; return;
     }
+    if (G.story) { updateStory(dt); return; }
     if (G.state === 'victory' || G.state === 'defeat') { updateTimers(dt); updateFx(dt); handleEndInput(); G.just = {}; return; }
     // 暂停键：P 暂停；Esc 在游玩中同样暂停，在暂停态则直接回主菜单（见 handlePauseInput）
     if ((G.just.pause || G.just.esc) && G.state === 'play') { G.paused = true; G.just = {}; sfx('coin'); return; }
@@ -3768,9 +3809,13 @@
     for (var i = 0; i < G.interactables.length; i++) {
       var it = G.interactables[i], x = it.x, y = it.y;
       if (x < G.cam - 160 || x > G.cam + W + 160) continue;
+      if (G.story && drawStoryInteractable(ctx, it)) continue;
       if (it.kind === 'barrel') { if (!it.dead) drawBarrel(ctx, x, y); }
       else if (it.kind === 'crate') { if (!it.dead) drawCrate(ctx, x, y); }
-      else if (it.kind === 'chest') { drawChest(ctx, x, y, it.open, it.animT); }
+      else if (it.kind === 'chest') {
+        drawChest(ctx, x, y, it.open, it.animT);
+        if (it.tag) txt(ctx, it.tag, x, y - (it.open ? 44 : 62), ts(13), it.open ? 'rgba(255,255,255,0.45)' : '#ffe9a0', { align: 'center', stroke: 'rgba(0,0,0,0.75)', strokeW: 3 });
+      }
       else if (it.kind === 'spring') { drawSpring(ctx, x, y, it.animT); }
       else if (it.kind === 'gate') { drawGate(ctx, it); }
       else if (it.kind === 'lever') { drawLever(ctx, it); }
@@ -4953,7 +4998,7 @@
     ctx.fillStyle = '#0a0b10'; ctx.fillRect(0, 0, W, H);
     G.hotspots = [];
     if (G.state === 'loading') {
-      txt(ctx, '海岸疾跑 · 冒险版', W / 2, 300, 56, '#fff', { align: 'center' });
+      txt(ctx, STORY_MODE && SD ? (SD.meta.title + ' · ' + SD.meta.sub) : '海岸疾跑 · 冒险版', W / 2, 300, 56, '#fff', { align: 'center' });
       if (G.loadingDone && G.loadFails.length > LOAD_FAIL_MAX) {
         // P2-12：失败素材太多时停在加载页，告知数量并给出「重试 / 继续游玩」
         txt(ctx, '素材加载失败 ' + G.loadFails.length + ' 项', W / 2, 356, 28, '#ffb3a8', { align: 'center' });
@@ -4966,6 +5011,7 @@
       return;
     }
     if (G.state === 'menu') { drawMenu(ctx); return; }
+    if (G.story) { renderStory(ctx); return; }
 
     var sx = 0, sy = 0;
     if (G.shakeT > 0) { var m = G.shakeMag * clamp(G.shakeT / 0.3, 0, 1); sx = (Math.random() - 0.5) * 2 * m; sy = (Math.random() - 0.5) * 2 * m; }
@@ -5178,6 +5224,7 @@
     G.loadFails = fails || [];
     G.loadingDone = true;
     if (G.loadFails.length > LOAD_FAIL_MAX) return;   // 失败太多：停在加载页等玩家选「重试 / 继续游玩」
+    if (STORY_MODE) { storyBoot(); return; }
     enterMenu();
   }
   function startLoading() {
@@ -5209,6 +5256,1199 @@
     requestAnimationFrame(frame);     // 先起主循环：loading 态每帧渲染加载页（含重试 / 继续游玩按钮）
     startLoading();
   }
+
+  // ==================== 故事模式《归潮：海岸余烬》M1 ====================
+  // 目标：不重写引擎、不换视角、不新增美术，用现有地图/角色/小怪/Boss 承载剧情层。
+  // 数据在 src/story-data.js（window.__STORY__），本模块只做：场景装配、E 互动、对话、商店、图鉴、终端、存档。
+  var SD = window.__STORY__ || null;
+  var STORY_MODE = !!(window.__STORY_MODE__ && SD);
+  var STORY_KEY = 'coast_story_v1';
+  var ST = null;
+  var STORY_SCENE_NAME = { village: '归潮村', w1: '风蚀站', pocket: '废车大巴 · 车厢' };
+  var STORY_NPC_COL = {
+    npc_cenbo: { robe: '#3b4a56', trim: '#8fb6c4', skin: '#d8c3a5', hair: '#cfd6dd' },
+    npc_aman: { robe: '#6b4a2a', trim: '#e8c48a', skin: '#e0c1a0', hair: '#2b2118' },
+    npc_xiaotu: { robe: '#2f3d52', trim: '#9fe8ff', skin: '#e6cdaa', hair: '#1c2430' },
+    npc_atie: { robe: '#4a3a2c', trim: '#ff8a3d', skin: '#c99a72', hair: '#241a12' }
+  };
+
+  function storyNewState() {
+    return {
+      ready: false, ui: 'title', heroIdx: 0, scene: 'village',
+      coins: 0, seals: [], quests: {}, chests: {}, relics: [], records: [], charms: [], equipped: [],
+      upgrades: {}, flags: {}, playT: 0, oilS: 0, oilB: 0,
+      dlg: null, panel: null, prompt: null, toast: null, toastT: 0,
+      dead: false, deadT: 0, cp: 0, purifyT: 0, purified: false, hasSave: false, windOn: 0
+    };
+  }
+  // —— 存档：单独一个键 coast_story_v1，绝不动旧的 coast_adv_v1 ——
+  function storySaveData() {
+    if (!ST) return;
+    var o = {
+      v: 1, hero: HERO_LIST[ST.heroIdx] ? HERO_LIST[ST.heroIdx].id : 'chixiao', scene: ST.scene,
+      seals: ST.seals, coins: ST.coins, quests: ST.quests, chests: ST.chests, relics: ST.relics,
+      records: ST.records, charms: ST.charms, equipped: ST.equipped, upgrades: ST.upgrades,
+      flags: ST.flags, oilS: ST.oilS, oilB: ST.oilB, playT: Math.round(ST.playT)
+    };
+    try { localStorage.setItem(STORY_KEY, JSON.stringify(o)); } catch (e) { }
+    ST.hasSave = true;
+  }
+  function storyLoadData() {
+    try {
+      var raw = localStorage.getItem(STORY_KEY);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      if (!o || !o.hero) return null;
+      return o;
+    } catch (e) { return null; }
+  }
+  function storyHeroIdxById(id) {
+    for (var i = 0; i < HERO_LIST.length; i++) if (HERO_LIST[i].id === id) return i;
+    return 0;
+  }
+  function storyToast(s) { ST.toast = s; ST.toastT = 2.2; }
+  function storyCoins(n) { ST.coins = Math.max(0, ST.coins + n); }
+  function storySealCount() { return ST.seals.length; }
+  function storyHasCharm(id) { return ST.charms.indexOf(id) >= 0; }
+  function storyCharmOn(id) { return ST && ST.equipped.indexOf(id) >= 0; }
+  function storyFlag(k) { return !!(ST && ST.flags[k]); }
+  // 护符效果挂在引擎既有逻辑上（磁石灯芯 / 防风灯罩 / 轻羽靴）
+  function storyMagnetOn() { return STORY_MODE && storyCharmOn('magnet'); }
+  function storyWindbreakOn() { return STORY_MODE && storyCharmOn('windbreak'); }
+  function storyFeatherOn() { return STORY_MODE && !!(ST && ST.upgrades.feather); }
+
+  // —— 启动 / 标题 ——
+  function storyBoot() {
+    ST = storyNewState();
+    ST.hasSave = !!storyLoadData();
+    G.story = ST;
+    computeAllScales();          // 英雄/Boss 的绘制缩放依赖素材真实高度，必须在素材加载完之后算
+    ST.ready = true;
+    ST.ui = 'title';
+    G.state = 'play';   // 故事模式用自己的分支，state 不能停在 loading（否则 render 会一直画加载页）
+    G.paused = false;
+    G.banner = null;
+    G.cine = null;
+    sfx('ui_on');
+  }
+  function storyTitleInput() {
+    var has = ST.hasSave;
+    if (G.just.up || G.just.left) { ST.titleSel = 0; sfx('coin'); }
+    if ((G.just.down || G.just.right) && has) { ST.titleSel = 1; sfx('coin'); }
+    if (G.just.confirm) { if (ST.titleSel === 1 && has) storyContinue(); else storyNewGame(); }
+    G.just = {};
+  }
+  function storyNewGame() {
+    ST = storyNewState();
+    ST.hasSave = !!storyLoadData();
+    ST.ui = 'hero';
+    ST.heroIdx = 0;
+    ST.titleSel = 0;
+    G.story = ST;
+    sfx('ui_on');
+  }
+  function storyContinue() {
+    var o = storyLoadData();
+    if (!o) { storyNewGame(); return; }
+    ST = storyNewState();
+    ST.hasSave = true;
+    ST.heroIdx = storyHeroIdxById(o.hero);
+    ST.coins = o.coins || 0;
+    ST.seals = o.seals || [];
+    ST.quests = o.quests || {};
+    ST.chests = o.chests || {};
+    ST.relics = o.relics || [];
+    ST.records = o.records || [];
+    ST.charms = o.charms || [];
+    ST.equipped = o.equipped || [];
+    ST.upgrades = o.upgrades || {};
+    ST.flags = o.flags || {};
+    ST.oilS = o.oilS || 0;
+    ST.oilB = o.oilB || 0;
+    ST.playT = o.playT || 0;
+    ST.ui = 'world';
+    G.story = ST;
+    var scene = o.scene === 'w1' ? 'w1' : (o.scene === 'pocket' ? 'pocket' : 'village');
+    var px = ST.flags.px;
+    storyBuildScene(scene, px);
+    storyToast('已载入：' + (STORY_SCENE_NAME[scene] || '归潮村'));
+    sfx('coin');
+  }
+  function storyPickHero(i) {
+    var ids = SD.startHeroes;
+    if (i < 0 || i >= ids.length) return;
+    ST.heroIdx = storyHeroIdxById(ids[i]);
+    G.hero = HERO_LIST[ST.heroIdx];
+    sfx('coin');
+  }
+  function storyConfirmHero() {
+    G.hero = HERO_LIST[ST.heroIdx];
+    ST.ui = 'world';
+    ST.flags.px = SD.village.spawnX;
+    storyBuildScene('village', SD.village.spawnX);
+    storySaveData();
+    showBanner('归潮村', '断桥下的最后一盏灯', SD.village.accent, 2.4);
+  }
+
+  // —— 场景装配 ——
+  function storyMapOf(def, scene) {
+    var tint = def.tint;
+    if (scene === 'pocket') tint = ['rgba(6,5,4,0.88)', 'rgba(24,16,10,0.62)', 'rgba(0,0,0,0.9)'];
+    return {
+      id: def.id || scene, key: def.mapKey, name: def.name, sub: def.sub, boss: def.boss || null, bossName: def.bossName || '',
+      accent: def.accent || '#e8c48a', theme: def.theme || 'village', pstyle: def.pstyle || 'wood', gstyle: def.gstyle || 'grass',
+      weather: def.weather || { type: 'none', name: '', wind: 0, dark: 0 }, tint: tint, fog: def.fog || 'rgba(0,0,0,0)',
+      mobs: [], zones: def.zones, platforms: def.platforms, objects: def.objects || [], scene: scene
+    };
+  }
+  function storyPocketDef() {
+    var pk = SD.w1.pocket;
+    return {
+      id: 'w1_pocket', mapKey: SD.w1.mapKey, name: pk.name, sub: pk.sub, accent: '#ff9a3d', theme: 'highway',
+      pstyle: 'slab', gstyle: 'asphalt', boss: null, bossName: '', weather: { type: 'none', name: '', wind: 0, dark: 0 },
+      tint: ['rgba(6,5,4,0.88)', 'rgba(24,16,10,0.62)', 'rgba(0,0,0,0.9)'], fog: 'rgba(0,0,0,0.4)',
+      zones: [{ name: pk.name, sub: pk.sub, x0: 0, x1: 900 }], platforms: pk.platforms, objects: pk.objects
+    };
+  }
+  function storyBuildScene(scene, px) {
+    var def = scene === 'village' ? SD.village : (scene === 'pocket' ? storyPocketDef() : SD.w1);
+    clearWorld();
+    G.map = storyMapOf(def, scene);
+    G.mapIdx = 0;
+    G.hero = HERO_LIST[ST.heroIdx];
+    G.boss = null;
+    if (scene === 'w1' && !ST.flags.seal_w1) G.boss = newBoss(SD.w1.boss);
+    buildLevel(G.map);
+    ST.scene = scene;
+    G.player = newPlayer(HERO_LIST[ST.heroIdx]);
+    G.player.x = px == null ? def.spawnX : px;
+    G.player.y = GY; G.player.groundY = GY;
+    G.player.invuln = 1.2; G.player.guardT = 1.2;
+    G.cam = clamp(G.player.x - W * 0.42, 0, WORLD_W - W); G.camTarget = G.cam;
+    G.zoneIdx = zoneAt(G.player.x);
+    G.state = 'play'; G.paused = false; G.cine = null;
+    G.weather = null;
+    storyApplyFlags();
+    if (scene === 'w1') storySpawnMobs();
+    G.interactables.forEach(function (it) { if (it.kind === 'gate' || it.kind === 'lever') it.animT = 0; });
+  }
+  function storyApplyFlags() {
+    for (var i = 0; i < G.interactables.length; i++) {
+      var it = G.interactables[i];
+      if (!it.sid) continue;
+      if (it.kind === 'chest' && ST.chests[it.sid]) it.open = true;
+      if (it.kind === 'vane' && ST.flags[it.sid]) it.lit = true;
+      if (it.kind === 'lever' && ST.flags[it.sid]) { it.pulled = true; if (it.gateRef) it.gateRef.open = true; }
+    }
+  }
+  function storySpawnMobs() {
+    var list = SD.w1.mobs || [];
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      var m = spawnMob(d.kind, d.x);
+      if (!m) continue;
+      if (d.elite) {
+        // 站内精英：现有小怪放大 1.6 倍 + 已有词缀 + 头顶名字
+        var base = m.def, clone = {};
+        for (var k in base) if (Object.prototype.hasOwnProperty.call(base, k)) clone[k] = base[k];
+        clone.k = base.k * 1.6; clone.hw = base.hw * 1.6; clone.hh = base.hh * 1.6;
+        if (base.cy != null) clone.cy = base.cy;
+        m.def = clone; m.kScale = 1.6;
+        m.affix = 'swift'; m.spdMul = 1.35;
+        m.maxHp = Math.round(base.hp * 1.6); m.hp = m.maxHp;
+        m.eliteName = d.name || '迅捷沙豺';
+        m.elite = true;
+      }
+    }
+  }
+  function storyRespawn() {
+    ST.dead = false;
+    var scene = ST.scene;
+    G.state = 'play';
+    if (scene === 'pocket') { storyBuildScene('w1', 1500); }
+    else if (scene === 'w1') { storyBuildScene('w1', ST.cp ? 1290 : SD.w1.spawnX); }
+    else { storyBuildScene('village', SD.village.spawnX); }
+    G.player.hp = G.player.maxHp; G.player.invuln = 2.0;
+    showBanner('归 来', '塔印还在，灯油还在，路也还在', '#e8c48a', 1.6);
+    sfx('heal');
+  }
+  function storyEnterVillage() {
+    ST.panel = null; ST.dlg = null;
+    storyBuildScene('village', SD.village.spawnX);
+    ST.flags.px = SD.village.spawnX;
+    storySaveData();
+    showBanner('归潮村', ST.seals.length ? '第一盏灯亮着' : '断桥下的最后一盏灯', SD.village.accent, 2.2);
+  }
+  function storyEnterStation() {
+    ST.panel = null; ST.dlg = null;
+    storyBuildScene('w1', SD.w1.spawnX);
+    ST.flags.px = SD.w1.spawnX;
+    storySaveData();
+    showBanner('风蚀站', '废土公路 · 锈蚀黄昏', SD.w1.accent, 2.2);
+  }
+  function storyEnterPocket() {
+    ST.panel = null; ST.dlg = null;
+    storyBuildScene('pocket', SD.w1.pocket.spawnX);
+    showBanner(SD.w1.pocket.name, '沙从窗缝里漏进来', '#b89a70', 1.8);
+  }
+
+  // —— 对话 ——
+  function openDialogue(key, onDone) {
+    var lines = SD.talk[key];
+    if (!lines || !lines.length) { if (onDone) onDone(); return; }
+    ST.dlg = { lines: lines, i: 0, ch: 0, onDone: onDone || null };
+    sfx('ui_on');
+  }
+  function storyAdvance() {
+    var d = ST.dlg; if (!d) return;
+    var full = d.lines[d.i].text.length;
+    if (d.ch < full - 0.5) { d.ch = full; return; }
+    d.i++; d.ch = 0;
+    if (d.i >= d.lines.length) {
+      var cb = d.onDone; ST.dlg = null;
+      if (cb) cb();
+      return;
+    }
+    sfx('ui_on');
+  }
+  function updateDialogue(dt) {
+    var d = ST.dlg; if (!d) return;
+    var full = d.lines[d.i].text.length;
+    d.ch = Math.min(full, d.ch + dt * 42);
+    if (G.just.interact || G.just.confirm || G.just.attack || G.just.up) storyAdvance();
+    G.just = {};
+  }
+
+  // —— E 互动 ——
+  function storyTarget() {
+    var p = G.player; if (!p) return null;
+    var best = null, bd = 1e9;
+    for (var i = 0; i < G.interactables.length; i++) {
+      var it = G.interactables[i];
+      if (it.dead) continue;
+      if (it.kind === 'coin' || it.kind === 'orb' || it.kind === 'gate' || it.kind === 'spring' || it.kind === 'barrel') continue;
+      if (it.kind === 'chest' && it.open && !it.sid) continue;
+      var b = interactBox(it);
+      var pad = it.kind === 'npc' || it.kind === 'lamps' || it.kind === 'beacon' ? 66 : 30;
+      if (p.x < b.x0 - pad || p.x > b.x1 + pad) continue;
+      if (it.kind === 'chest' && it.open) { if (!best) best = it; continue; }
+      if (it.kind === 'chest' && it.hi && Math.abs(p.y - it.y) > 100) continue;   // 高台上的箱子要跳上去才够得着
+      var d = Math.abs(p.x - it.x);
+      if (d < bd) { bd = d; best = it; }
+    }
+    return best;
+  }
+  function storyPromptText(it) {
+    if (!it) return '';
+    var nm = it.name || '';
+    if (it.kind === 'terminal') return 'E 使用旧终端';
+    if (it.kind === 'vane') return it.lit ? 'E 检查风向标' : 'E 掰正风向标';
+    if (it.kind === 'chest') return it.open ? 'E 已开箱' : 'E 打开' + (it.tag || '宝箱');
+    if (it.kind === 'campfire') return 'E 在营火边歇脚（存档）';
+    if (it.kind === 'questbox') return 'E 翻找货堆';
+    if (it.kind === 'pocket') return 'E 进车厢';
+    if (it.kind === 'exit') return 'E ' + (nm || '离开');
+    if (it.kind === 'lever') return it.pulled ? 'E 拉杆（已开）' : 'E 拉下拉杆';
+    if (it.kind === 'npc') return 'E 和' + (nm || '他') + '说话';
+    if (it.kind === 'lamps') return 'E 查看归潮图';
+    if (it.kind === 'beacon') return 'E 查看灯塔';
+    if (it.kind === 'lore') return 'E 调查' + (nm ? '「' + nm + '」' : '');
+    return 'E 互动';
+  }
+  function doInteract() {
+    var it = storyTarget();
+    if (!it) return false;
+    if (it.kind === 'terminal') { openPanel('terminal'); return true; }
+    if (it.kind === 'chest') { storyChest(it); return true; }
+    if (it.kind === 'vane') { storyVane(it); return true; }
+    if (it.kind === 'campfire') { storyCampfire(it); return true; }
+    if (it.kind === 'questbox') { storyQuestBox(it); return true; }
+    if (it.kind === 'pocket') { storyPocketDoor(it); return true; }
+    if (it.kind === 'exit') { storyExit(it); return true; }
+    if (it.kind === 'lever') {
+      if (it.pulled) { storyToast('拉杆已经拉下了'); return true; }
+      pullLever(it);
+      if (it.sid) ST.flags[it.sid] = true;
+      ST.flags.shortcut = true;
+      storySaveData();
+      openDialogue('w1_vane', null);
+      return true;
+    }
+    if (it.kind === 'npc') { storyTalkNpc(it); return true; }
+    if (it.kind === 'lamps') { openPanel('lamps'); return true; }
+    if (it.kind === 'beacon') {
+      openDialogue(storySealCount() >= 8 ? 'beacon_lit' : 'beacon_locked', null);
+      return true;
+    }
+    if (it.kind === 'lore') {
+      var key = it.sid;
+      var lines = SD.lore[key] || ['只有沙。'];
+      openDialogue(key, null);
+      // 调查点按唯一 ID 只给一次 5 币
+      if (!ST.flags['lore_' + key]) { ST.flags['lore_' + key] = 1; storyCoins(5); storySaveData(); storyToast('调查点 +5 余烬币'); }
+      return true;
+    }
+    if (it.kind === 'micro') { return true; }
+    return false;
+  }
+  function storyChest(it) {
+    var sid = it.sid, d = SD.chests[sid];
+    if (ST.chests[sid]) { storyToast('这只箱子已经开过了'); return; }
+    if (!d) { storyToast('箱子是空的'); return; }
+    it.open = true; it.animT = 0.5;
+    addFx('coin_heap', it.x, it.y - 30, { w: 160, h: 160, dur: 0.6, add: true, alpha: 0.95 });
+    addFx('sparks_gold', it.x, it.y - 40, { w: 190, h: 190, dur: 0.5, add: true, alpha: 0.85 });
+    addParts(it.x, it.y - 30, 18, '#ffd166', { spd1: 300, up: 240 });
+    sfx('coin'); sfx('heal'); hitStop(0.05);
+    ST.chests[sid] = 1;
+    if (d.coins) storyCoins(d.coins);
+    if (d.oilSmall) ST.oilS = Math.min(2, ST.oilS + d.oilSmall);
+    if (d.oilBig) ST.oilB = Math.min(2, ST.oilB + d.oilBig);
+    if (d.record && ST.records.indexOf(d.record) < 0) ST.records.push(d.record);
+    if (d.charm && ST.charms.indexOf(d.charm) < 0) { ST.charms.push(d.charm); if (ST.equipped.length < 2) ST.equipped.push(d.charm); }
+    if (d.relic && ST.relics.indexOf(d.relic) < 0) ST.relics.push(d.relic);
+    storySaveData();
+    var lines = [{ who: '', text: (it.tag || '宝箱') + '打开了。' }];
+    for (var i = 0; i < (d.open || []).length; i++) lines.push({ who: '', text: '· ' + d.open[i] });
+    ST.dlg = { lines: lines, i: 0, ch: 0, onDone: null };
+    addText(it.x, it.y - 120, '余烬币 +' + (d.coins || 0), '#ffd166', 22);
+  }
+  function storyVane(it) {
+    if (it.lit) { storyToast('风向标已经转起来了'); return; }
+    it.lit = true;
+    ST.flags[it.sid] = 1;
+    sfx('shieldup');
+    addFx('ring_white', it.x, it.y - 60, { w: 170, h: 170, dur: 0.4, add: true, alpha: 0.8 });
+    addFx('sparks_gold', it.x, it.y - 70, { w: 140, h: 140, dur: 0.34, add: true, alpha: 0.85 });
+    var n = 0;
+    for (var i = 0; i < G.interactables.length; i++) { var o = G.interactables[i]; if (o.kind === 'vane' && ST.flags[o.sid]) n++; }
+    ST.windOn = n;
+    storySaveData();
+    if (n >= 3) {
+      ST.flags.pocketOpen = 1;
+      storySaveData();
+      ST.dlg = { lines: SD.talk.w1_vane.concat([
+        { who: '', text: '三座风向标同时转起来，风从公路那头灌进来。' },
+        { who: '', text: '沙面被吹开一线，废车大巴的车厢门露了出来。' }
+      ]), i: 0, ch: 0, onDone: function () { showBanner('风 起 沙 退', '废车大巴的车厢门露出来了', '#ffd166', 2.2); sfx('win'); } };
+    } else {
+      openDialogue('w1_vane', null);
+      storyToast('风向标 ' + n + ' / 3');
+    }
+  }
+  function storyCampfire(it) {
+    var p = G.player;
+    p.hp = p.maxHp; p.gauge = 100;
+    ST.cp = 1; ST.flags.cp = 1; ST.flags.px = it.x;
+    storySaveData();
+    sfx('heal');
+    addText(it.x, it.y - 100, '状态回满', '#ff8fb0', 22);
+    openDialogue('w1_camp', null);
+  }
+  function storyQuestBox(it) {
+    if (!ST.flags.goods) {
+      ST.flags.goods = 1;
+      storySaveData();
+      ST.dlg = {
+        lines: [
+          { who: '', text: '货堆底下压着一张浸了油的字条——阿满的货单。' },
+          { who: '', text: '「轻羽靴 ×1，防风灯罩 ×1。收货人：归潮村 阿满。」' },
+          { who: '', text: '（回村交给阿满）' }
+        ], i: 0, ch: 0, onDone: null
+      };
+      sfx('coin');
+    } else {
+      storyToast('货堆已经翻过了');
+    }
+  }
+  function storyPocketDoor() {
+    if (!ST.flags.pocketOpen) { openDialogue('w1_pocket_blocked', null); return; }
+    storyEnterPocket();
+  }
+  function storyExit(it) {
+    if (ST.scene === 'pocket') { storyBuildScene('w1', 1500); showBanner('回到公路上', '', '#ff9a3d', 1.4); return; }
+    if (ST.scene === 'w1') {
+      if (!ST.flags.seal_w1) { openDialogue('w1_exit_locked', null); return; }
+      storyEnterVillage();
+      return;
+    }
+  }
+  function storyTalkNpc(it) {
+    var sid = it.sid;
+    if (sid === 'npc_cenbo') {
+      var key = storySealCount() === 0 ? (storyFlag('intro') ? 'cenbo_idle' : 'cenbo_intro') : 'cenbo_after1';
+      ST.flags.intro = 1;
+      openDialogue(key, function () { storySaveData(); storyToast('岑伯替你把进度记在了潮汐图上（已存档）'); });
+      return;
+    }
+    if (sid === 'npc_aman') {
+      if (ST.flags.goods && !ST.flags.goodsDone) {
+        ST.flags.goodsDone = 1;
+        storyCoins(40);
+        if (ST.charms.indexOf('windbreak') < 0) { ST.charms.push('windbreak'); if (ST.equipped.length < 2) ST.equipped.push('windbreak'); }
+        storySaveData();
+        openDialogue('aman_goods_done', function () { storyToast('护符「防风灯罩」已装备'); });
+        return;
+      }
+      openDialogue(storySealCount() > 0 ? 'aman_after1' : (storyFlag('aman') ? 'aman_idle' : 'aman_first'), null);
+      ST.flags.aman = 1;
+      openPanel('shop');
+      return;
+    }
+    if (sid === 'npc_xiaotu') {
+      openDialogue(storyFlag('xiaotu') ? 'xiaotu_idle' : 'xiaotu_first', null);
+      ST.flags.xiaotu = 1;
+      openPanel('codex');
+      return;
+    }
+    if (sid === 'npc_atie') { openDialogue('atie_soon', null); return; }
+  }
+
+  // —— 塔主净化 ——
+  function storyGrantSeal() {
+    if (ST.flags.seal_w1) return;
+    ST.flags.seal_w1 = 1;
+    ST.seals.push('w1');
+    storyCoins(30);
+    ST.flags.px = 2600;
+    storySaveData();
+    storyToast('获得「风蚀之印」· 余烬币 +30');
+    showBanner('风 蚀 之 印', '第一盏灯可以点了', '#ffd166', 2.6);
+    sfx('win');
+  }
+
+  // —— 面板：终端 / 商店 / 图鉴 / 归潮图 / 暂停 ——
+  function openPanel(type) {
+    ST.panel = { type: type, sel: 0, view: -1, rows: [] };
+    ST.panel.rows = storyPanelRows(type);
+    if (type === 'shop' || type === 'codex' || type === 'lamps' || type === 'terminal') sfx('ui_on');
+  }
+  function storyPanelRows(type) {
+    var rows = [], i;
+    if (type === 'terminal') {
+      rows.push({ label: '存档（记录进度）', note: '把名字写进潮汐图', run: function () { storySaveData(); storyToast('已存档'); } });
+      rows.push({ label: '回满状态', note: '生命与能量补满', run: function () { var p = G.player; p.hp = p.maxHp; p.gauge = 100; sfx('heal'); storyToast('状态回满'); } });
+      rows.push({
+        label: '站况', note: '风向标 ' + ST.windOn + ' / 3 · 塔印 ' + storySealCount() + ' / 8', run: function () {
+          ST.dlg = {
+            lines: [
+              { who: '旧终端', text: '「站况：风向标 ' + ST.windOn + ' / 3。塔主：锈钳（侵蚀度 ' + (ST.flags.seal_w1 ? '已净化' : '87%') + '）。」' },
+              { who: '旧终端', text: '「已回收塔印：' + storySealCount() + ' / 8。」' }
+            ], i: 0, ch: 0, onDone: null
+          };
+        }
+      });
+      if (!ST.quests.q_wind) {
+        rows.push({ label: '接站灵委托「让风再转起来」', note: '把三座风向标掰回风口', run: function () { ST.quests.q_wind = 'active'; storySaveData(); openDialogue('w1_quest_accept', null); } });
+      } else if (ST.quests.q_wind === 'active' && ST.flags.pocketOpen) {
+        rows.push({ label: '交站灵委托（+40 余烬币）', note: '风已经转起来了', run: function () { ST.quests.q_wind = 'done'; storyCoins(40); storySaveData(); openDialogue('w1_quest_done', null); } });
+      } else {
+        rows.push({ label: '站灵委托进行中', note: '先把三座风向标掰正', disabled: true });
+      }
+      rows.push({ label: '回村', note: '从终端召回村口', run: function () { storyEnterVillage(); } });
+      return rows;
+    }
+    if (type === 'shop') {
+      var items = SD.shop.aman;
+      for (i = 0; i < items.length; i++) {
+        (function (it) {
+          var need = it.needSeal || 0, locked = need > 0 && storySealCount() < need;
+          var has = it.kind === 'oilS' ? ST.oilS : (it.kind === 'oilB' ? ST.oilB : (it.kind === 'gear' && ST.upgrades.feather ? 2 : 0));
+          var maxN = it.max || 1;
+          rows.push({
+            label: it.name + '　' + it.price + ' 币', note: locked ? ('拿到 ' + need + ' 枚塔印后上架') :
+              (it.kind === 'gear' ? (ST.upgrades.feather ? '已购买' : it.desc) : ('携带 ' + has + ' / ' + maxN + '　' + it.desc)),
+            disabled: locked || has >= maxN, color: it.color,
+            run: function () { storyBuy(it); }
+          });
+        })(items[i]);
+      }
+      rows.push({ label: '离开', note: '', run: function () { ST.panel = null; } });
+      return rows;
+    }
+    if (type === 'codex') {
+      for (i = 0; i < SD.records.length; i++) {
+        var r = SD.records[i], got = ST.records.indexOf(r.id) >= 0;
+        rows.push({
+          label: (i + 1) + '. ' + (got ? r.title : '？？？？？'), note: got ? '已收录' : '尚未寻得',
+          disabled: !got, color: got ? '#ffd166' : 'rgba(255,255,255,0.4)',
+          run: (function (idx) { return function () { ST.panel.view = idx; }; })(i)
+        });
+      }
+      rows.push({ label: '合上图鉴', note: '', run: function () { ST.panel = null; } });
+      return rows;
+    }
+    if (type === 'lamps') {
+      for (i = 0; i < SD.stations.length; i++) {
+        var s = SD.stations[i], lit = ST.seals.indexOf(s.id) >= 0;
+        rows.push({
+          label: s.name + (lit ? '　✔ 已点灯' : '　○ 未点灯'), note: '塔主：' + s.boss + (s.open ? '' : '　（尚未开放）'),
+          disabled: !s.open, color: lit ? '#ffd166' : (s.open ? '#9fe8ff' : 'rgba(255,255,255,0.4)'),
+          run: (function (st) { return function () { if (st.id === 'w1') storyEnterStation(); }; })(s)
+        });
+      }
+      rows.push({ label: '离开潮汐图', note: '', run: function () { ST.panel = null; } });
+      return rows;
+    }
+    if (type === 'pause') {
+      rows.push({ label: '继续', note: '回到路上', run: function () { ST.panel = null; } });
+      rows.push({
+        label: '喝小灯油（' + ST.oilS + '）', note: '回复 1 心 · 战斗中不能喝', disabled: ST.oilS <= 0 || storyInCombat(),
+        run: function () { storyDrink('S'); openPanel('pause'); }
+      });
+      rows.push({
+        label: '喝大灯油（' + ST.oilB + '）', note: '回满生命 · 战斗中不能喝', disabled: ST.oilB <= 0 || storyInCombat(),
+        run: function () { storyDrink('B'); openPanel('pause'); }
+      });
+      rows.push({ label: '护符（' + ST.equipped.length + ' / 2）', note: '可同时装备 2 件', run: function () { openPanel('charms'); } });
+      rows.push({ label: '存档并回标题', note: '进度已记在潮汐图上', run: function () { storySaveData(); ST.ui = 'title'; ST.titleSel = 1; ST.panel = null; } });
+      return rows;
+    }
+    if (type === 'charms') {
+      if (!ST.charms.length) rows.push({ label: '还没有护符', note: '去风蚀站找找', disabled: true });
+      for (i = 0; i < ST.charms.length; i++) {
+        (function (cid) {
+          var C = SD.charms[cid] || { name: cid, desc: '' }, on = ST.equipped.indexOf(cid) >= 0;
+          rows.push({
+            label: (on ? '【已装备】' : '【未装备】') + C.name, note: C.desc, color: C.color,
+            run: function () {
+              if (on) { ST.equipped.splice(ST.equipped.indexOf(cid), 1); }
+              else {
+                if (ST.equipped.length >= 2) { storyToast('最多同时装备 2 件护符'); sfx('block'); return; }
+                ST.equipped.push(cid);
+              }
+              storySaveData(); sfx('coin'); openPanel('charms');
+            }
+          });
+        })(ST.charms[i]);
+      }
+      rows.push({ label: '返回', note: '', run: function () { openPanel('pause'); } });
+      return rows;
+    }
+    return rows;
+  }
+  function storyInCombat() {
+    if (G.boss && G.boss.awake && !G.boss.dead) return true;
+    for (var i = 0; i < G.mobs.length; i++) {
+      var m = G.mobs[i];
+      if (!m.dead && Math.abs(m.x - (G.player ? G.player.x : 0)) < 560) return true;
+    }
+    return false;
+  }
+  function storyDrink(kind) {
+    if (storyInCombat()) { storyToast('战斗里没空拧灯油'); sfx('block'); return; }
+    var p = G.player;
+    if (kind === 'S') {
+      if (ST.oilS <= 0) { storyToast('没有小灯油了'); sfx('block'); return; }
+      if (p.hp >= p.maxHp) { storyToast('生命是满的'); sfx('block'); return; }
+      ST.oilS--; p.hp = Math.min(p.maxHp, p.hp + 1);
+    } else {
+      if (ST.oilB <= 0) { storyToast('没有大灯油了'); sfx('block'); return; }
+      if (p.hp >= p.maxHp) { storyToast('生命是满的'); sfx('block'); return; }
+      ST.oilB--; p.hp = p.maxHp;
+    }
+    addFx('ring_white', p.x, p.y - 50, { w: 150, h: 150, dur: 0.3, add: true });
+    addText(p.x, p.y - 120, kind === 'S' ? '生命 +1' : '生命回满', '#ff8fb0', 22);
+    sfx('heal'); storySaveData();
+  }
+  function storyBuy(it) {
+    if (it.price > ST.coins) { storyToast('余烬币不够（还差 ' + (it.price - ST.coins) + '）'); sfx('block'); return; }
+    if (it.needSeal && storySealCount() < it.needSeal) { storyToast('还没拿到塔印'); sfx('block'); return; }
+    if (it.kind === 'oilS' && ST.oilS >= 2) { storyToast('小灯油最多带 2 个'); sfx('block'); return; }
+    if (it.kind === 'oilB' && ST.oilB >= 2) { storyToast('大灯油最多带 2 个'); sfx('block'); return; }
+    if (it.kind === 'gear' && ST.upgrades.feather) { storyToast('已经买过了'); sfx('block'); return; }
+    ST.coins -= it.price;
+    if (it.kind === 'oilS') ST.oilS++;
+    else if (it.kind === 'oilB') ST.oilB++;
+    else if (it.kind === 'gear') ST.upgrades.feather = 1;
+    storySaveData(); sfx('coin'); storyToast('买下了「' + it.name + '」');
+    openPanel('shop');
+  }
+  function storyPanelChoose(i) {
+    var p = ST.panel; if (!p) return;
+    var row = p.rows[i];
+    if (!row) return;
+    if (row.disabled) { sfx('block'); return; }
+    sfx('coin');
+    row.run();
+    if (ST.panel) ST.panel.rows = storyPanelRows(ST.panel.type);
+  }
+  function storyClosePanel() { ST.panel = null; sfx('ui_on'); }
+  function updatePanel(dt) {
+    var p = ST.panel; if (!p) return;
+    var n = p.rows.length;
+    if (p.view >= 0) {
+      if (G.just.interact || G.just.confirm || G.just.esc) { p.view = -1; sfx('ui_on'); }
+      G.just = {};
+      return;
+    }
+    if (G.just.up) { p.sel = (p.sel + n - 1) % n; sfx('coin'); }
+    if (G.just.down) { p.sel = (p.sel + 1) % n; sfx('coin'); }
+    if (G.just.confirm) storyPanelChoose(p.sel);
+    else if (G.just.interact || G.just.esc || G.just.pause) storyClosePanel();
+    G.just = {};
+  }
+
+  // —— 世界更新（复刻 update() 的 play 分支，但去掉评分/三选一/结算）——
+  function updateStory(dt) {
+    if (!ST) return;
+    if (G.hitstop > 0) { if (dt > 0) G.hitstop = Math.max(0, G.hitstop - dt); return; }
+    if (ST.ui === 'title') { storyTitleInput(); return; }
+    if (ST.ui === 'hero') { storyHeroInput(); return; }
+    ST.playT += dt;
+    if (ST.dlg) { updateDialogue(dt); return; }
+    if (ST.panel) { updatePanel(dt); return; }
+    if (ST.toastT > 0) ST.toastT = Math.max(0, ST.toastT - dt);
+    if (ST.dead) {
+      ST.deadT += dt; updateFx(dt);
+      if (ST.deadT >= 1.1) storyRespawn();
+      G.just = {};
+      return;
+    }
+    if (G.just.pause) { openPanel('pause'); G.just = {}; return; }
+    if (G.just.oilS) storyDrink('S');
+    if (G.just.oilB) storyDrink('B');
+    if (G.just.interact) { doInteract(); G.just = {}; return; }
+    // Boss 出场镜头
+    if (G.cine) {
+      var c = G.cine; c.t += dt;
+      var ck = Math.min(1, c.t / c.dur), ce = 1 - Math.pow(1 - ck, 3);
+      G.cam = lerp(c.from, c.to, ce); G.camTarget = c.to;
+      updateWeather(dt); updateTimers(dt); updateFx(dt);
+      if (ck >= 1) G.cine = null;
+      G.just = {};
+      return;
+    }
+    G.runT += dt;
+    updateWeather(dt);
+    updatePlayer(dt);
+    updateAxes(dt);
+    if (G.player && G.map && G.map.zones) {
+      var zi2 = zoneAt(G.player.x);
+      if (zi2 !== G.zoneIdx) {
+        G.zoneIdx = zi2;
+        if (!(G.boss && G.boss.awake && !G.boss.dead)) showBanner(G.map.zones[zi2].name, G.map.zones[zi2].sub, G.map.accent, 2.0);
+      }
+    }
+    updateMobs(dt);
+    updateBoss(dt);
+    updateArena(dt);
+    updateHazards(dt);
+    updateProjectiles(dt);
+    updateInteractables(dt);
+    updateTimers(dt);
+    updateFx(dt);
+    // 相机跟随
+    if (G.player) {
+      G.camTarget = clamp(G.player.x + G.player.face * 96 - W * 0.48, 0, WORLD_W - W);
+      if (G.boss && G.boss.awake && !G.boss.dead) {
+        var midCam = clamp((G.player.x + (G.boss.x - 86)) * 0.5 - W * 0.5 + 70, BOSS_CAM, WORLD_W - W);
+        G.camTarget = clamp(lerp(Math.max(G.camTarget, BOSS_CAM), midCam, 0.35), BOSS_CAM, WORLD_W - W);
+      }
+      G.cam = lerp(G.cam, G.camTarget, Math.min(1, dt * 7));
+    }
+    // 侧袋：限制 x 范围
+    if (ST.scene === 'pocket' && G.player) G.player.x = clamp(G.player.x, SD.w1.pocket.minX, SD.w1.pocket.maxX);
+    // 死亡：从最近营地/入口满血重生，塔印/金币/宝箱不丢
+    if (G.state === 'dying') {
+      G.state = 'play'; ST.dead = true; ST.deadT = 0;
+      G.axes.length = 0; clearTimers('b');
+      sfx('lose');
+      G.just = {};
+      return;
+    }
+    ST.prompt = storyPromptText(storyTarget());
+    // 塔主净化
+    if (G.boss && G.boss.dead && !ST.flags.seal_w1 && !ST.purified) {
+      ST.purifyT += dt;
+      if (ST.purifyT > 1.5) { ST.purified = true; openDialogue('w1_purify', storyGrantSeal); }
+    }
+    G.just = {};
+  }
+  function storyHeroInput() {
+    var ids = SD.startHeroes, n = ids.length, cur = 0;
+    for (var i = 0; i < n; i++) if (storyHeroIdxById(ids[i]) === ST.heroIdx) cur = i;
+    if (G.just.left || G.just.up) { storyPickHero((cur + n - 1) % n); G.just = {}; return; }
+    if (G.just.right || G.just.down) { storyPickHero((cur + 1) % n); G.just = {}; return; }
+    if (G.just.confirm) { storyConfirmHero(); G.just = {}; return; }
+    G.just = {};
+  }
+
+  // —— 绘制：标题 / 选人 ——
+  function drawStoryTitle(ctx) {
+    var img = IMG[SD.village.mapKey];
+    if (img) { ctx.imageSmoothingEnabled = false; ctx.drawImage(img, 0, 0, W, H); }
+    ctx.fillStyle = 'rgba(5,7,12,0.72)'; ctx.fillRect(0, 0, W, H);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(10,14,22,0.55)'); g.addColorStop(0.45, 'rgba(6,10,18,0.25)'); g.addColorStop(1, 'rgba(3,5,10,0.92)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // 潮线装饰
+    ctx.save(); ctx.globalAlpha = 0.2; ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 1;
+    for (var i = 0; i < 5; i++) {
+      ctx.beginPath();
+      for (var x = 0; x <= W; x += 16) {
+        var y = 150 + i * 34 + Math.sin(x * 0.014 + G.tGlobal * 0.7 + i) * 6;
+        if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+    txt(ctx, SD.meta.title, W / 2, 208, 84, '#f2e6cf', { align: 'center', stroke: 'rgba(0,0,0,0.7)', strokeW: 10 });
+    txt(ctx, SD.meta.sub, W / 2, 254, 26, '#9fe8ff', { align: 'center' });
+    txt(ctx, SD.meta.tag, W / 2, 296, 17, 'rgba(255,255,255,0.7)', { align: 'center', shadow: false, weight: 'normal' });
+    drawButton(ctx, 's_new', W / 2 - 170, 384, 340, 50, '新 旅 程', true);
+    if (ST.hasSave) drawButton(ctx, 's_cont', W / 2 - 170, 448, 340, 50, '继 续 游 戏', false);
+    else {
+      roundRect(ctx, W / 2 - 170, 448, 340, 50, 10); ctx.fillStyle = 'rgba(12,16,24,0.55)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 2; ctx.stroke();
+      txt(ctx, '继 续 游 戏（暂无存档）', W / 2, 480, 18, 'rgba(255,255,255,0.35)', { align: 'center', shadow: false });
+    }
+    txt(ctx, G.touch ? '点按钮开始' : '↑ ↓ 选择　Enter 确认　（也可以直接点按钮）', W / 2, 540, ts(14), 'rgba(255,255,255,0.6)', { align: 'center', weight: 'normal', shadow: false });
+    txt(ctx, '第一章 · 让风再转起来　·　M1：归潮村 + 风蚀站', W / 2, 660, 14, 'rgba(255,220,170,0.6)', { align: 'center', shadow: false, weight: 'normal' });
+  }
+  function drawStoryHeroPick(ctx) {
+    var img = IMG[SD.village.mapKey];
+    if (img) { ctx.imageSmoothingEnabled = false; ctx.drawImage(img, 0, 0, W, H); }
+    ctx.fillStyle = 'rgba(6,8,14,0.8)'; ctx.fillRect(0, 0, W, H);
+    txt(ctx, '选 一 位 提 灯 人', W / 2, 96, 44, '#f2e6cf', { align: 'center', stroke: 'rgba(0,0,0,0.6)', strokeW: 6 });
+    txt(ctx, '村里的灯只剩这一盏，能提灯走出去的也只有一个人。', W / 2, 134, 17, 'rgba(255,255,255,0.72)', { align: 'center', shadow: false });
+    var ids = SD.startHeroes, n = ids.length, cw = 210, gap = 14;
+    var x0 = (W - (cw * n + gap * (n - 1))) / 2, y = 180, ch = 330;
+    for (var i = 0; i < n; i++) {
+      var h = HERO_LIST[storyHeroIdxById(ids[i])], x = x0 + i * (cw + gap);
+      var sel = h === HERO_LIST[ST.heroIdx];
+      roundRect(ctx, x, y, cw, ch, 16);
+      ctx.fillStyle = sel ? 'rgba(22,26,40,0.95)' : 'rgba(10,12,20,0.8)'; ctx.fill();
+      ctx.lineWidth = sel ? 3 : 2; ctx.strokeStyle = sel ? h.color : 'rgba(255,255,255,0.16)'; ctx.stroke();
+      var im = IMG[h.portrait || h.frames.idle[0]];
+      if (im) {
+        ctx.save(); ctx.imageSmoothingEnabled = false;
+        var sc = Math.min(1.7, 160 / im.height), dw = im.width * sc, dh = im.height * sc;
+        ctx.drawImage(im, x + cw / 2 - dw / 2, y + 16 + (170 - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+      txt(ctx, h.name, x + cw / 2, y + 216, 26, '#fff', { align: 'center' });
+      txt(ctx, h.title, x + cw / 2, y + 244, 15, h.color, { align: 'center', shadow: false });
+      txt(ctx, '技 ' + h.skillName, x + cw / 2, y + 272, ts(13), 'rgba(255,255,255,0.9)', { align: 'center', weight: 'normal', shadow: false });
+      txt(ctx, '大 ' + h.ultName, x + cw / 2, y + 296, ts(13), 'rgba(255,255,255,0.82)', { align: 'center', weight: 'normal', shadow: false });
+      txt(ctx, '（后续在暗潮站可救回零·影）', x + cw / 2, y + 318, 11, 'rgba(159,232,255,0.55)', { align: 'center', weight: 'normal', shadow: false });
+      hotspot('s_' + 'h' + i, x, y, cw, ch);
+    }
+    drawButton(ctx, 's_go', W / 2 - 160, 546, 320, 48, G.touch ? '带 灯 出 发' : '带 灯 出 发（Enter）', true);
+    txt(ctx, '归潮村 · 风蚀站 · 八座潮汐站的第一站', W / 2, 630, 15, 'rgba(255,255,255,0.6)', { align: 'center', shadow: false, weight: 'normal' });
+  }
+
+  // —— 绘制：世界 ——
+  function renderStory(ctx) {
+    if (ST.ui === 'title') { drawStoryTitle(ctx); return; }
+    if (ST.ui === 'hero') { drawStoryHeroPick(ctx); return; }
+    var sx = 0, sy = 0;
+    if (G.shakeT > 0) { var m = G.shakeMag * clamp(G.shakeT / 0.3, 0, 1); sx = (Math.random() - 0.5) * 2 * m; sy = (Math.random() - 0.5) * 2 * m; }
+    ctx.save(); ctx.translate(sx, sy);
+    drawBackground(ctx);
+    drawGround(ctx);
+    drawWeatherBack(ctx);
+    ctx.save(); ctx.translate(-Math.round(G.cam), 0);
+    drawArenaTerrain(ctx);
+    drawStoryProps(ctx);
+    drawPlatforms(ctx);
+    drawInteractables(ctx);
+    drawWarnings(ctx);
+    drawBoss(ctx);
+    drawMobs(ctx);
+    storyEliteTags(ctx);
+    drawHazards(ctx);
+    drawFxLayer(ctx, 'back');
+    drawPlayer(ctx);
+    drawAxes(ctx);
+    drawRocks(ctx);
+    drawMeteors(ctx);
+    drawOrbs(ctx);
+    drawWaves(ctx);
+    drawArenaBurst(ctx);
+    drawFxLayer(ctx, 'front');
+    drawParts(ctx);
+    drawLights(ctx);
+    drawTexts(ctx);
+    ctx.restore();
+    ctx.restore();
+    drawWeatherFront(ctx);
+    if (ST.scene === 'pocket') { ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(0, 0, W, H); }
+    if (ST.dead) {
+      ctx.fillStyle = 'rgba(20,4,6,' + Math.min(0.75, ST.deadT) + ')'; ctx.fillRect(0, 0, W, H);
+      txt(ctx, '灯熄了', W / 2, H / 2 - 20, 44, '#ffb3a8', { align: 'center', stroke: 'rgba(0,0,0,0.6)', strokeW: 6 });
+      txt(ctx, '塔印不会丢。你会从最近的营地重新点亮它。', W / 2, H / 2 + 28, 18, 'rgba(255,255,255,0.8)', { align: 'center', shadow: false });
+    }
+    drawStoryHUD(ctx);
+    drawBanner(ctx);
+    if (ST.dlg) drawDialogue(ctx);
+    if (ST.panel) drawStoryPanel(ctx);
+  }
+  function storyEliteTags(ctx) {
+    for (var i = 0; i < G.mobs.length; i++) {
+      var m = G.mobs[i];
+      if (!m.eliteName || m.dead) continue;
+      var ty = m.fly ? GY - m.def.cy - 78 : GY - 150;
+      txt(ctx, '◆ ' + m.eliteName, m.x, ty, ts(15), '#ffd166', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+    }
+  }
+  // 场景地标（纯绘制，不新增任何图片素材）
+  function drawStoryProps(ctx) {
+    if (ST.scene === 'village') storyVillageProps(ctx);
+    else if (ST.scene === 'w1') storyW1Props(ctx);
+    else if (ST.scene === 'pocket') storyPocketProps(ctx);
+  }
+  function storyVillageProps(ctx) {
+    var b = GY + 2;
+    // 阿铁的工坊木架
+    ctx.fillStyle = '#2a2018'; ctx.fillRect(940, b - 96, 8, 96); ctx.fillRect(1060, b - 96, 8, 96);
+    ctx.fillStyle = '#3a2c20'; ctx.fillRect(930, b - 108, 148, 16);
+    ctx.fillStyle = '#5a4630'; ctx.fillRect(962, b - 60, 62, 8);
+    txt(ctx, '工坊（未开工）', 1000, b - 132, ts(13), 'rgba(255,255,255,0.55)', { align: 'center', shadow: false, weight: 'normal' });
+    // 村口的门灯
+    ctx.fillStyle = '#2a2018'; ctx.fillRect(150, b - 130, 7, 130);
+    ctx.fillStyle = '#3a2c20'; ctx.fillRect(120, b - 138, 66, 10);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.fillStyle = 'rgba(255,190,110,' + (0.5 + 0.2 * Math.sin(G.tGlobal * 3)) + ')';
+    ctx.beginPath(); ctx.arc(153, b - 118, 10, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    // 灯塔（村尾）
+    var lx = 2200;
+    ctx.fillStyle = '#1d232c'; ctx.fillRect(lx - 42, b - 260, 84, 260);
+    ctx.fillStyle = '#2a3441'; ctx.fillRect(lx - 30, b - 300, 60, 44);
+    ctx.fillStyle = ST.seals.length >= 8 ? '#ffd166' : '#3a4654';
+    ctx.beginPath(); ctx.arc(lx, b - 278, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1a1f27'; ctx.fillRect(lx - 54, b - 316, 108, 10);
+    txt(ctx, '归潮灯塔', lx, b - 340, ts(14), 'rgba(255,255,255,0.6)', { align: 'center', shadow: false, weight: 'normal' });
+    // 断桥头的潮汐图铁架
+    ctx.fillStyle = '#2b2419'; ctx.fillRect(1098, b - 176, 8, 176); ctx.fillRect(1146, b - 176, 8, 176);
+    ctx.fillStyle = '#3a3122'; ctx.fillRect(1086, b - 186, 80, 12);
+  }
+  function storyW1Props(ctx) {
+    var b = GY + 2;
+    // 加油站顶棚（480~650 平台就是顶棚）
+    ctx.fillStyle = '#2b2620'; ctx.fillRect(478, 468, 174, 8);
+    ctx.fillStyle = '#3a342b'; ctx.fillRect(492, 212, 8, 88); ctx.fillRect(630, 212, 8, 88);
+    ctx.fillStyle = '#33302a'; ctx.fillRect(486, 196, 158, 18);
+    txt(ctx, '加油站', 565, 182, ts(13), 'rgba(255,255,255,0.5)', { align: 'center', shadow: false, weight: 'normal' });
+    // 广告牌（1080 上方的 B 箱平台）
+    ctx.fillStyle = '#2a2620'; ctx.fillRect(1040, 330, 6, 62); ctx.fillRect(1094, 330, 6, 62);
+    ctx.fillStyle = '#3c3a30'; ctx.fillRect(1036, 300, 68, 32);
+    ctx.fillStyle = '#7a2f22'; ctx.fillRect(1042, 306, 56, 20);
+    txt(ctx, '停车  ·  归潮前最后一段路', 1070, 292, 10, 'rgba(255,220,200,0.7)', { align: 'center', shadow: false, weight: 'normal' });
+    // 废车大巴（侧袋入口）
+    ctx.fillStyle = 'rgba(20,24,30,0.85)'; ctx.fillRect(1462, b - 118, 150, 118);
+    ctx.fillStyle = '#26303a'; ctx.fillRect(1466, b - 112, 142, 60);
+    for (var i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(140,170,190,0.18)'; ctx.fillRect(1474 + i * 34, b - 104, 26, 40); }
+    ctx.fillStyle = '#1a2028'; ctx.fillRect(1500, b - 44, 38, 44);
+    txt(ctx, '废车大巴', 1537, b - 132, ts(13), 'rgba(255,255,255,0.6)', { align: 'center', shadow: false, weight: 'normal' });
+    // 营地的火堆（视觉）
+    ctx.fillStyle = '#3a2a1c'; ctx.fillRect(1288, b - 8, 24, 8);
+    // 前沿的沙墙（塔主未净化时）
+    if (!ST.flags.seal_w1) {
+      ctx.save(); ctx.globalAlpha = 0.5 + 0.1 * Math.sin(G.tGlobal * 2);
+      ctx.fillStyle = 'rgba(196,150,96,0.35)';
+      ctx.beginPath(); ctx.moveTo(2860, b); ctx.lineTo(2874, b - 300); ctx.lineTo(2900, b); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+  function storyPocketProps(ctx) {
+    var b = 472;
+    ctx.fillStyle = 'rgba(6,4,2,0.9)'; ctx.fillRect(0, b - 260, 900, 260);
+    // 车厢内壁与窗
+    ctx.fillStyle = '#1a140e'; ctx.fillRect(60, b - 240, 720, 120);
+    for (var i = 0; i < 6; i++) {
+      ctx.fillStyle = 'rgba(120,150,170,0.10)'; ctx.fillRect(100 + i * 110, b - 226, 80, 62);
+      ctx.strokeStyle = '#2a2118'; ctx.lineWidth = 3; ctx.strokeRect(100 + i * 110, b - 226, 80, 62);
+    }
+    ctx.fillStyle = '#241a12'; ctx.fillRect(40, b - 104, 760, 16);
+    ctx.fillStyle = '#2c2016'; ctx.fillRect(70, b - 88, 40, 40);
+    txt(ctx, '车厢壁上刻着十一道竖线', 420, b - 272, ts(14), 'rgba(255,255,255,0.55)', { align: 'center', shadow: false, weight: 'normal' });
+  }
+
+  // 新 kind 的绘制（返回 true 表示这个互动物已由故事层画完）
+  function drawStoryInteractable(ctx, it) {
+    var x = it.x, y = it.y || GY, b = y + 2;
+    if (it.kind === 'terminal') {
+      ctx.fillStyle = '#20262e'; ctx.fillRect(x - 26, b - 82, 52, 82);
+      ctx.fillStyle = '#2c343f'; ctx.fillRect(x - 20, b - 74, 40, 44);
+      ctx.fillStyle = ST && ST.flags.seal_w1 ? 'rgba(140,230,200,0.85)' : 'rgba(120,200,255,0.65)';
+      ctx.fillRect(x - 16, b - 70, 32, 30);
+      ctx.fillStyle = '#151a20'; ctx.fillRect(x - 16, b - 36, 32, 4);
+      for (var i = 0; i < 3; i++) { ctx.fillStyle = '#3d4653'; ctx.fillRect(x - 12 + i * 9, b - 28, 6, 4); }
+      txt(ctx, '旧终端', x, b - 100, ts(13), '#9fe8ff', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      return true;
+    }
+    if (it.kind === 'vane') {
+      ctx.fillStyle = '#3a342b'; ctx.fillRect(x - 3, b - 92, 6, 92);
+      ctx.fillStyle = '#4a4234'; ctx.fillRect(x - 16, b - 4, 32, 6);
+      ctx.save(); ctx.translate(x, b - 96);
+      var spin = (it.lit ? G.tGlobal * 5.2 : 0) + (it.lit ? 0 : Math.sin(G.tGlobal * 1.6) * 0.15);
+      ctx.rotate(spin);
+      for (var k = 0; k < 3; k++) {
+        ctx.rotate(Math.PI * 2 / 3);
+        ctx.fillStyle = it.lit ? '#ffd166' : '#8a7a5a';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(26, -7); ctx.lineTo(30, 5); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = '#c8c0a8'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (it.lit) {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.28 + 0.12 * Math.sin(G.tGlobal * 4);
+        ctx.strokeStyle = '#9fe8ff'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(x, b - 96, 34, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      }
+      txt(ctx, it.lit ? '风向标（转着）' : '风向标（卡死）', x, b - 128, ts(13), it.lit ? '#ffd166' : '#ffe0a0', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      return true;
+    }
+    if (it.kind === 'campfire') {
+      ctx.fillStyle = '#2a2018'; ctx.fillRect(x - 22, b - 10, 44, 10);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      var fl = 0.7 + 0.3 * Math.sin(G.tGlobal * 9);
+      ctx.fillStyle = 'rgba(255,150,60,' + (0.55 * fl) + ')';
+      ctx.beginPath(); ctx.ellipse(x, b - 30, 20 * fl, 30 * fl, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,230,150,0.5)';
+      ctx.beginPath(); ctx.ellipse(x, b - 24, 9, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      txt(ctx, '营火', x, b - 76, ts(13), '#ffb347', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      return true;
+    }
+    if (it.kind === 'questbox') {
+      drawCrate(ctx, x, b);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.3 + 0.2 * Math.sin(G.tGlobal * 4);
+      ctx.fillStyle = '#9fe8ff'; ctx.fillRect(x - 3, b - 60, 6, 6); ctx.restore();
+      txt(ctx, '货堆', x, b - 72, ts(13), 'rgba(200,240,255,0.85)', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      return true;
+    }
+    if (it.kind === 'pocket') {
+      var open = ST && ST.flags.pocketOpen;
+      if (!open) {
+        ctx.fillStyle = 'rgba(120,96,60,0.55)'; ctx.fillRect(x - 26, b - 52, 52, 52);
+        txt(ctx, '沙堆', x, b - 64, ts(12), 'rgba(220,200,160,0.7)', { align: 'center', shadow: false });
+        return true;
+      }
+      ctx.fillStyle = '#0e1216'; ctx.fillRect(x - 24, b - 60, 48, 60);
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.strokeRect(x - 24, b - 60, 48, 60);
+      txt(ctx, '▶ 进车厢', x, b - 74, ts(13), '#ffd166', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      return true;
+    }
+    if (it.kind === 'exit') {
+      if (ST && !ST.flags.seal_w1 && ST.scene === 'w1') {
+        ctx.fillStyle = 'rgba(150,120,80,0.5)'; ctx.fillRect(x - 22, b - 120, 44, 120);
+        txt(ctx, '沙墙', x, b - 132, ts(13), 'rgba(230,200,160,0.7)', { align: 'center', shadow: false });
+        return true;
+      }
+      ctx.fillStyle = '#3a3020'; ctx.fillRect(x - 4, b - 110, 8, 110);
+      ctx.fillStyle = '#4a3f2c'; ctx.fillRect(x - 4, b - 110, 54, 26);
+      txt(ctx, ST && ST.scene === 'pocket' ? '← 下车' : '回村 →', x + 20, b - 96, ts(13), '#ffe0a0', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+      return true;
+    }
+    if (it.kind === 'npc') {
+      var C = STORY_NPC_COL[it.sid] || { robe: '#445', trim: '#ccd', skin: '#dcbf9f', hair: '#222' };
+      var bob = Math.sin(G.tGlobal * 1.8 + x) * 1.5;
+      // 影子
+      shadow(ctx, x, 46, 0.34, b);
+      // 长袍
+      ctx.fillStyle = C.robe; ctx.beginPath();
+      ctx.moveTo(x - 20, b); ctx.lineTo(x - 13, b - 62 + bob); ctx.lineTo(x + 13, b - 62 + bob); ctx.lineTo(x + 20, b); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = C.trim; ctx.fillRect(x - 4, b - 62 + bob, 8, 40);
+      // 头 + 发
+      ctx.fillStyle = C.skin; ctx.beginPath(); ctx.arc(x, b - 74 + bob, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.hair; ctx.beginPath(); ctx.arc(x, b - 78 + bob, 11, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+      // 手杖 / 提灯
+      ctx.fillStyle = '#6b5a3a'; ctx.fillRect(x + 22, b - 86 + bob, 3, 86);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.fillStyle = 'rgba(255,200,120,' + (0.45 + 0.15 * Math.sin(G.tGlobal * 3 + x)) + ')';
+      ctx.beginPath(); ctx.arc(x + 23, b - 90 + bob, 7, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      txt(ctx, it.name || '', x, b - 108, ts(14), '#f2e6cf', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+      return true;
+    }
+    if (it.kind === 'lamps') {
+      // 铁皮潮汐图：8 个灯位
+      var lx = x, ly = b - 150;
+      ctx.fillStyle = '#2b2419'; ctx.fillRect(lx - 108, ly, 216, 96);
+      ctx.strokeStyle = '#4a3f2c'; ctx.lineWidth = 3; ctx.strokeRect(lx - 108, ly, 216, 96);
+      for (var i2 = 0; i2 < 8; i2++) {
+        var col = i2 % 4, row = Math.floor(i2 / 4);
+        var cx = lx - 78 + col * 52, cy = ly + 30 + row * 44;
+        var lit = ST && ST.seals.length > i2;
+        ctx.fillStyle = lit ? '#ffd166' : '#20303c';
+        ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
+        if (lit) {
+          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.15 * Math.sin(G.tGlobal * 3 + i2);
+          ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      txt(ctx, '归潮图　' + (ST ? ST.seals.length : 0) + ' / 8', lx, ly - 14, ts(14), '#e8c48a', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
+      return true;
+    }
+    if (it.kind === 'beacon') {
+      // 灯塔本体在 props 里画，这里只补灯罩与铁箍
+      var lx2 = x, bb = b;
+      var locked = !ST || ST.seals.length < 8;
+      ctx.strokeStyle = locked ? '#4a5262' : '#ffd166'; ctx.lineWidth = 2;
+      for (var s = 0; s < 8; s++) { ctx.beginPath(); ctx.arc(lx2, bb - 278, 16 + s * 1.2, 0, Math.PI * 2); ctx.stroke(); }
+      txt(ctx, locked ? '灯罩锁着（0 / 8）' : '灯罩已开', lx2, bb - 306, ts(13), locked ? 'rgba(200,210,225,0.7)' : '#ffd166', { align: 'center', stroke: 'rgba(0,0,0,0.75)', strokeW: 3 });
+      return true;
+    }
+    return false;
+  }
+
+  // —— HUD / 对话 / 面板 ——
+  function drawStoryHUD(ctx) {
+    var p = G.player; if (!p) return;
+    // 顶部压暗：让心/灯油/余烬币在明亮背景上也看得清
+    var gTop = ctx.createLinearGradient(0, 0, 0, 132);
+    gTop.addColorStop(0, 'rgba(6,8,12,0.55)');
+    gTop.addColorStop(0.62, 'rgba(6,8,12,0.22)');
+    gTop.addColorStop(1, 'rgba(6,8,12,0)');
+    ctx.fillStyle = gTop; ctx.fillRect(0, 0, W, 132);
+    // 心（生命）
+    for (var i = 0; i < p.maxHp; i++) {
+      var filled = i < p.hp, hx = 28 + i * 26, hy = 40;
+      ctx.fillStyle = filled ? '#ff6b8a' : 'rgba(255,255,255,0.16)';
+      ctx.beginPath();
+      ctx.moveTo(hx, hy + 6); ctx.lineTo(hx - 9, hy - 3); ctx.lineTo(hx - 3, hy - 11);
+      ctx.lineTo(hx, hy - 6); ctx.lineTo(hx + 3, hy - 11); ctx.lineTo(hx + 9, hy - 3); ctx.closePath(); ctx.fill();
+    }
+    // 灯油
+    txt(ctx, '小灯油 ' + ST.oilS + ' / 2（Q）', 24, 78, ts(14), '#ffd166', { shadow: false, weight: 'bold', stroke: 'rgba(0,0,0,0.85)', strokeW: 3.5 });
+    txt(ctx, '大灯油 ' + ST.oilB + ' / 2（F）', 24, 102, ts(14), '#ff9fbe', { shadow: false, weight: 'bold', stroke: 'rgba(0,0,0,0.85)', strokeW: 3.5 });
+    // 余烬币
+    ctx.fillStyle = '#ffd24a'; ctx.beginPath(); ctx.arc(W - 132, 44, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#b07a10'; ctx.beginPath(); ctx.arc(W - 132, 44, 5.5, 0, Math.PI * 2); ctx.fill();
+    txt(ctx, '× ' + ST.coins, W - 112, 51, ts(17), '#ffe9a0', { shadow: false });
+    // 场景 + 塔印
+    txt(ctx, (STORY_SCENE_NAME[ST.scene] || '') + '　塔印 ' + ST.seals.length + ' / 8', W - 28, 82, ts(14), 'rgba(255,255,255,0.92)', { align: 'right', shadow: false, weight: 'bold', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+    // 委托提示
+    var q = ST.quests.q_wind;
+    if (q === 'active') txt(ctx, '委托：让风再转起来（风向标 ' + ST.windOn + ' / 3）', W - 28, 106, ts(13), 'rgba(255,226,160,0.95)', { align: 'right', shadow: false, weight: 'bold', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+    // 互动提示
+    if (ST.prompt) {
+      var label = ST.prompt;
+      ctx.font = '600 ' + ts(16) + 'px ' + FONT;
+      var wid = ctx.measureText(label).width + 44;
+      roundRect(ctx, W / 2 - wid / 2, 606, wid, 34, 10);
+      ctx.fillStyle = 'rgba(8,10,16,0.82)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,220,150,0.7)'; ctx.lineWidth = 2; ctx.stroke();
+      txt(ctx, label, W / 2, 630, ts(16), '#ffe9a0', { align: 'center', shadow: false });
+    }
+    if (ST.toast && ST.toastT > 0) {
+      ctx.save(); ctx.globalAlpha = Math.min(1, ST.toastT * 1.6);
+      txt(ctx, ST.toast, W / 2, 508, ts(15), '#9fe8ff', { align: 'center', stroke: 'rgba(0,0,0,0.7)', strokeW: 4 });
+      ctx.restore();
+    }
+    if (G.touch) {
+      drawTouchControls(ctx);
+      // 暂停按钮
+      ctx.beginPath(); ctx.arc(1228, 124, 24, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(8,12,22,0.7)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+      txt(ctx, 'Ⅱ', 1228, 131, 18, '#fff', { align: 'center', shadow: false });
+      hotspot('s_pause', 1204, 100, 48, 48);
+      return;
+    }
+    var gBot = ctx.createLinearGradient(0, 676, 0, 720);
+    gBot.addColorStop(0, 'rgba(6,8,12,0)');
+    gBot.addColorStop(1, 'rgba(6,8,12,0.62)');
+    ctx.fillStyle = gBot; ctx.fillRect(0, 676, W, 44);
+    txt(ctx, 'A/D 移动 · Shift 冲刺 · W 跳 · S 翻滚 · J 攻 · K 技 · L 大 · E 互动 · Q/F 灯油 · P 暂停', W / 2, 700, ts(13), 'rgba(255,255,255,0.82)', { align: 'center', shadow: false, weight: 'normal' });
+  }
+  function drawDialogue(ctx) {
+    var d = ST.dlg; if (!d) return;
+    var line = d.lines[d.i] || { who: '', text: '' };
+    var px = 40, py = 522, pw = W - 80, ph = 172;
+    roundRect(ctx, px, py, pw, ph, 14);
+    ctx.fillStyle = 'rgba(8,10,16,0.92)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,220,150,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+    if (line.who) {
+      ctx.font = '700 ' + ts(16) + 'px ' + FONT;
+      var nw = ctx.measureText(line.who).width + 28;
+      roundRect(ctx, px + 22, py - 16, nw, 30, 8);
+      ctx.fillStyle = 'rgba(255,220,150,0.18)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,220,150,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
+      txt(ctx, line.who, px + 36, py + 5, ts(16), '#ffe9a0', { shadow: false });
+    }
+    var shown = line.text.slice(0, Math.floor(d.ch));
+    var lines = wrapNote(ctx, shown, pw - 60, ts(17));
+    ctx.font = '400 ' + ts(17) + 'px ' + FONT;
+    ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    var dy = py + 56;
+    for (var i = 0; i < lines.length; i++) { ctx.fillText(lines[i], px + 30, dy + i * (ts(17) + 10)); }
+    txt(ctx, G.touch ? '点屏幕继续 ▸' : 'E / 回车 / 点击　继续 ▸', px + pw - 26, py + ph - 20, ts(13), 'rgba(255,255,255,0.5)', { align: 'right', shadow: false, weight: 'normal' });
+    hotspot('s_talk', px, py - 20, pw, ph + 30);
+  }
+  function drawStoryPanel(ctx) {
+    var p = ST.panel; if (!p) return;
+    ctx.fillStyle = 'rgba(4,6,10,0.74)'; ctx.fillRect(0, 0, W, H);
+    var pw = 820, ph = 520, px = (W - pw) / 2, py = (H - ph) / 2;
+    roundRect(ctx, px, py, pw, ph, 18);
+    ctx.fillStyle = 'rgba(10,13,20,0.96)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,220,150,0.55)'; ctx.lineWidth = 2; ctx.stroke();
+    var title = p.type === 'terminal' ? '旧 终 端' : (p.type === 'shop' ? '阿 满 的 货 摊' : (p.type === 'codex' ? '小 图 的 图 鉴' : (p.type === 'lamps' ? '归 潮 图' : (p.type === 'charms' ? '护 符' : '暂 停'))));
+    txt(ctx, title, px + 34, py + 46, ts(24), '#ffe9a0', { shadow: false });
+    txt(ctx, '余烬币 ' + ST.coins, px + pw - 34, py + 46, ts(15), '#ffd166', { align: 'right', shadow: false, weight: 'normal' });
+    if (p.type === 'codex' && p.view >= 0) {
+      var r = SD.records[p.view];
+      txt(ctx, r.title || '', px + 34, py + 96, ts(19), '#ffd166', { shadow: false });
+      var body = (r.text || '').split('\n');
+      var yy = py + 140;
+      for (var i = 0; i < body.length; i++) {
+        var wl = wrapNote(ctx, body[i], pw - 90, ts(16));
+        for (var j = 0; j < wl.length; j++) { txt(ctx, wl[j], px + 34, yy, ts(16), 'rgba(255,255,255,0.9)', { shadow: false, weight: 'normal' }); yy += 26; }
+        yy += 12;
+      }
+      txt(ctx, G.touch ? '点屏幕返回' : 'E / 回车 返回列表', px + pw - 34, py + ph - 26, ts(13), 'rgba(255,255,255,0.5)', { align: 'right', shadow: false, weight: 'normal' });
+      hotspot('s_talk', px, py, pw, ph);
+      return;
+    }
+    var rowH = 46, y0 = py + 84, maxRows = Math.min(p.rows.length, 9);
+    for (var k = 0; k < maxRows; k++) {
+      var row = p.rows[k], sel = k === p.sel;
+      var ry = y0 + k * rowH;
+      roundRect(ctx, px + 24, ry, pw - 48, rowH - 8, 8);
+      ctx.fillStyle = sel ? 'rgba(255,220,150,0.16)' : (row.disabled ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.05)');
+      ctx.fill();
+      ctx.strokeStyle = sel ? 'rgba(255,220,150,0.7)' : 'rgba(255,255,255,0.08)'; ctx.lineWidth = sel ? 2 : 1; ctx.stroke();
+      txt(ctx, row.label, px + 40, ry + 22, ts(15), row.color || (row.disabled ? 'rgba(255,255,255,0.35)' : '#fff'), { shadow: false });
+      if (row.note) txt(ctx, row.note, px + pw - 40, ry + 22, ts(12), 'rgba(255,255,255,0.5)', { align: 'right', shadow: false, weight: 'normal' });
+      hotspot('s_p' + k, px + 24, ry, pw - 48, rowH - 8);
+    }
+    txt(ctx, G.touch ? '点条目选择 · 点空白关闭' : '↑ ↓ 选择　E / 回车 确认　Esc 关闭', px + pw / 2, py + ph - 22, ts(13), 'rgba(255,255,255,0.5)', { align: 'center', shadow: false, weight: 'normal' });
+    hotspot('s_close', px, py + ph - 44, pw, 44);
+  }
+
+  // 故事层动作入口（由 doAction 转发：所有热点 id 以 s_ 开头）
+  function storyAction(id) {
+    var a = id;
+    if (!ST) return;
+    if (a.indexOf('p') === 0 && a.length > 1) { storyPanelChoose(parseInt(a.slice(1), 10)); return; }
+    if (a.indexOf('h') === 0 && a.length > 1) {
+      var idx = parseInt(a.slice(1), 10);
+      if (ST.ui === 'hero') { storyPickHero(idx); return; }
+    }
+    if (a === 'new') { storyNewGame(); return; }
+    if (a === 'cont') { if (ST.hasSave) storyContinue(); return; }
+    if (a === 'go') { if (ST.ui === 'hero') storyConfirmHero(); return; }
+    if (a === 'talk') { if (ST.dlg) storyAdvance(); return; }
+    if (a === 'close') { storyClosePanel(); return; }
+    if (a === 'pause') { openPanel('pause'); return; }
+  }
+
+  // 故事层需要的小接口（给 window.__story 调试用）
+  function storyDebug() {
+    return {
+      state: ST,
+      panel: ST ? (ST.panel ? ST.panel.type : null) : null,
+      dlg: ST && ST.dlg ? ST.dlg.lines[ST.dlg.i].text : null,
+      enter: storyEnterStation, village: storyEnterVillage, interact: doInteract,
+      scene: function () { return ST ? ST.scene : null; },
+      coins: function (v) { if (ST && v != null) { ST.coins = v; storySaveData(); } return ST ? ST.coins : null; },
+      hurt: function (n) { if (G.player) hitPlayer(n == null ? 1 : n, G.player.x + 40, 'v'); },
+      kill: function () { if (G.player) { G.player.hp = 0; G.player.dead = true; G.state = 'dying'; } },
+      target: function () { var it = storyTarget(); return it ? (it.kind + ':' + it.sid) : null; },
+      seal: function () { if (ST) { ST.flags.seal_w1 = 1; if (ST.seals.indexOf('w1') < 0) ST.seals.push('w1'); storySaveData(); } }
+    };
+  }
+  try { window.__story = storyDebug; } catch (eSD) { }
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();
