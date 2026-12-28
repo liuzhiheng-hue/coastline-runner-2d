@@ -6298,35 +6298,62 @@
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = 'rgba(255,190,110,' + (0.5 + 0.2 * Math.sin(G.tGlobal * 3)) + ')';
     ctx.beginPath(); ctx.arc(153, b - 118, 10, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    // 灯塔（村尾）
-    var lx = 2200;
-    ctx.fillStyle = '#1d232c'; ctx.fillRect(lx - 42, b - 260, 84, 260);
-    ctx.fillStyle = '#2a3441'; ctx.fillRect(lx - 30, b - 300, 60, 44);
-    ctx.fillStyle = ST.seals.length >= 8 ? '#ffd166' : '#3a4654';
-    ctx.beginPath(); ctx.arc(lx, b - 278, 13, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#1a1f27'; ctx.fillRect(lx - 54, b - 316, 108, 10);
-    txt(ctx, '归潮灯塔', lx, b - 340, ts(14), 'rgba(255,255,255,0.6)', { align: 'center', shadow: false, weight: 'normal' });
+    // 灯塔（村尾）：AI 像素道具（lighthouse.png）
+    var lx = 2200, lh = 344, lTop = b + 6 - lh;
+    var lit8 = (ST.seals.length >= 8);
+    if (!storyDraw(ctx, 'lighthouse', lx, b + 6, lh)) {
+      ctx.fillStyle = '#1d232c'; ctx.fillRect(lx - 42, b - 260, 84, 260);
+      ctx.fillStyle = '#2a3441'; ctx.fillRect(lx - 30, b - 300, 60, 44);
+      ctx.fillStyle = '#1a1f27'; ctx.fillRect(lx - 54, b - 316, 108, 10);
+    }
+    // 灯室光（8 印开灯 / 平时只余暗红余光）
+    var lampY = lTop + lh * 0.115;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var la = lit8 ? (0.42 + 0.16 * Math.sin(G.tGlobal * 2.4)) : 0.16;
+    ctx.fillStyle = (lit8 ? 'rgba(255,214,120,' : 'rgba(255,120,90,') + la.toFixed(2) + ')';
+    ctx.beginPath(); ctx.arc(lx, lampY, lit8 ? 34 : 20, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    txt(ctx, '归潮灯塔', lx, lTop - 40, ts(14), 'rgba(255,255,255,0.62)', { align: 'center', stroke: 'rgba(0,0,0,0.75)', strokeW: 3, weight: 'normal' });
     // 村里零散木桶（像素素材，纯装饰，不影响碰撞）
     storyDraw(ctx, 'barrel', 186, b + 2, 40);
     storyDraw(ctx, 'barrel', 210, b + 2, 34);
     storyDraw(ctx, 'barrelRust', 1150, b + 2, 38);
     storyDraw(ctx, 'crate', 1176, b + 2, 36);
-    // 断桥头的潮汐图铁架
-    ctx.fillStyle = '#2b2419'; ctx.fillRect(1098, b - 176, 8, 176); ctx.fillRect(1146, b - 176, 8, 176);
-    ctx.fillStyle = '#3a3122'; ctx.fillRect(1086, b - 186, 80, 12);
+    // 断桥头的归潮图木柱（牌子本体在 drawStoryInteractable 里用素材画）
+  }
+  // 混凝土桥墩：砖面平铺 + 明暗 + 地脚阴影（替代原来的平灰方块）
+  function storyPier(ctx, cx, b, w, h) {
+    var x0 = cx - w / 2, ok = false;
+    ctx.save();
+    if (storyTileFill(ctx, 'tileStone', x0, b - h, w, h, 16, 0.55)) ok = true;
+    if (ok) {
+      var gr = ctx.createLinearGradient(x0, 0, x0 + w, 0);
+      gr.addColorStop(0, 'rgba(10,14,20,0.55)');
+      gr.addColorStop(0.35, 'rgba(36,44,54,0.25)');
+      gr.addColorStop(1, 'rgba(6,8,12,0.6)');
+      ctx.fillStyle = gr; ctx.fillRect(x0, b - h, w, h);
+    } else {
+      ctx.fillStyle = '#2a3038'; ctx.fillRect(x0, b - h, w, h);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x0 - 6, b - 6, w + 12, 6);
+    ctx.fillStyle = 'rgba(160,170,180,0.12)'; ctx.fillRect(x0 + 2, b - h, 3, h);
+    ctx.restore();
   }
   function storyW1Props(ctx) {
     var b = GY + 2;
-    // 加油站顶棚（480~650 平台就是顶棚）
-    ctx.fillStyle = '#2b2620'; ctx.fillRect(478, 468, 174, 8);
-    ctx.fillStyle = '#3a342b'; ctx.fillRect(492, 212, 8, 88); ctx.fillRect(630, 212, 8, 88);
-    ctx.fillStyle = '#33302a'; ctx.fillRect(486, 196, 158, 18);
-    txt(ctx, '加油站', 565, 182, ts(13), 'rgba(255,255,255,0.5)', { align: 'center', shadow: false, weight: 'normal' });
-    // 广告牌（1080 上方的 B 箱平台）
-    ctx.fillStyle = '#2a2620'; ctx.fillRect(1040, 330, 6, 62); ctx.fillRect(1094, 330, 6, 62);
-    ctx.fillStyle = '#3c3a30'; ctx.fillRect(1036, 300, 68, 32);
-    ctx.fillStyle = '#7a2f22'; ctx.fillRect(1042, 306, 56, 20);
-    txt(ctx, '停车  ·  归潮前最后一段路', 1070, 292, 10, 'rgba(255,220,200,0.7)', { align: 'center', shadow: false, weight: 'normal' });
+    // 加油站顶棚：AI 像素道具（gas_canopy.png），底边落在平台面
+    if (!storyDraw(ctx, 'gasCanopy', 565, 470, 168)) {
+      ctx.fillStyle = '#2b2620'; ctx.fillRect(478, 468, 174, 8);
+      ctx.fillStyle = '#3a342b'; ctx.fillRect(492, 212, 8, 88); ctx.fillRect(630, 212, 8, 88);
+      ctx.fillStyle = '#33302a'; ctx.fillRect(486, 196, 158, 18);
+    }
+    txt(ctx, '加油站', 565, 290, ts(13), 'rgba(255,235,210,0.6)', { align: 'center', shadow: false, weight: 'normal' });
+    // 广告牌：AI 像素道具（billboard.png），顶面正好托住 B 箱平台
+    if (!storyDraw(ctx, 'billboard', 1200, 474, 154)) {
+      ctx.fillStyle = '#2a2620'; ctx.fillRect(1040, 330, 6, 62); ctx.fillRect(1094, 330, 6, 62);
+      ctx.fillStyle = '#3c3a30'; ctx.fillRect(1036, 300, 68, 32);
+      ctx.fillStyle = '#7a2f22'; ctx.fillRect(1042, 306, 56, 20);
+    }
     // 营地补给堆（木桶，装饰）
     storyDraw(ctx, 'barrelRust', 1246, b + 2, 40);
     storyDraw(ctx, 'barrel', 1272, b + 2, 34);
@@ -6343,20 +6370,22 @@
   }
   function storyMap1Props(ctx) {
     var b = GY + 2;
-    // 遗弃的公交站亭（钢架 + 破顶）
-    ctx.fillStyle = '#2e343c'; ctx.fillRect(436, b - 150, 8, 150); ctx.fillRect(556, b - 150, 8, 150);
-    ctx.fillStyle = '#3a424a'; ctx.fillRect(428, b - 162, 144, 12);
-    ctx.fillStyle = 'rgba(150,190,220,0.16)'; ctx.fillRect(438, b - 150, 70, 46);
-    // 高架桥墩与断口
-    ctx.fillStyle = '#2a3038'; ctx.fillRect(820, b - 260, 46, 260);
+    // 遗弃的公交站亭：AI 像素道具（bus_shelter.png）
+    if (!storyDraw(ctx, 'busShelter', 496, b + 2, 156)) {
+      ctx.fillStyle = '#2e343c'; ctx.fillRect(436, b - 150, 8, 150); ctx.fillRect(556, b - 150, 8, 150);
+      ctx.fillStyle = '#3a424a'; ctx.fillRect(428, b - 162, 144, 12);
+    }
+    // 高架桥墩与断口：混凝土砖贴图 + 投影，不再是一块平灰
+    storyPier(ctx, 843, b, 46, 262); storyPier(ctx, 1080, b, 40, 212);
     ctx.fillStyle = '#333b44'; ctx.fillRect(800, b - 268, 150, 14);
-    ctx.fillStyle = '#2a3038'; ctx.fillRect(1060, b - 210, 40, 210);
     // 管道从桥墩里穿出来（泄压阀的位置就在管口）
     ctx.fillStyle = '#39434c'; ctx.fillRect(700, b - 96, 380, 16);
     ctx.fillStyle = '#4a545c'; ctx.fillRect(700, b - 100, 380, 6);
-    // 补给站棚子
-    ctx.fillStyle = '#2a2a22'; ctx.fillRect(1220, b - 86, 6, 86); ctx.fillRect(1340, b - 86, 6, 86);
-    ctx.fillStyle = '#3a3a2c'; ctx.fillRect(1210, b - 98, 148, 12);
+    // 补给站棚子：AI 像素道具（supply_shed.png）
+    if (!storyDraw(ctx, 'supplyShed', 1285, b + 2, 104)) {
+      ctx.fillStyle = '#2a2a22'; ctx.fillRect(1220, b - 86, 6, 86); ctx.fillRect(1340, b - 86, 6, 86);
+      ctx.fillStyle = '#3a3a2c'; ctx.fillRect(1210, b - 98, 148, 12);
+    }
     // 木桶与木箱
     storyDraw(ctx, 'barrel', 1200, b + 2, 38);
     storyDraw(ctx, 'crate', 1444, b + 2, 36);
@@ -6449,7 +6478,10 @@
     npcShadow: 'sprites/story/npc_shadow.png',
     barrel: 'sprites/story/barrel.png', barrelRust: 'sprites/story/barrel_rust.png',
     valve: 'sprites/story/valve.png', valveOn: 'sprites/story/valve_on.png',
-    anchor: 'sprites/story/anchor.png', anchorOn: 'sprites/story/anchor_on.png'
+    anchor: 'sprites/story/anchor.png', anchorOn: 'sprites/story/anchor_on.png',
+    gasCanopy: 'sprites/story/gas_canopy.png', lighthouse: 'sprites/story/lighthouse.png',
+    lampsBoard: 'sprites/story/lamps_board.png', busShelter: 'sprites/story/bus_shelter.png',
+    billboard: 'sprites/story/billboard.png', supplyShed: 'sprites/story/supply_shed.png'
   };
   var STORY_NPC_ART = { npc_cenbo: 'npcCenbo', npc_aman: 'npcAman', npc_xiaotu: 'npcXiaotu', npc_atie: 'npcAtie', npc_zero: 'npcShadow', npc_shadow: 'npcShadow' };
   function storyArt(key) { var im = IMG[STORY_ART[key] || key]; return (im && im.width) ? im : null; }
@@ -6762,32 +6794,41 @@
       return true;
     }
     if (it.kind === 'lamps') {
-      // 铁皮潮汐图：8 个灯位
-      var lx = x, ly = b - 150;
-      ctx.fillStyle = '#2b2419'; ctx.fillRect(lx - 108, ly, 216, 96);
-      ctx.strokeStyle = '#4a3f2c'; ctx.lineWidth = 3; ctx.strokeRect(lx - 108, ly, 216, 96);
-      for (var i2 = 0; i2 < 8; i2++) {
-        var col = i2 % 4, row = Math.floor(i2 / 4);
-        var cx = lx - 78 + col * 52, cy = ly + 30 + row * 44;
-        var lit = ST && ST.seals.length > i2;
-        ctx.fillStyle = lit ? '#ffd166' : '#20303c';
-        ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
-        if (lit) {
-          ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35 + 0.15 * Math.sin(G.tGlobal * 3 + i2);
-          ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      // 归潮图：AI 像素木柱铁牌（lamps_board.png），8 个灯位按面板内区比例排布
+      var lx = x, lh = 178, lTop = b + 4 - lh;
+      var im = storyArt('lampsBoard');
+      if (im) {
+        var lw = lh * im.width / im.height, lx0 = lx - lw / 2;
+        storyDraw(ctx, 'lampsBoard', lx, b + 4, lh);
+        // 牌内暗面：图上比例 x 0.21~0.80、y 0.26~0.70
+        var px0 = lx0 + lw * 0.21, px1 = lx0 + lw * 0.80;
+        var py0 = lTop + lh * 0.26, py1 = lTop + lh * 0.70;
+        for (var i2 = 0; i2 < 8; i2++) {
+          var col = i2 % 4, row = Math.floor(i2 / 4);
+          var cx = px0 + (px1 - px0) * (col + 0.5) / 4;
+          var cy = py0 + (py1 - py0) * (row + 0.5) / 2;
+          var lit = ST && ST.seals.length > i2;
+          ctx.fillStyle = lit ? '#ffd166' : 'rgba(12,20,26,0.85)';
+          ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = lit ? 'rgba(255,240,190,0.9)' : 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1.6; ctx.stroke();
+          if (lit) {
+            ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.32 + 0.14 * Math.sin(G.tGlobal * 3 + i2);
+            ctx.fillStyle = '#ffe9a0'; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+          }
         }
-        ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 1; ctx.stroke();
+      } else {
+        var ly = b - 150;
+        ctx.fillStyle = '#2b2419'; ctx.fillRect(lx - 108, ly, 216, 96);
+        ctx.strokeStyle = '#4a3f2c'; ctx.lineWidth = 3; ctx.strokeRect(lx - 108, ly, 216, 96);
       }
-      txt(ctx, '归潮图　' + (ST ? ST.seals.length : 0) + ' / 8', lx, ly - 14, ts(14), '#e8c48a', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
+      txt(ctx, '归潮图　' + (ST ? ST.seals.length : 0) + ' / 8', lx, lTop - 22, ts(14), '#e8c48a', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
       return true;
     }
     if (it.kind === 'beacon') {
-      // 灯塔本体在 props 里画，这里只补灯罩与铁箍
+      // 塔身与灯室都在 props 里用素材画，这里只补状态文字
       var lx2 = x, bb = b;
       var locked = !ST || ST.seals.length < 8;
-      ctx.strokeStyle = locked ? '#4a5262' : '#ffd166'; ctx.lineWidth = 2;
-      for (var s = 0; s < 8; s++) { ctx.beginPath(); ctx.arc(lx2, bb - 278, 16 + s * 1.2, 0, Math.PI * 2); ctx.stroke(); }
-      txt(ctx, locked ? '灯罩锁着（0 / 8）' : '灯罩已开', lx2, bb - 306, ts(13), locked ? 'rgba(200,210,225,0.7)' : '#ffd166', { align: 'center', stroke: 'rgba(0,0,0,0.75)', strokeW: 3 });
+      txt(ctx, locked ? '灯罩锁着（' + (ST ? ST.seals.length : 0) + ' / 8）' : '灯罩已开', lx2, bb - 356, ts(13), locked ? 'rgba(200,210,225,0.75)' : '#ffd166', { align: 'center', stroke: 'rgba(0,0,0,0.75)', strokeW: 3 });
       return true;
     }
     return false;
