@@ -6891,8 +6891,8 @@
       var sdH = SD[ST.scene] || SD.w1, MH = sdH.mech || {}, TH = sdH.terminal || {};
       if (ST.quests[TH.questId || 'q_wind'] === 'active') txt(ctx, '委托：' + (TH.questName || '站灵委托') + '（' + (MH.name || '机关') + ' ' + storyMechCount(ST.scene) + ' / ' + storyMechTotal(ST.scene) + '）', W - 28, 106, ts(13), 'rgba(255,226,160,0.95)', { align: 'right', shadow: false, weight: 'bold', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
     }
-    // 互动提示
-    if (ST.prompt) {
+    // 互动提示（对话 / 面板打开时不画）
+    if (ST.prompt && !ST.dlg && !ST.panel) {
       var label = ST.prompt;
       ctx.font = '600 ' + ts(16) + 'px ' + FONT;
       var wid = ctx.measureText(label).width + 44;
@@ -6914,18 +6914,27 @@
       hotspot('s_pause', 1204, 100, 48, 48);
       return;
     }
-    storySkillBar(ctx);
+    var uiOpen = !!(ST.dlg || ST.panel);
+    if (!uiOpen) storySkillBar(ctx);
     storyBossBar(ctx);
-    var gBot = ctx.createLinearGradient(0, 676, 0, 720);
-    gBot.addColorStop(0, 'rgba(6,8,12,0)');
-    gBot.addColorStop(1, 'rgba(6,8,12,0.62)');
-    ctx.fillStyle = gBot; ctx.fillRect(0, 676, W, 44);
-    txt(ctx, 'A/D 移动 · Shift 冲刺 · W 跳 · S 翻滚 · J 攻 · K 技 · L 大 · E 互动 · Q/F 灯油 · P 暂停', W / 2, 700, ts(13), 'rgba(255,255,255,0.82)', { align: 'center', shadow: false, weight: 'normal' });
+    if (!uiOpen) {
+      var gBot = ctx.createLinearGradient(0, 676, 0, 720);
+      gBot.addColorStop(0, 'rgba(6,8,12,0)');
+      gBot.addColorStop(1, 'rgba(6,8,12,0.62)');
+      ctx.fillStyle = gBot; ctx.fillRect(0, 676, W, 44);
+      txt(ctx, 'A/D 移动 · Shift 冲刺 · W 跳 · S 翻滚 · J 攻 · K 技 · L 大 · E 互动 · Q/F 灯油 · P 暂停', W / 2, 700, ts(13), 'rgba(255,255,255,0.82)', { align: 'center', shadow: false, weight: 'normal' });
+    }
   }
   function drawDialogue(ctx) {
     var d = ST.dlg; if (!d) return;
     var line = d.lines[d.i] || { who: '', text: '' };
-    var px = 40, py = 522, pw = W - 80, ph = 172;
+    var shown = line.text.slice(0, Math.floor(d.ch));
+    var lnW = W - 140;
+    ctx.font = '400 ' + ts(17) + 'px ' + FONT;
+    var lines = wrapNote(ctx, shown, lnW, ts(17));
+    var px = 40, pw = W - 80;
+    var ph = Math.max(112, 96 + lines.length * (ts(17) + 10));
+    var py = 700 - ph;
     roundRect(ctx, px, py, pw, ph, 14);
     ctx.fillStyle = 'rgba(8,10,16,0.92)'; ctx.fill();
     ctx.strokeStyle = 'rgba(255,220,150,0.55)'; ctx.lineWidth = 2; ctx.stroke();
@@ -6937,11 +6946,9 @@
       ctx.strokeStyle = 'rgba(255,220,150,0.7)'; ctx.lineWidth = 1.5; ctx.stroke();
       txt(ctx, line.who, px + 36, py + 5, ts(16), '#ffe9a0', { shadow: false });
     }
-    var shown = line.text.slice(0, Math.floor(d.ch));
-    var lines = wrapNote(ctx, shown, pw - 60, ts(17));
     ctx.font = '400 ' + ts(17) + 'px ' + FONT;
     ctx.fillStyle = 'rgba(255,255,255,0.94)'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    var dy = py + 56;
+    var dy = py + 42;
     for (var i = 0; i < lines.length; i++) { ctx.fillText(lines[i], px + 30, dy + i * (ts(17) + 10)); }
     txt(ctx, G.touch ? '点屏幕继续 ▸' : 'E / 回车 / 点击　继续 ▸', px + pw - 26, py + ph - 20, ts(13), 'rgba(255,255,255,0.5)', { align: 'right', shadow: false, weight: 'normal' });
     hotspot('s_talk', px, py - 20, pw, ph + 30);
