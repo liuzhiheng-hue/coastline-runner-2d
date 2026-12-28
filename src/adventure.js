@@ -2922,9 +2922,9 @@
       var far = L.far != null ? L.far : 0.12, w2 = W * 1.12, maxOff = w2 - W;
       var off = -Math.min(maxOff, Math.max(0, (G.cam || 0) * far));
       ctx.drawImage(img, Math.round(off), 0, w2, H);
-      // 中景 0.42 / 近景 0.80：现存故事素材当剪影，随相机滚，越近越实
-      drawBgPropLayer(ctx, L.mid, L.midPar != null ? L.midPar : 0.42, 0.55);
-      drawBgPropLayer(ctx, L.near, L.nearPar != null ? L.nearPar : 0.80, 0.62);
+      // 中景 0.5 左右：贴地的小尺寸植被/栅栏；不再把 16px 建筑放大压黑当剪影
+      drawBgPropLayer(ctx, L.mid, L.midPar != null ? L.midPar : 0.5, null);
+      drawBgPropLayer(ctx, L.near, L.nearPar != null ? L.nearPar : 0.72, null);
     } else {
       // ---- 侧视背景整幅铺满（1280×720，固定不动；地面/平台/角色在它之上滚动）----
       ctx.drawImage(img, 0, 0, 1280, 720);
@@ -2942,16 +2942,17 @@
     g.addColorStop(0, 'rgba(8,12,16,0.12)'); g.addColorStop(0.5, 'rgba(8,12,16,0.05)'); g.addColorStop(1, 'rgba(6,10,12,0.46)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  // 背景剪影层：把现存故事素材（电线杆/广告牌/废车/补给棚）按视差系数随相机滚动，
-  // 每层用低透明度画成剪影，越近越实——「每区景不一样」靠这一层，不靠换整张背景图
+  // 背景层：按视差系数随相机滚动的中/远景。底边默认贴地面 GY，可用 p.y 指定地平线、
+  // p.dy 纵向微调（素材自带透明留白时），p.s 是目标高度（16px 原图别硬放大到上百）。
   function drawBgPropLayer(ctx, list, par, alpha) {
     if (!list || !list.length) return;
-    var cam = G.cam || 0, i, p, sx;
+    var cam = G.cam || 0, i, p, sx, by;
     for (i = 0; i < list.length; i++) {
       p = list[i];
       sx = Math.round(p.x - cam * par);
-      if (sx < -240 || sx > W + 240) continue;
-      storyDraw(ctx, p.k, sx, GY + 4, p.s || 140, { alpha: p.a != null ? p.a : alpha, flip: !!p.f });
+      if (sx < -260 || sx > W + 260) continue;
+      by = (p.y != null ? p.y : GY + 4) + (p.dy || 0);
+      storyDraw(ctx, p.k, sx, by, p.s || 56, { alpha: p.a != null ? p.a : (alpha == null ? 1 : alpha), flip: !!p.f });
     }
   }
 // ==================== 2D 像素地形（参考样例：亮草皮顶 + 沙土/砖石体 + 圆灌木/树）====================
@@ -6574,9 +6575,22 @@
     anchor: 'sprites/story/anchor.png', anchorOn: 'sprites/story/anchor_on.png',
     gasCanopy: 'sprites/story/gas_canopy.png', lighthouse: 'sprites/story/lighthouse.png',
     lampsBoard: 'sprites/story/lamps_board.png', busShelter: 'sprites/story/bus_shelter.png',
-    billboard: 'sprites/story/billboard.png', supplyShed: 'sprites/story/supply_shed.png'
+    billboard: 'sprites/story/billboard.png', supplyShed: 'sprites/story/supply_shed.png',
+    // 风蚀站每区 NPC（pixel-search / Angais pixel-art-atlas，16×16 全身小人）
+    npcW11: 'sprites/story/npc_w1_1_liuqing.png', npcW12: 'sprites/story/npc_w1_2_apo.png',
+    npcW13: 'sprites/story/npc_w1_3_ahai.png', npcW14: 'sprites/story/npc_w1_4_shentang.png',
+    npcW15: 'sprites/story/npc_w1_5_moqing.png', npcW16: 'sprites/story/npc_w1_6_hejiu.png',
+    // 风蚀站中景自然点缀（小尺寸贴地，不再放大建筑/瓦砾当剪影）
+    bgCactusA: 'sprites/story/bg_cactus_a.png', bgCactusB: 'sprites/story/bg_cactus_b.png',
+    bgTreeA: 'sprites/story/bg_tree_a.png', bgTreeB: 'sprites/story/bg_tree_b.png',
+    bgFenceA: 'sprites/story/bg_fence_a.png', bgFenceB: 'sprites/story/bg_fence_b.png'
   };
-  var STORY_NPC_ART = { npc_cenbo: 'npcCenbo', npc_aman: 'npcAman', npc_xiaotu: 'npcXiaotu', npc_atie: 'npcAtie', npc_zero: 'npcShadow', npc_shadow: 'npcShadow' };
+  var STORY_NPC_ART = {
+    npc_cenbo: 'npcCenbo', npc_aman: 'npcAman', npc_xiaotu: 'npcXiaotu', npc_atie: 'npcAtie',
+    npc_zero: 'npcShadow', npc_shadow: 'npcShadow',
+    w1_npc1: 'npcW11', w1_npc2: 'npcW12', w1_npc3: 'npcW13',
+    w1_npc4: 'npcW14', w1_npc5: 'npcW15', w1_npc6: 'npcW16'
+  };
   function storyArt(key) { var im = IMG[STORY_ART[key] || key]; return (im && im.width) ? im : null; }
   // 以底边中点对齐画像素素材；返回是否画成功（素材缺失时调用方回退到程序化画法）
   function storyDraw(ctx, key, cx, byY, size, opt) {
@@ -6862,15 +6876,18 @@
       var bob = hideN ? 0 : Math.sin(G.tGlobal * 1.8 + x) * 1.5;
       shadow(ctx, x, 46, 0.34, b);
       var artK = STORY_NPC_ART[it.sid];
-      if (artK && storyDraw(ctx, artK, x, b + bob, hideN ? 64 : 94, hideN ? { alpha: 0.75 } : null)) {
+      // w1 新素材是 16×16 方形 Q 版小人，按 74px 高画（老 NPC 是竖幅立绘，仍用 94）
+      var npcH = it.sid.indexOf('w1_npc') === 0 ? 74 : 94;
+      var drawH = hideN ? Math.round(npcH * 0.72) : npcH;
+      if (artK && storyDraw(ctx, artK, x, b + bob, drawH, hideN ? { alpha: 0.78 } : null)) {
         // 脚下暖光圈，避免人物糊在背景里
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = 0.16 + 0.05 * Math.sin(G.tGlobal * 2.4 + x);
         ctx.fillStyle = '#ffd6a0';
-        ctx.beginPath(); ctx.ellipse(x, b - 2, 30, 11, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(x, b - 2, npcH * 0.34, 10, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-        if (hideN) txt(ctx, '…', x, b - 76, ts(14), 'rgba(220,220,220,0.6)', { align: 'center', shadow: false });
-        else txt(ctx, it.name || '', x, b - 112, ts(14), '#f2e6cf', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+        if (hideN) txt(ctx, '…', x, b - drawH - 6, ts(14), 'rgba(220,220,220,0.6)', { align: 'center', shadow: false });
+        else txt(ctx, it.name || '', x, b - npcH - 16, ts(14), '#f2e6cf', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
         return true;
       }
       var C = (nd && nd.color) || STORY_NPC_COL[it.sid] || { robe: '#445', trim: '#ccd', skin: '#dcbf9f', hair: '#222' };

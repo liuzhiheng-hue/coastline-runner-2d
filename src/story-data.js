@@ -92,19 +92,18 @@ window.__STORY__ = {
     weather: { type: 'none', name: '', wind: 60, dark: 0 },
     tint: ['rgba(52,36,18,0.5)', 'rgba(92,58,28,0.14)', 'rgba(24,13,7,0.58)'],
     fog: 'rgba(150,100,60,0.25)',
-    // 三层视差背景（0.10~0.15 远景微移 / 0.42 中景 / 0.80 近景）；其余 7 站暂不接，轮到那站再补
+    // 三层视差：远景整幅微移；中景只放小尺寸贴地的沙漠植被/残栅栏（避开斜坡抬升段 1620–2100 与营地）；
+    // 不再把 16px 的建筑/瓦砾放大压黑当近景剪影（会糊成大块且底边对不上地形）。
     bgLayers: {
-      on: 1, far: 0.12, midPar: 0.42, nearPar: 0.80,
+      on: 1, far: 0.12, midPar: 0.5, nearPar: 0.72,
       mid: [
-        { k: 'billboard', x: 430, s: 150 }, { k: 'busShelter', x: 1010, s: 130 },
-        { k: 'gasCanopy', x: 1580, s: 210 }, { k: 'billboard', x: 2160, s: 160 },
-        { k: 'lampsBoard', x: 2660, s: 150 }
+        { k: 'bgFenceA', x: 180, s: 34 }, { k: 'bgCactusA', x: 520, s: 40 },
+        { k: 'bgTreeA', x: 760, s: 46 }, { k: 'bgFenceB', x: 980, s: 32 },
+        { k: 'bgCactusB', x: 1150, s: 38 },
+        { k: 'bgTreeB', x: 2150, s: 44 }, { k: 'bgCactusA', x: 2290, s: 36 },
+        { k: 'bgFenceA', x: 2520, s: 32 }
       ],
-      near: [
-        { k: 'rubble', x: 560, s: 120 }, { k: 'barrelRust', x: 1180, s: 88 },
-        { k: 'supplyShed', x: 1740, s: 170 }, { k: 'rubble', x: 2320, s: 130 },
-        { k: 'crate', x: 2600, s: 84 }, { k: 'sign', x: 3060, s: 120 }
-      ]
+      near: []
     },
     spawnX: 190,
     zones: [
