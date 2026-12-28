@@ -1033,10 +1033,13 @@
           var lvP = p.vy; p.y = landY; p.vy = 0; p.onGround = true; p.onPlat = landPlat; p.groundY = landY; p.jumps = 1; p.landT = 0.09; if (lvP > 620) sfx('land');
           addFx('dust', p.x, landY + 2, { w: 100, h: 56, dur: 0.24, ground: true, add: false, alpha: 0.6 });
           tryBufferedJump(p);
-        } else if (p.y >= GY) {
-          var lvG = p.vy; p.y = GY; p.vy = 0; p.onGround = true; p.onPlat = null; p.groundY = GY; p.jumps = 1; p.landT = 0.09; if (lvG > 620) sfx('land');
-          addFx('dust', p.x, GY + 2, { w: 100, h: 56, dur: 0.24, ground: true, add: false, alpha: 0.6 });
-          tryBufferedJump(p);
+        } else {
+          var gyLand = groundYAt(p.x);
+          if (p.y >= gyLand) {
+            var lvG = p.vy; p.y = gyLand; p.vy = 0; p.onGround = true; p.onPlat = null; p.groundY = gyLand; p.jumps = 1; p.landT = 0.09; if (lvG > 620) sfx('land');
+            addFx('dust', p.x, gyLand + 2, { w: 100, h: 56, dur: 0.24, ground: true, add: false, alpha: 0.6 });
+            tryBufferedJump(p);
+          }
         }
       }
     }
@@ -1060,8 +1063,10 @@
     // B1：走出平台边缘 → 开始下落（进入土狼时间）
     if (p.onGround && p.onPlat) {
       var pl2 = p.onPlat;
-      if (p.x < pl2.x - 8 || p.x > pl2.x + pl2.w + 8) { p.onGround = false; p.onPlat = null; p.coyoteT = COYOTE_T; p.vy = 0; p.groundY = GY; }
+      if (p.x < pl2.x - 8 || p.x > pl2.x + pl2.w + 8) { p.onGround = false; p.onPlat = null; p.coyoteT = COYOTE_T; p.vy = 0; p.groundY = groundYAt(p.x); }
     }
+    // 地表贴合：站在地面上（非单向平台）时脚底跟着地形高度走，上坡自然抬、下坡自然降
+    if (p.onGround && !p.onPlat) { var gyS = groundYAt(p.x); p.y = gyS; p.groundY = gyS; }
     // B3 弹簧板：踩上去弹飞
     if (p.onGround) {
       for (var si = 0; si < G.interactables.length; si++) {
@@ -2910,8 +2915,20 @@
     var tint = G.map.tint || ['rgba(10,14,32,0.58)', 'rgba(14,16,30,0.22)', 'rgba(6,8,16,0.52)'];
     var fog = G.map.fog || 'rgba(70,95,140,0.20)';
     ctx.imageSmoothingEnabled = false;
-    // ---- 侧视背景整幅铺满（1280×720，固定不动；地面/平台/角色在它之上滚动）----
-    ctx.drawImage(img, 0, 0, 1280, 720);
+    var L = G.map.bgLayers;
+    if (L && L.on) {
+      // ---- 三层视差（map.bgLayers 可选字段；没字段的图仍走下面老的单张静态）----
+      // 远景：整幅背景按 0.10~0.15 微移；向右留 12% 溢出，位移取整且封顶 → 永远不会露出边缘或接缝
+      var far = L.far != null ? L.far : 0.12, w2 = W * 1.12, maxOff = w2 - W;
+      var off = -Math.min(maxOff, Math.max(0, (G.cam || 0) * far));
+      ctx.drawImage(img, Math.round(off), 0, w2, H);
+      // 中景 0.42 / 近景 0.80：现存故事素材当剪影，随相机滚，越近越实
+      drawBgPropLayer(ctx, L.mid, L.midPar != null ? L.midPar : 0.42, 0.55);
+      drawBgPropLayer(ctx, L.near, L.nearPar != null ? L.nearPar : 0.80, 0.62);
+    } else {
+      // ---- 侧视背景整幅铺满（1280×720，固定不动；地面/平台/角色在它之上滚动）----
+      ctx.drawImage(img, 0, 0, 1280, 720);
+    }
     // 主题天光渐变（按地图 tint）
     var sky = ctx.createLinearGradient(0, 0, 0, H);
     sky.addColorStop(0, tint[0]); sky.addColorStop(0.55, tint[1]); sky.addColorStop(1, tint[2]);
@@ -2924,6 +2941,18 @@
     var g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, 'rgba(8,12,16,0.12)'); g.addColorStop(0.5, 'rgba(8,12,16,0.05)'); g.addColorStop(1, 'rgba(6,10,12,0.46)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  // 背景剪影层：把现存故事素材（电线杆/广告牌/废车/补给棚）按视差系数随相机滚动，
+  // 每层用低透明度画成剪影，越近越实——「每区景不一样」靠这一层，不靠换整张背景图
+  function drawBgPropLayer(ctx, list, par, alpha) {
+    if (!list || !list.length) return;
+    var cam = G.cam || 0, i, p, sx;
+    for (i = 0; i < list.length; i++) {
+      p = list[i];
+      sx = Math.round(p.x - cam * par);
+      if (sx < -240 || sx > W + 240) continue;
+      storyDraw(ctx, p.k, sx, GY + 4, p.s || 140, { alpha: p.a != null ? p.a : alpha, flip: !!p.f });
+    }
   }
 // ==================== 2D 像素地形（参考样例：亮草皮顶 + 沙土/砖石体 + 圆灌木/树）====================
   // 全部按 4px 像素格拼块绘制（离屏 canvas 缓存 + 最近邻），色板按地图分 3 套
@@ -3339,6 +3368,20 @@
       var t = T[((idx % T.length) + T.length) % T.length];
       ctx.drawImage(t, i * tw - off, top);                  // 路面层（top→top+101）：草皮 + 沙土 + 砖石
       ctx.drawImage(U, i * tw - off, top + GROUND_BAND);    // 地底层（606→720）：暗土 + 碎石
+    }
+    // 可选地形层（map.terrain）：抬高的地台按 8px 阶梯画出来——碰撞用连续 h(x)，视觉是台阶
+    var terr = G.map.terrain;
+    if (terr && terr.length) {
+      var step = 8, pal = THEME_PAL[id] || THEME_PAL.highway;
+      for (var tx = -step; tx < W + step; tx += step) {
+        var wxt = wx + tx, gv = groundYAt(wxt), lift = GY - gv;
+        if (lift < 1) continue;
+        var q = Math.round(lift / step) * step, ty = GY - q;
+        var srcX = ((wxt % tw) + tw) % tw; if (srcX > tw - step) srcX = tw - step;
+        ctx.drawImage(T[0], srcX, 0, step, GROUND_BAND, tx, ty, step, GROUND_BAND);
+        ctx.fillStyle = pal.rim; ctx.fillRect(tx, ty, step + 1, 3);   // 台顶压边，读得出是台阶
+        if (q > step) { ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(tx, ty + 3, 2, q); }  // 立面侧影
+      }
     }
     ctx.fillStyle = 'rgba(8,10,6,0.42)'; ctx.fillRect(0, top - 2, W, 4);   // 脚线压暗
     var gs = GSTYLE_OF[id] || 'grass';
@@ -5392,6 +5435,28 @@
   };
 
   function storyStationId() { return (ST && ST.stationId) || 'w1'; }
+  // 每张站的 Boss 位置/世界长度可以不同（w1 扩到 3700 后，旧常量要按站重算）
+  function storySetGeom(def) {
+    BOSS_X = (def && def.bossX) || 2900;
+    P_MAX_X = BOSS_X - 132;
+    BOSS_AWAKE_X = (def && def.bossAw) || 1800;
+    BOSS_CAM = BOSS_X - 1020;
+    BOSS_ARENA_L = BOSS_CAM + 36;
+    WORLD_W = BOSS_X;
+  }
+  // 可选地形层：map.terrain = [{x0,y0,x1,y1}...]，没这段字段的图返回平地 GY
+  function groundYAt(x) {
+    var t = G.map && G.map.terrain;
+    if (!t || !t.length) return GY;
+    for (var i = 0; i < t.length; i++) {
+      var s = t[i];
+      if (x >= s.x0 && x <= s.x1) {
+        if (s.x1 === s.x0) return s.y1;
+        return s.y0 + (s.y1 - s.y0) * ((x - s.x0) / (s.x1 - s.x0));
+      }
+    }
+    return GY;
+  }
   function storyStation() { return SD[storyStationId()] || SD.w1; }
   function storyPocketCfg() { return storyStation().pocket || SD.w1.pocket; }
   function storySceneLabel(scene) {
@@ -5545,7 +5610,9 @@
       id: def.id || scene, key: def.mapKey, name: def.name, sub: def.sub, boss: def.boss || null, bossName: def.bossName || '',
       accent: def.accent || '#e8c48a', theme: def.theme || 'village', pstyle: def.pstyle || 'wood', gstyle: def.gstyle || 'grass',
       weather: def.weather || { type: 'none', name: '', wind: 0, dark: 0 }, tint: tint, fog: def.fog || 'rgba(0,0,0,0)',
-      mobs: [], zones: def.zones, platforms: def.platforms, objects: def.objects || [], scene: scene
+      mobs: [], zones: def.zones, platforms: def.platforms, objects: def.objects || [], scene: scene,
+      bgLayers: def.bgLayers || null, terrain: def.terrain || null,
+      bossX: def.bossX || 2900, bossAwX: def.bossAw || 1800
     };
   }
   function storyPocketDef(stid) {
@@ -5564,6 +5631,7 @@
     var sdef = SD[stid] || SD.w1;
     if (isStation) ST.stationId = scene;
     var def = scene === 'village' ? SD.village : (scene === 'pocket' ? storyPocketDef(stid) : sdef);
+    storySetGeom(def);
     clearWorld();
     G.map = storyMapOf(def, scene);
     G.mapIdx = 0;
@@ -5574,7 +5642,8 @@
     ST.scene = scene;
     G.player = newPlayer(HERO_LIST[ST.heroIdx]);
     G.player.x = px == null ? def.spawnX : px;
-    G.player.y = GY; G.player.groundY = GY;
+    var gy0 = groundYAt(G.player.x);
+    G.player.y = gy0; G.player.groundY = gy0;
     G.player.invuln = 1.2; G.player.guardT = 1.2;
     G.cam = clamp(G.player.x - W * 0.42, 0, WORLD_W - W); G.camTarget = G.cam;
     G.zoneIdx = zoneAt(G.player.x);
@@ -5848,6 +5917,7 @@
   }
   function storyTalkNpc(it) {
     var sid = it.sid;
+    if (SD.npcs && SD.npcs[sid]) { storyZoneNpc(it, SD.npcs[sid]); return; }
     if (sid === 'npc_cenbo') {
       var key = storySealCount() === 0 ? (storyFlag('intro') ? 'cenbo_idle' : 'cenbo_intro') : 'cenbo_after1';
       ST.flags.intro = 1;
@@ -5875,6 +5945,29 @@
       return;
     }
     if (sid === 'npc_atie') { openDialogue('atie_soon', null); return; }
+  }
+  // —— 每区 NPC：该区小怪全灭才起身；奖励按 'npc:'+sid 去重，只发一次 ——
+  function storyZoneAlive(zi) {
+    var n = 0, i, m;
+    for (i = 0; i < G.mobs.length; i++) {
+      m = G.mobs[i];
+      if (m.dead) continue;
+      if (zoneAt(m.x) === zi) n++;
+    }
+    return n;
+  }
+  function storyZoneNpc(it, d) {
+    var zi = d.zone != null ? d.zone : zoneAt(it.x);
+    if (storyZoneAlive(zi) > 0) { openDialogue(d.talkHide, null); return; }
+    if (ST.flags['npc:' + it.sid]) { openDialogue(d.talkIdle, null); return; }
+    ST.flags['npc:' + it.sid] = 1;
+    var r = d.reward || {}, msg = '';
+    if (r.coins) { storyCoins(r.coins); msg = '余烬币 +' + r.coins; }
+    if (r.oilS) { ST.oilS = Math.min(2, (ST.oilS || 0) + r.oilS); msg = '小灯油 +1'; }
+    if (r.hint) { ST.flags['hint_' + it.sid] = 1; msg = '线索：广告牌顶上挂着东西'; }
+    storySaveData();
+    sfx('coin');
+    openDialogue(d.talkDone, function () { if (msg) storyToast((d.name || '') + ' · ' + msg); });
   }
 
   // —— 塔主净化 ——
@@ -6357,14 +6450,14 @@
     // 营地补给堆（木桶，装饰）
     storyDraw(ctx, 'barrelRust', 1246, b + 2, 40);
     storyDraw(ctx, 'barrel', 1272, b + 2, 34);
-    storyDraw(ctx, 'barrelRust', 1606, b + 2, 38);
+    storyDraw(ctx, 'barrelRust', 2406, b + 2, 38);
     // 营地的火堆（视觉）
     ctx.fillStyle = '#3a2a1c'; ctx.fillRect(1288, b - 8, 24, 8);
     // 前沿的沙墙（塔主未净化时）
     if (!ST.flags.seal_w1) {
       ctx.save(); ctx.globalAlpha = 0.5 + 0.1 * Math.sin(G.tGlobal * 2);
       ctx.fillStyle = 'rgba(196,150,96,0.35)';
-      ctx.beginPath(); ctx.moveTo(2860, b); ctx.lineTo(2874, b - 300); ctx.lineTo(2900, b); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(BOSS_X - 40, b); ctx.lineTo(BOSS_X - 26, b - 300); ctx.lineTo(BOSS_X, b); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
   }
@@ -6764,20 +6857,23 @@
       return true;
     }
     if (it.kind === 'npc') {
-      var bob = Math.sin(G.tGlobal * 1.8 + x) * 1.5;
+      var nd = (SD.npcs && SD.npcs[it.sid]) || null;
+      var hideN = nd ? (storyZoneAlive(nd.zone) > 0) : false;   // 该区还有怪 → 蹲着躲
+      var bob = hideN ? 0 : Math.sin(G.tGlobal * 1.8 + x) * 1.5;
       shadow(ctx, x, 46, 0.34, b);
       var artK = STORY_NPC_ART[it.sid];
-      if (artK && storyDraw(ctx, artK, x, b + bob, 94)) {
+      if (artK && storyDraw(ctx, artK, x, b + bob, hideN ? 64 : 94, hideN ? { alpha: 0.75 } : null)) {
         // 脚下暖光圈，避免人物糊在背景里
         ctx.save(); ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = 0.16 + 0.05 * Math.sin(G.tGlobal * 2.4 + x);
         ctx.fillStyle = '#ffd6a0';
         ctx.beginPath(); ctx.ellipse(x, b - 2, 30, 11, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-        txt(ctx, it.name || '', x, b - 112, ts(14), '#f2e6cf', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+        if (hideN) txt(ctx, '…', x, b - 76, ts(14), 'rgba(220,220,220,0.6)', { align: 'center', shadow: false });
+        else txt(ctx, it.name || '', x, b - 112, ts(14), '#f2e6cf', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
         return true;
       }
-      var C = STORY_NPC_COL[it.sid] || { robe: '#445', trim: '#ccd', skin: '#dcbf9f', hair: '#222' };
+      var C = (nd && nd.color) || STORY_NPC_COL[it.sid] || { robe: '#445', trim: '#ccd', skin: '#dcbf9f', hair: '#222' };
       // 长袍
       ctx.fillStyle = C.robe; ctx.beginPath();
       ctx.moveTo(x - 20, b); ctx.lineTo(x - 13, b - 62 + bob); ctx.lineTo(x + 13, b - 62 + bob); ctx.lineTo(x + 20, b); ctx.closePath(); ctx.fill();
@@ -6790,7 +6886,8 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
       ctx.fillStyle = 'rgba(255,200,120,' + (0.45 + 0.15 * Math.sin(G.tGlobal * 3 + x)) + ')';
       ctx.beginPath(); ctx.arc(x + 23, b - 90 + bob, 7, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      txt(ctx, it.name || '', x, b - 108, ts(14), '#f2e6cf', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+      if (hideN) txt(ctx, '…', x, b - 82, ts(14), 'rgba(220,220,220,0.6)', { align: 'center', shadow: false });
+      else txt(ctx, it.name || '', x, b - 108, ts(14), '#f2e6cf', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
       return true;
     }
     if (it.kind === 'lamps') {
@@ -7063,6 +7160,18 @@
       hurt: function (n) { if (G.player) hitPlayer(n == null ? 1 : n, G.player.x + 40, 'v'); },
       kill: function () { if (G.player) { G.player.hp = 0; G.player.dead = true; G.state = 'dying'; } },
       target: function () { var it = storyTarget(); return it ? (it.kind + ':' + it.sid) : null; },
+      pos: function (nx) {
+        if (!G.player) return null;
+        if (nx != null) { G.player.x = nx; G.player.y = groundYAt(nx); G.player.groundY = G.player.y; G.player.vy = 0; }
+        return { x: Math.round(G.player.x), y: Math.round(G.player.y), gy: Math.round(groundYAt(G.player.x)), zone: zoneAt(G.player.x), worldW: WORLD_W };
+      },
+      dbgNpc: function (sid) {
+        var d = SD.npcs && SD.npcs[sid];
+        if (!d) return 'no-def';
+        return { hide: !!(d.talkHide && SD.talk[d.talkHide]), done: !!(d.talkDone && SD.talk[d.talkDone]), idle: !!(d.talkIdle && SD.talk[d.talkIdle]), zone: d.zone };
+      },
+      clearMobs: function () { for (var i = 0; i < G.mobs.length; i++) G.mobs[i].dead = true; G.mobs.length = G.mobs.length || 0; return G.mobs.length; },
+      heal: function () { if (G.player) { G.player.hp = G.player.maxHp; G.player.dead = false; } return G.player ? G.player.hp : 0; },
       seal: function (id) { if (ST) storyGrantSeal(id || ST.scene); },
       mech: function (id) { if (ST) { var m = storyMechCfg(id || storyStationId()); for (var i = 0; i < (m.nodes || []).length; i++) ST.flags[m.nodes[i]] = 1; ST.flags['pocketOpen_' + (id || storyStationId())] = 1; ST.flags['mechDone_' + (id || storyStationId())] = 1; storySaveData(); } }
     };

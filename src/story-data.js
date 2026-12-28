@@ -87,24 +87,48 @@ window.__STORY__ = {
       accept: 'w1_quest_accept', done: 'w1_quest_done', doneNote: '风已经转起来了', progressNote: '先把三座风向标掰正'
     },
     campTalk: 'w1_camp', exitLocked: 'w1_exit_locked', purify: 'w1_purify', pocketLocked: 'w1_pocket_blocked',
-    shortcutTalk: 'w1_vane', campX: 1290, pocketReturnX: 1500, exitX: 2600,
+    shortcutTalk: 'w1_vane', campX: 1290, pocketReturnX: 1500, exitX: 3590,
+    bossX: 3700, bossAw: 2600,
     weather: { type: 'none', name: '', wind: 60, dark: 0 },
     tint: ['rgba(52,36,18,0.5)', 'rgba(92,58,28,0.14)', 'rgba(24,13,7,0.58)'],
     fog: 'rgba(150,100,60,0.25)',
+    // 三层视差背景（0.10~0.15 远景微移 / 0.42 中景 / 0.80 近景）；其余 7 站暂不接，轮到那站再补
+    bgLayers: {
+      on: 1, far: 0.12, midPar: 0.42, nearPar: 0.80,
+      mid: [
+        { k: 'billboard', x: 430, s: 150 }, { k: 'busShelter', x: 1010, s: 130 },
+        { k: 'gasCanopy', x: 1580, s: 210 }, { k: 'billboard', x: 2160, s: 160 },
+        { k: 'lampsBoard', x: 2660, s: 150 }
+      ],
+      near: [
+        { k: 'rubble', x: 560, s: 120 }, { k: 'barrelRust', x: 1180, s: 88 },
+        { k: 'supplyShed', x: 1740, s: 170 }, { k: 'rubble', x: 2320, s: 130 },
+        { k: 'crate', x: 2600, s: 84 }, { k: 'sign', x: 3060, s: 120 }
+      ]
+    },
     spawnX: 190,
     zones: [
       { name: '入口公路', sub: '风把路牌吹成了斜的', x0: 0, x1: 400 },
       { name: '废车坟场', sub: '铁皮上落满了沙', x0: 400, x1: 800 },
       { name: '断桥峡谷', sub: '桥面断了一半', x0: 800, x1: 1200 },
       { name: '前哨营地', sub: '还有人在这里留了火', x0: 1200, x1: 1500 },
-      { name: '沙暴前线', sub: '站主的呼吸越来越近', x0: 1500, x1: 1800 },
-      { name: '巨蝎巢穴', sub: '锈钳盘在塔基上', x0: 1800, x1: 2900 }
+      { name: '沙丘斜坡带', sub: '沙丘是新长的，老图上没有它', x0: 1500, x1: 2300 },
+      { name: '沙暴前线', sub: '站主的呼吸越来越近', x0: 2300, x1: 2600 },
+      { name: '巨蝎巢穴', sub: '锈钳盘在塔基上', x0: 2600, x1: 3700 }
+    ],
+    // 地形高度场（可选字段）：{x0,y0,x1,y1} 线性段；只抬高、不低于 GY，斜率 10°~17°
+    terrain: [
+      { x0: 1620, y0: 505, x1: 1820, y1: 470 },   // 缓起坡 35px / 200px ≈ 10°
+      { x0: 1820, y0: 470, x1: 1980, y1: 470 },   // 台地（断桥下的旧路基）
+      { x0: 1980, y0: 470, x1: 2100, y1: 505 }    // 下坡 35px / 120px ≈ 16°
     ],
     platforms: [
       { x: 80, y: 470, w: 170 }, { x: 270, y: 420, w: 120 }, { x: 480, y: 468, w: 170 },
       { x: 560, y: 396, w: 110 }, { x: 640, y: 330, w: 90 }, { x: 880, y: 456, w: 160 },
       { x: 960, y: 384, w: 110 }, { x: 1050, y: 316, w: 90 }, { x: 1210, y: 462, w: 150 },
-      { x: 1360, y: 400, w: 130 }, { x: 1600, y: 446, w: 140 }, { x: 1700, y: 376, w: 90 }
+      { x: 1360, y: 400, w: 130 },
+      { x: 1560, y: 452, w: 120 }, { x: 1860, y: 402, w: 100 }, { x: 2060, y: 430, w: 110 },
+      { x: 2400, y: 446, w: 140 }, { x: 2500, y: 376, w: 90 }
     ],
     objects: [
       { kind: 'terminal', sid: 'w1_terminal', x: 150, y: null, name: '旧终端' },
@@ -118,17 +142,25 @@ window.__STORY__ = {
       { kind: 'campfire', sid: 'w1_camp', x: 1300, y: 462, name: '营火' },
       { kind: 'chest', sid: 'w1_supply', x: 1380, y: 462, tag: '补给箱' },
       { kind: 'questbox', sid: 'w1_questbox', x: 1420, y: null, name: '货堆' },
-      { kind: 'pocket', sid: 'w1_pocket', x: 1530, y: null, name: '废车大巴车厢' },
-      { kind: 'vane', sid: 'w1_vane3', x: 1640, y: 446, name: '风向标 3' },
-      { kind: 'lever', sid: 'w1_shortcut', x: 1780, y: null, gate: 0 },
-      { kind: 'exit', sid: 'w1_exit', x: 2790, y: null, name: '回村的路' }
+      { kind: 'pocket', sid: 'w1_pocket', x: 2330, y: null, name: '废车大巴车厢' },
+      { kind: 'vane', sid: 'w1_vane3', x: 2440, y: 446, name: '风向标 3' },
+      { kind: 'lever', sid: 'w1_shortcut', x: 2580, y: null, gate: 0 },
+      { kind: 'exit', sid: 'w1_exit', x: 3590, y: null, name: '回村的路' },
+      // 每区一位 NPC：该区怪没清完时躲在掩体后（只有一句拒绝语），清完起身给一次性小奖励
+      { kind: 'npc', sid: 'w1_npc1', x: 250, y: null, name: '柳青' },
+      { kind: 'npc', sid: 'w1_npc2', x: 690, y: null, name: '周阿婆' },
+      { kind: 'npc', sid: 'w1_npc3', x: 1120, y: null, name: '阿海' },
+      { kind: 'npc', sid: 'w1_npc4', x: 1245, y: null, name: '沈棠' },
+      { kind: 'npc', sid: 'w1_npc5', x: 1900, y: 470, name: '墨青' },
+      { kind: 'npc', sid: 'w1_npc6', x: 2480, y: null, name: '何九' }
     ],
     // 场上有名有姓的怪（精英放大 1.6 倍 + 词缀 + 头顶名字）
     mobs: [
       { kind: 'hyena', x: 470 }, { kind: 'hyena', x: 545 }, { kind: 'drone', x: 640 },
       { kind: 'hyena', x: 870 }, { kind: 'hyena', x: 950 }, { kind: 'golem', x: 1040 },
-      { kind: 'hyena', x: 1580, elite: true, name: '迅捷沙豺', affix: 'swift' },
-      { kind: 'golem', x: 1680 }, { kind: 'drone', x: 1755 }
+      { kind: 'hyena', x: 1560 }, { kind: 'drone', x: 2240 },
+      { kind: 'hyena', x: 2380, elite: true, name: '迅捷沙豺', affix: 'swift' },
+      { kind: 'golem', x: 2480 }, { kind: 'drone', x: 2555 }
     ],
     // 侧袋微场景（1 屏内景角，限制 x 范围 + 深色遮罩）
     pocket: {
@@ -240,7 +272,8 @@ window.__STORY__ = {
     map1_lore1: ['站牌上的线路被雨泡烂了，只剩最后一班：「末班 23:40 · 潮汐站方向」。', '有人用指甲在铁皮上补了一句：「没等到车，但等到了海。」'],
     map1_lore2: ['消防栓被烧成了一根歪钉子，螺口处还挂着半圈融化的红漆。', '地面从这里开始发烫——锅炉已经烧了很多年，没人关过。'],
     map1_c1: ['铁皮柜里塞着一件小人外套，兜里那半张全家福被人小心地压在铁盒盖下。', '照片上只留下两个人，另半边被撕掉了。'],
-    map1_valve: ['你握住那只锈死的轮盘，用整个身子的重量才把它转过半圈。', '管道里「咚」地一声，憋住的白汽找到了出口。']
+    map1_valve: ['你握住那只锈死的轮盘，用整个身子的重量才把它转过半圈。', '管道里「咚」地一声，憋住的白汽找到了出口。'],
+
   },
   relics: {
     rl_w1: { name: '锈蚀的站牌', desc: '「风蚀站 · 三号潮汐站」——字被风磨掉了一半，只剩风向箭头还看得清。' },
@@ -263,8 +296,100 @@ window.__STORY__ = {
     { id: 'r8', title: '《落笔人：岑伯》', locked: true }
   ],
 
+  // ==================== 每区 NPC（判据：该区小怪全灭才起身，奖励按 ID 只发一次）====================
+  // color 给程序化立绘用（没有专属像素立绘时回退），女性为主的平民视角
+  npcs: {
+    w1_npc1: {
+      zone: 0, name: '柳青', job: '货运调度 · 28',
+      color: { robe: '#3f4a5a', trim: '#c8a96a', skin: '#e8c8a2', hair: '#241c16' },
+      talkHide: 'w1_npc1_hide', talkDone: 'w1_npc1_done', talkIdle: 'w1_npc1_idle',
+      reward: { coins: 8 }
+    },
+    w1_npc2: {
+      zone: 1, name: '周阿婆', job: '拾荒 · 57',
+      color: { robe: '#4a4038', trim: '#9a8264', skin: '#d9b795', hair: '#cfc6bb' },
+      talkHide: 'w1_npc2_hide', talkDone: 'w1_npc2_done', talkIdle: 'w1_npc2_idle',
+      reward: { hint: 'w1_B' }
+    },
+    w1_npc3: {
+      zone: 2, name: '阿海', job: '护栏工 · 19',
+      color: { robe: '#2f4a3f', trim: '#c0b06a', skin: '#e0bd94', hair: '#1c1612' },
+      talkHide: 'w1_npc3_hide', talkDone: 'w1_npc3_done', talkIdle: 'w1_npc3_idle',
+      reward: { oilS: 1 }
+    },
+    w1_npc4: {
+      zone: 3, name: '沈棠', job: '观测员 · 32',
+      color: { robe: '#5a4a3a', trim: '#e0c48a', skin: '#eccaa6', hair: '#2a2018' },
+      talkHide: 'w1_npc4_hide', talkDone: 'w1_npc4_done', talkIdle: 'w1_npc4_idle',
+      reward: { coins: 7 }
+    },
+    w1_npc5: {
+      zone: 4, name: '墨青', job: '测绘员 · 24',
+      color: { robe: '#34424f', trim: '#8fb0c0', skin: '#e6c7a1', hair: '#20180f' },
+      talkHide: 'w1_npc5_hide', talkDone: 'w1_npc5_done', talkIdle: 'w1_npc5_idle',
+      reward: { coins: 6 }
+    },
+    w1_npc6: {
+      zone: 5, name: '何九', job: '前哨老兵 · 46',
+      color: { robe: '#403028', trim: '#a07850', skin: '#d8b48e', hair: '#6a6058' },
+      talkHide: 'w1_npc6_hide', talkDone: 'w1_npc6_done', talkIdle: 'w1_npc6_idle',
+      reward: { coins: 8 }
+    }
+  },
+
   // ==================== 对话 ====================
   talk: {
+
+    // —— 风蚀站 · 每区 NPC（柳青 / 周阿婆 / 阿海 / 沈棠 / 墨青 / 何九）——
+    w1_npc1_hide: [{ who: '柳青', text: '别过来——沙里还有东西在动，等它们走完再说。' }],
+    w1_npc1_done: [
+      { who: '柳青', text: '你从村里来？我叫柳青，跑这条线的调度。' },
+      { who: '柳青', text: '车翻在这儿三天了，运单还在我手里。公司一个电话都没接。' },
+      { who: '柳青', text: '前面废车堆底下压着人，别一脚踩上去——踩着铁皮会塌。' },
+      { who: '柳青', text: '我兜里就这些，拿着。走这条线的人，路上不该没钱。' }
+    ],
+    w1_npc1_idle: [{ who: '柳青', text: '沙小一点我就往东走。你要先到前哨，替我看看那盏火还亮不亮。' }],
+
+    w1_npc2_hide: [{ who: '周阿婆', text: '别出声……那边铁皮底下还钻着两只。' }],
+    w1_npc2_done: [
+      { who: '周阿婆', text: '这堆车都是我拆的。全村的车，最后都开到这儿来。' },
+      { who: '周阿婆', text: '拆到第三排那辆白车时，我抬头看见广告牌上挂着东西——爬上去，值钱。' },
+      { who: '周阿婆', text: '我不缺钱。我缺个人听我说这些。' }
+    ],
+    w1_npc2_idle: [{ who: '周阿婆', text: '广告牌顶上那东西，别摔着。爬的时候踩铁架，别踩招牌。' }],
+
+    w1_npc3_hide: [{ who: '阿海', text: '桥面还在掉渣，等它们散了再过来。' }],
+    w1_npc3_done: [
+      { who: '阿海', text: '这段护栏是我焊的。焊完第二年，桥就断了。' },
+      { who: '阿海', text: '绳子那头是我兄弟。风一大，我就听不见他喊。' },
+      { who: '阿海', text: '你身上有火吗？借我一点，我把灯点上——这瓶油给你。' }
+    ],
+    w1_npc3_idle: [{ who: '阿海', text: '桥那边风是横着刮的。跳之前先看沙往哪边走。' }],
+
+    w1_npc4_hide: [{ who: '沈棠', text: '先别过来。风里还有东西在转。' }],
+    w1_npc4_done: [
+      { who: '沈棠', text: '沈棠，风蚀站最后一班观测员。编制撤了，仪器还转，我就不走。' },
+      { who: '沈棠', text: '三座风向标是我看着立起来的。全亮，风才退。别只看指针，要看沙往哪边跑。' },
+      { who: '沈棠', text: '前哨那堆营火我添过柴。你路过就歇一会儿，别硬撑。' }
+    ],
+    w1_npc4_idle: [{ who: '沈棠', text: '沙丘那边的坡是新长出来的。老图上没有它。' }],
+
+    w1_npc5_hide: [{ who: '墨青', text: '别踩坡顶那道沟！先退回来。' }],
+    w1_npc5_done: [
+      { who: '墨青', text: '墨青，测绘的。沙丘天天在长，我图上还是三年前的等高线。' },
+      { who: '墨青', text: '坡顶那道沟是假的——风把沙掏空了，底下是空腔，踩上去会滑。' },
+      { who: '墨青', text: '替我记一条：这一带又高了四十公分。钱不多，算我的测绘费。' }
+    ],
+    w1_npc5_idle: [{ who: '墨青', text: '往东走坡会降。别在坡尾停，风全从那儿灌进来。' }],
+
+    w1_npc6_hide: [{ who: '何九', text: '退后。它还没走远。' }],
+    w1_npc6_done: [
+      { who: '何九', text: '何九，前哨的老兵。枪三年前就坏了，我还在守这个口子。' },
+      { who: '何九', text: '那只大的冲起来不拐弯。让它先撞空一次，你再打它侧肋。' },
+      { who: '何九', text: '省着点灯油。塔主在里头，比外头这些难缠得多。' }
+    ],
+    w1_npc6_idle: [{ who: '何九', text: '进去吧。我在这儿看着，别让它绕到你背后。' }],
+
     cenbo_intro: [
       { who: '岑伯', text: '回来了？风把你吹回来的，还是你自己走回来的？' },
       { who: '岑伯', text: '……算了。灯还亮着，就说明你回来了。' },
