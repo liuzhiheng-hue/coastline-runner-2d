@@ -82,7 +82,9 @@ python build_adventure.py story    # 只打《归潮：海岸余烬》
 | 调查木牌 | `sign.png` | 环境调查点（价牌 / 后备箱等，未调查时带暖光，调查后变暗显示「已调查」） |
 | 地面台面 | `tile_stone.png`（村）/ `tile_rust.png`（站） | 地表铺两排砖（上排实、下排虚），底下仍保留原程序化土面 |
 | 平台台面 | `tile_stone.png` / `tile_rust.png` | 所有可站立平台顶面 |
-| 地面点缀 | `grass_a/b.png`、`grass_flower.png`（村） / `rubble.png`（站） | 草簇与碎石 |
+| 地面点缀 | `grass_a/b.png`、`grass_flower.png`（村） / `rubble.png`（站） | 草簇与碎石；侧袋入口未开时的「沙堆」也是三块 `rubble.png` 叠出来的 |
+
+- 风蚀站原先用画布方块拼的**「废车大巴」车体已删除**，侧袋入口现在只剩沙堆（未解锁）/ 车门（已解锁）两种状态，不再有旧美术残留。
 
 - 素材缺失时自动回退到旧程序化画法（`storyArt()` 返回空就画原图元），不会出现空白物件。
 - 新增素材 key 已加入 `collectKeys()` 白名单，打包时会一起内联进单文件（不依赖外链）。

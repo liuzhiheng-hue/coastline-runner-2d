@@ -5655,7 +5655,7 @@
     if (it.kind === 'chest') return it.open ? 'E 已开箱' : 'E 打开' + (it.tag || '宝箱');
     if (it.kind === 'campfire') return 'E 在营火边歇脚（存档）';
     if (it.kind === 'questbox') return 'E 翻找货堆';
-    if (it.kind === 'pocket') return 'E 进车厢';
+    if (it.kind === 'pocket') return (ST && ST.flags.pocketOpen) ? 'E 进车厢' : 'E 拨开沙堆';
     if (it.kind === 'exit') return 'E ' + (nm || '离开');
     if (it.kind === 'lever') return it.pulled ? 'E 拉杆（已开）' : 'E 拉下拉杆';
     if (it.kind === 'npc') return 'E 和' + (nm || '他') + '说话';
@@ -6246,12 +6246,6 @@
     ctx.fillStyle = '#3c3a30'; ctx.fillRect(1036, 300, 68, 32);
     ctx.fillStyle = '#7a2f22'; ctx.fillRect(1042, 306, 56, 20);
     txt(ctx, '停车  ·  归潮前最后一段路', 1070, 292, 10, 'rgba(255,220,200,0.7)', { align: 'center', shadow: false, weight: 'normal' });
-    // 废车大巴（侧袋入口）
-    ctx.fillStyle = 'rgba(20,24,30,0.85)'; ctx.fillRect(1462, b - 118, 150, 118);
-    ctx.fillStyle = '#26303a'; ctx.fillRect(1466, b - 112, 142, 60);
-    for (var i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(140,170,190,0.18)'; ctx.fillRect(1474 + i * 34, b - 104, 26, 40); }
-    ctx.fillStyle = '#1a2028'; ctx.fillRect(1500, b - 44, 38, 44);
-    txt(ctx, '废车大巴', 1537, b - 132, ts(13), 'rgba(255,255,255,0.6)', { align: 'center', shadow: false, weight: 'normal' });
     // 营地的火堆（视觉）
     ctx.fillStyle = '#3a2a1c'; ctx.fillRect(1288, b - 8, 24, 8);
     // 前沿的沙墙（塔主未净化时）
@@ -6464,8 +6458,11 @@
     if (it.kind === 'pocket') {
       var open = ST && ST.flags.pocketOpen;
       if (!open) {
-        ctx.fillStyle = 'rgba(120,96,60,0.55)'; ctx.fillRect(x - 26, b - 52, 52, 52);
-        txt(ctx, '沙堆', x, b - 64, ts(12), 'rgba(220,200,160,0.7)', { align: 'center', shadow: false });
+        // 未开：用像素碎石堆出沙堆（三块叠放），不再用平涂方块
+        if (!(storyArt('rubble') && storyDraw(ctx, 'rubble', x - 20, b + 2, 30) && storyDraw(ctx, 'rubble', x + 20, b + 2, 30) && storyDraw(ctx, 'rubble', x, b - 6, 38))) {
+          ctx.fillStyle = 'rgba(120,96,60,0.55)'; ctx.fillRect(x - 26, b - 52, 52, 52);
+        }
+        txt(ctx, '沙堆', x, b - 56, ts(12), 'rgba(230,212,175,0.8)', { align: 'center', shadow: false, stroke: 'rgba(0,0,0,0.6)', strokeW: 3 });
         return true;
       }
       ctx.fillStyle = '#0e1216'; ctx.fillRect(x - 24, b - 60, 48, 60);
