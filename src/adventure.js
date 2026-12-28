@@ -6325,12 +6325,12 @@
   function storyPier(ctx, cx, b, w, h) {
     var x0 = cx - w / 2, ok = false;
     ctx.save();
-    if (storyTileFill(ctx, 'tileStone', x0, b - h, w, h, 16, 0.55)) ok = true;
+    if (storyTileFill(ctx, 'tileStone', x0, b - h, w, h, 16, 0.34)) ok = true;
     if (ok) {
       var gr = ctx.createLinearGradient(x0, 0, x0 + w, 0);
-      gr.addColorStop(0, 'rgba(10,14,20,0.55)');
-      gr.addColorStop(0.35, 'rgba(36,44,54,0.25)');
-      gr.addColorStop(1, 'rgba(6,8,12,0.6)');
+      gr.addColorStop(0, 'rgba(8,11,16,0.72)');
+      gr.addColorStop(0.35, 'rgba(26,32,40,0.5)');
+      gr.addColorStop(1, 'rgba(4,6,10,0.8)');
       ctx.fillStyle = gr; ctx.fillRect(x0, b - h, w, h);
     } else {
       ctx.fillStyle = '#2a3038'; ctx.fillRect(x0, b - h, w, h);
