@@ -15,7 +15,7 @@ window.__STORY__ = {
   // 八站顺序与章节（M1 只开放第一站）
   stations: [
     { id: 'w1', name: '风蚀站', boss: '沙暴巨蝎·锈钳', chapter: 1, seal: '风蚀之印', open: true },
-    { id: 'map1', name: '沸潮站', boss: '熔岩巨灵', chapter: 1, seal: '沸潮之印', open: false },
+    { id: 'map1', name: '沸潮站', boss: '熔岩巨灵', chapter: 1, seal: '沸潮之印', open: true },
     { id: 'map2', name: '悬潮站', boss: '虚空吞噬者', chapter: 1, seal: '悬潮之印', open: false },
     { id: 'w2', name: '炉心站', boss: '熔炉泰坦·炉心', chapter: 2, seal: '炉心之印', open: false },
     { id: 'w3', name: '育潮站', boss: '毒沼蟾王·孢母', chapter: 2, seal: '育潮之印', open: false },
@@ -76,6 +76,18 @@ window.__STORY__ = {
     gstyle: 'asphalt',
     boss: 'scorpion',
     bossName: '沙暴巨蝎·锈钳',
+    mech: {
+      name: '风向标', nodes: ['w1_vane1', 'w1_vane2', 'w1_vane3'], talk: 'w1_vane',
+      unlockText: ['三座风向标同时转起来，风从公路那头灌进来。', '沙面被吹开一线，废车大巴的车厢门露了出来。'],
+      banner: ['风 起 沙 退', '废车大巴的车厢门露出来了']
+    },
+    terminal: {
+      name: '风蚀站 · 旧终端', status: '塔主：锈钳（侵蚀度 87%）',
+      questId: 'q_wind', questName: '让风再转起来', questHint: '把三座风向标掰回风口',
+      accept: 'w1_quest_accept', done: 'w1_quest_done', doneNote: '风已经转起来了', progressNote: '先把三座风向标掰正'
+    },
+    campTalk: 'w1_camp', exitLocked: 'w1_exit_locked', purify: 'w1_purify', pocketLocked: 'w1_pocket_blocked',
+    shortcutTalk: 'w1_vane', campX: 1290, pocketReturnX: 1500, exitX: 2600,
     weather: { type: 'none', name: '', wind: 60, dark: 0 },
     tint: ['rgba(52,36,18,0.5)', 'rgba(92,58,28,0.14)', 'rgba(24,13,7,0.58)'],
     fog: 'rgba(150,100,60,0.25)',
@@ -132,30 +144,117 @@ window.__STORY__ = {
     }
   },
 
+  // ==================== 第一章 · 沸潮站（map1 坍塌都市主干道改造）====================
+  map1: {
+    id: 'map1',
+    mapKey: 'maps/map1_ruin_city_px.webp',
+    name: '沸潮站',
+    sub: '坍塌大道 · 锅炉还在烧',
+    accent: '#ffb347',
+    theme: 'ruincity',
+    pstyle: 'concrete',
+    gstyle: 'grass',
+    boss: 'magma',
+    bossName: '熔岩巨灵',
+    mech: {
+      name: '泄压阀', nodes: ['map1_v1', 'map1_v2', 'map1_v3'], talk: 'map1_valve',
+      unlockText: ['三只泄压阀一起松开，管道里憋了三年的白汽轰地喷出来。', '地面被冲开一道缺口，管井侧室的铁门露了出来。'],
+      banner: ['汽 退 井 开', '管井侧室的铁门露出来了']
+    },
+    terminal: {
+      name: '沸潮站 · 旧终端', status: '塔主：熔岩巨灵（侵蚀度 94%）',
+      questId: 'q_boiler', questName: '把汽放干净', questHint: '松开三只泄压阀，别让锅炉再憋着',
+      accept: 'map1_quest_accept', done: 'map1_quest_done', doneNote: '汽已经放干净了', progressNote: '先把三只泄压阀松开'
+    },
+    campTalk: 'map1_camp', exitLocked: 'map1_exit_locked', purify: 'map1_purify', pocketLocked: 'map1_pocket_blocked',
+    shortcutTalk: 'map1_valve', campX: 1250, pocketReturnX: 1560, exitX: 2600,
+    weather: { type: 'rain', name: '细雨', wind: 90, dark: 0.14 },
+    tint: ['rgba(30,40,62,0.46)', 'rgba(60,84,110,0.12)', 'rgba(10,14,24,0.54)'],
+    fog: 'rgba(70,95,140,0.22)',
+    spawnX: 190,
+    zones: [
+      { name: '入口街区', sub: '积水里漂着半张站牌', x0: 0, x1: 400 },
+      { name: '坍塌大道', sub: '路灯杆被烧弯了', x0: 400, x1: 800 },
+      { name: '残骸高架', sub: '桥面塌了一半', x0: 800, x1: 1200 },
+      { name: '补给站', sub: '有人在这儿煮过面', x0: 1200, x1: 1500 },
+      { name: '熔炉前街', sub: '脚下的地面在发烫', x0: 1500, x1: 1800 },
+      { name: '锅炉深处', sub: '巨灵盘在炉心', x0: 1800, x1: 2900 }
+    ],
+    platforms: [
+      { x: 80, y: 456, w: 130 }, { x: 200, y: 386, w: 110 }, { x: 490, y: 448, w: 140 },
+      { x: 600, y: 372, w: 120 }, { x: 640, y: 300, w: 90 }, { x: 900, y: 452, w: 120 },
+      { x: 1010, y: 384, w: 140 }, { x: 1150, y: 320, w: 100 }, { x: 1210, y: 448, w: 120 },
+      { x: 1360, y: 372, w: 100 }, { x: 1600, y: 434, w: 130 }, { x: 1700, y: 352, w: 90 }
+    ],
+    objects: [
+      { kind: 'terminal', sid: 'map1_terminal', x: 104, y: null, name: '旧终端' },
+      { kind: 'chest', sid: 'map1_A', x: 188, y: 456, tag: 'A 箱' },
+      { kind: 'valve', sid: 'map1_v1', x: 250, y: 386, name: '泄压阀 1' },
+      { kind: 'lore', sid: 'map1_lore1', x: 460, y: null, name: '末班公交站牌' },
+      { kind: 'lore', sid: 'map1_lore2', x: 760, y: null, name: '熔化的消防栓' },
+      { kind: 'gate', x: 900, y: 384, h: 92 },
+      { kind: 'valve', sid: 'map1_v2', x: 1060, y: 384, name: '泄压阀 2' },
+      { kind: 'chest', sid: 'map1_B', x: 1180, y: 320, tag: 'B 箱', hi: 1 },
+      { kind: 'campfire', sid: 'map1_camp', x: 1250, y: 448, name: '营火' },
+      { kind: 'chest', sid: 'map1_supply', x: 1320, y: 448, tag: '补给箱' },
+      { kind: 'pocket', sid: 'map1_pocket', x: 1530, y: null, name: '地下管井侧室' },
+      { kind: 'valve', sid: 'map1_v3', x: 1710, y: 352, name: '泄压阀 3' },
+      { kind: 'lever', sid: 'map1_shortcut', x: 1628, y: null, gate: 0 },
+      { kind: 'exit', sid: 'map1_exit', x: 2790, y: null, name: '回村的路' }
+    ],
+    mobs: [
+      { kind: 'wolf', x: 470 }, { kind: 'wolf', x: 545 }, { kind: 'drone', x: 640 },
+      { kind: 'wolf', x: 870 }, { kind: 'wolf', x: 950 }, { kind: 'golem', x: 1040 },
+      { kind: 'wolf', x: 1580, elite: true, name: '护盾铁狼', affix: 'shield' },
+      { kind: 'golem', x: 1680 }, { kind: 'drone', x: 1755 }
+    ],
+    pocket: {
+      name: '地下管井 · 侧室',
+      sub: '管壁上还在滴水',
+      spawnX: 240, minX: 40, maxX: 780,
+      platforms: [{ x: 60, y: 470, w: 720 }],
+      objects: [
+        { kind: 'chest', sid: 'map1_C', x: 560, y: 470, tag: 'C 箱' },
+        { kind: 'lore', sid: 'map1_c1', x: 680, y: 470, name: '铁皮柜里的东西' },
+        { kind: 'exit', sid: 'map1_pocket_exit', x: 110, y: 470, name: '爬出管井' }
+      ]
+    }
+  },
+
   // ==================== 宝箱 / 调查点 / 记录 ====================
   chests: {
     w1_A: { tag: 'A 箱', coins: 20, record: 'r1', open: ['潮汐记录《别让风停》', '余烬币 +20'] },
     w1_B: { tag: 'B 箱', coins: 15, charm: 'magnet', open: ['护符「磁石灯芯」', '余烬币 +15'] },
     w1_C: { tag: 'C 箱', coins: 30, relic: 'rl_w1', oilBig: 1, open: ['幸存者遗物「锈蚀的站牌」', '余烬币 +30', '大灯油 +1'] },
-    w1_supply: { tag: '补给箱', coins: 20, oilSmall: 1, open: ['余烬币 +20', '小灯油 +1'] }
+    w1_supply: { tag: '补给箱', coins: 20, oilSmall: 1, open: ['余烬币 +20', '小灯油 +1'] },
+    map1_A: { tag: 'A 箱', coins: 20, record: 'r2', open: ['潮汐记录《锅炉不是自己炸的》', '余烬币 +20'] },
+    map1_B: { tag: 'B 箱', coins: 15, charm: 'gearguard', open: ['护符「回流齿轮」', '余烬币 +15'] },
+    map1_C: { tag: 'C 箱', coins: 30, relic: 'rl_map1', oilBig: 1, open: ['幸存者遗物「半张全家福」', '余烬币 +30', '大灯油 +1'] },
+    map1_supply: { tag: '补给箱', coins: 20, oilSmall: 1, open: ['余烬币 +20', '小灯油 +1'] }
   },
   lore: {
     w1_lore1: ['加油站的价牌还挂在柱子上：92 号 6.8 元。', '数字被人用粉笔改成「今日免费，风大」。'],
     w1_lore2: ['掀翻的轿车后备箱里塞着两只塑料水桶，还有半包没拆的盐。', '有人打算在这里活很久——只是没能活到退潮结束。'],
     w1_c1: ['车厢壁上刻着十一道竖线，前十道划得很深，最后一道只有浅浅一层。', '刻线的末尾有个小小的「等」字。'],
-    w1_vane: ['风向标卡死了。你用力把它掰向风口，铁叶「咔」地一声转起来。', '风从标口漏过去，沙面被吹开了一线。']
+    w1_vane: ['风向标卡死了。你用力把它掰向风口，铁叶「咔」地一声转起来。', '风从标口漏过去，沙面被吹开了一线。'],
+    map1_lore1: ['站牌上的线路被雨泡烂了，只剩最后一班：「末班 23:40 · 潮汐站方向」。', '有人用指甲在铁皮上补了一句：「没等到车，但等到了海。」'],
+    map1_lore2: ['消防栓被烧成了一根歪钉子，螺口处还挂着半圈融化的红漆。', '地面从这里开始发烫——锅炉已经烧了很多年，没人关过。'],
+    map1_c1: ['铁皮柜里塞着一件小人外套，兜里那半张全家福被人小心地压在铁盒盖下。', '照片上只留下两个人，另半边被撕掉了。'],
+    map1_valve: ['你握住那只锈死的轮盘，用整个身子的重量才把它转过半圈。', '管道里「咚」地一声，憋住的白汽找到了出口。']
   },
   relics: {
-    rl_w1: { name: '锈蚀的站牌', desc: '「风蚀站 · 三号潮汐站」——字被风磨掉了一半，只剩风向箭头还看得清。' }
+    rl_w1: { name: '锈蚀的站牌', desc: '「风蚀站 · 三号潮汐站」——字被风磨掉了一半，只剩风向箭头还看得清。' },
+    rl_map1: { name: '半张全家福', desc: '「沸潮站 · 四号潮汐站」的值班柜里找到的。照片缺了一半，剩下的两个人站在锅炉前笑。' }
   },
   charms: {
     magnet: { name: '磁石灯芯', desc: '余烬币吸附范围 +80%，拾取速度 +40%', color: '#9fe8ff' },
-    windbreak: { name: '防风灯罩', desc: '受击击退距离 -60%', color: '#ffd166' }
+    windbreak: { name: '防风灯罩', desc: '受击击退距离 -60%', color: '#ffd166' },
+    gearguard: { name: '回流齿轮', desc: '翻滚冷却 -15%', color: '#ff9a3d' }
   },
   // 潮汐记录（八页，阅读顺序 风蚀 → … → 暗潮；M1 只能拿到第一页）
   records: [
     { id: 'r1', title: '《别让风停》', text: '第一页：风蚀站原本靠三组风向标给整座塔供能。风一停，塔就停；塔一停，海就退。\n护站人写道：别让风停。字迹到这里断了，后面是新的笔迹：「风没停，是有人把叶子掰弯了。」' },
-    { id: 'r2', title: '《锅炉不是自己炸的》', locked: true },
+    { id: 'r2', title: '《锅炉不是自己炸的》', text: '第二页：沸潮站的锅炉本来是给全城供热的，靠三只泄压阀轮流放汽。\n护站人写道：汽要是一直憋着，就没人知道塔还在烧。字迹到这里被水泡开了，后面有人补了一句：「不是炸，是有人把阀焊死了。」' },
     { id: 'r3', title: '《总闸是手动拉下的》', locked: true },
     { id: 'r4', title: '《塔不是用来控制海的》', locked: true },
     { id: 'r5', title: '《被锁住的不只是海》', locked: true },
@@ -271,6 +370,32 @@ window.__STORY__ = {
     ],
     w1_exit_locked: [
       { who: '', text: '回村的路被沙墙挡着。塔主还盘在塔基上。' }
+    ],
+    map1_quest_accept: [
+      { who: '旧终端', text: '「委托已接取：把汽放干净。」' },
+      { who: '旧终端', text: '「要求：松开三只泄压阀。报酬：40 余烬币。附注：别用手掌贴管壁。」' }
+    ],
+    map1_quest_done: [
+      { who: '旧终端', text: '「委托完成：把汽放干净。」' },
+      { who: '旧终端', text: '「锅炉压力回到安全线。谢谢你，提灯人。」 40 枚余烬币已存入你的灯囊。' }
+    ],
+    map1_purify: [
+      { who: '熔岩巨灵', text: '……谁把汽放掉了？我听见它走了。' },
+      { who: '', text: '巨灵的肩塌下来，炉火从裂缝里一缕缕退去，像退潮。' },
+      { who: '熔岩巨灵', text: '我烧了二十七年，怕它冷下去，就一刻也不敢停。' },
+      { who: '熔岩巨灵', text: '原来可以停。原来停了，也不会有人冻死。' },
+      { who: '', text: '炉心暗了。灰里留下一枚烫手的塔印——沸潮之印。' }
+    ],
+    map1_pocket_blocked: [
+      { who: '', text: '管井的铁门被汽压顶死了。' },
+      { who: '', text: '（先把三只泄压阀松开，压力才会降下来）' }
+    ],
+    map1_camp: [
+      { who: '', text: '营火是用烧焦的枕木生的，旁边还摆着两个空罐头。' },
+      { who: '', text: '（在这里存档，并把状态回满）' }
+    ],
+    map1_exit_locked: [
+      { who: '', text: '前面的街口被一堵烧熔的铁皮封死了。塔主还在炉心里。' }
     ]
   },
 
@@ -288,10 +413,15 @@ window.__STORY__ = {
       desc: '把风蚀站的三座风向标掰回风口，让风重新转起来。',
       reward: 40, rewardText: '40 余烬币'
     },
-    q_aman_goods: {
-      id: 'q_aman_goods', name: '埋在公路下的货箱', giver: '阿满',
+    q_boiler: {
+      id: 'q_boiler', name: '把汽放干净', giver: '沸潮站 · 旧终端',
+      desc: '松开沸潮站的三只泄压阀，让憋了二十七年的锅炉把汽放掉。',
+      reward: 40, rewardText: '40 余烬币'
+    },
+    q_aman_goods: {      id: 'q_aman_goods', name: '埋在公路下的货箱', giver: '阿满',
       desc: '在风蚀站前哨营地的货堆里找到货单，带回村里交给阿满。',
       reward: 40, rewardText: '40 余烬币 + 护符「防风灯罩」'
     }
   }
 };
+
