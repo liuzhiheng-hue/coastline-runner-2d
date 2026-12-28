@@ -80,11 +80,15 @@ python build_adventure.py story    # 只打《归潮：海岸余烬》
 | 货堆 | `crate.png` | 阿满支线任务箱 |
 | 余烬币 | `coin.png` | HUD 金币图标 |
 | 调查木牌 | `sign.png` | 环境调查点（价牌 / 后备箱等，未调查时带暖光，调查后变暗显示「已调查」） |
+| NPC 立绘 | `npc_cenbo.png` / `npc_aman.png` / `npc_xiaotu.png` / `npc_atie.png` / `npc_shadow.png` | 岑伯（拄杖老人）/ 阿满（围裙店主）/ 小图（少年）/ 阿铁（工坊）/ 零·影（兜帽黑影），94px 高、脚下暖光圈 |
+| 木桶木箱 | `barrel.png` / `barrel_rust.png` / `crate.png` | 村口、营地、车厢座椅等杂物装饰 |
 | 地面台面 | `tile_stone.png`（村）/ `tile_rust.png`（站） | 地表铺两排砖（上排实、下排虚），底下仍保留原程序化土面 |
 | 平台台面 | `tile_stone.png` / `tile_rust.png` | 所有可站立平台顶面 |
 | 地面点缀 | `grass_a/b.png`、`grass_flower.png`（村） / `rubble.png`（站） | 草簇与碎石；侧袋入口未开时的「沙堆」也是三块 `rubble.png` 叠出来的 |
 
 - 风蚀站原先用画布方块拼的**「废车大巴」车体已删除**，侧袋入口现在只剩沙堆（未解锁）/ 车门（已解锁）两种状态，不再有旧美术残留。
+- 侧袋车厢内景改用像素砖铺墙与地板（`tile_rust` + `tile_pale`）+ 木箱座椅，不再是纯黑方块。
+- 故事模式 HUD 补齐：左下 **J / K / L / S 冷却**（含剩余秒数与冷却遮罩）+ 大招能量条；顶部中间 **塔主血条**（名字 / 血量数字 / 四段条 / 40% 狂暴刻度 / 前摇与反击状态）。
 
 - 素材缺失时自动回退到旧程序化画法（`storyArt()` 返回空就画原图元），不会出现空白物件。
 - 新增素材 key 已加入 `collectKeys()` 白名单，打包时会一起内联进单文件（不依赖外链）。

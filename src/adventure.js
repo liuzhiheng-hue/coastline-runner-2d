@@ -6230,6 +6230,11 @@
     ctx.beginPath(); ctx.arc(lx, b - 278, 13, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#1a1f27'; ctx.fillRect(lx - 54, b - 316, 108, 10);
     txt(ctx, '归潮灯塔', lx, b - 340, ts(14), 'rgba(255,255,255,0.6)', { align: 'center', shadow: false, weight: 'normal' });
+    // 村里零散木桶（像素素材，纯装饰，不影响碰撞）
+    storyDraw(ctx, 'barrel', 186, b + 2, 40);
+    storyDraw(ctx, 'barrel', 210, b + 2, 34);
+    storyDraw(ctx, 'barrelRust', 1150, b + 2, 38);
+    storyDraw(ctx, 'crate', 1176, b + 2, 36);
     // 断桥头的潮汐图铁架
     ctx.fillStyle = '#2b2419'; ctx.fillRect(1098, b - 176, 8, 176); ctx.fillRect(1146, b - 176, 8, 176);
     ctx.fillStyle = '#3a3122'; ctx.fillRect(1086, b - 186, 80, 12);
@@ -6246,6 +6251,10 @@
     ctx.fillStyle = '#3c3a30'; ctx.fillRect(1036, 300, 68, 32);
     ctx.fillStyle = '#7a2f22'; ctx.fillRect(1042, 306, 56, 20);
     txt(ctx, '停车  ·  归潮前最后一段路', 1070, 292, 10, 'rgba(255,220,200,0.7)', { align: 'center', shadow: false, weight: 'normal' });
+    // 营地补给堆（木桶，装饰）
+    storyDraw(ctx, 'barrelRust', 1246, b + 2, 40);
+    storyDraw(ctx, 'barrel', 1272, b + 2, 34);
+    storyDraw(ctx, 'barrelRust', 1606, b + 2, 38);
     // 营地的火堆（视觉）
     ctx.fillStyle = '#3a2a1c'; ctx.fillRect(1288, b - 8, 24, 8);
     // 前沿的沙墙（塔主未净化时）
@@ -6258,16 +6267,28 @@
   }
   function storyPocketProps(ctx) {
     var b = 472;
-    ctx.fillStyle = 'rgba(6,4,2,0.9)'; ctx.fillRect(0, b - 260, 900, 260);
-    // 车厢内壁与窗
-    ctx.fillStyle = '#1a140e'; ctx.fillRect(60, b - 240, 720, 120);
-    for (var i = 0; i < 6; i++) {
-      ctx.fillStyle = 'rgba(120,150,170,0.10)'; ctx.fillRect(100 + i * 110, b - 226, 80, 62);
-      ctx.strokeStyle = '#2a2118'; ctx.lineWidth = 3; ctx.strokeRect(100 + i * 110, b - 226, 80, 62);
+    // 车厢外压黑
+    ctx.fillStyle = 'rgba(6,4,2,0.92)'; ctx.fillRect(0, b - 260, 900, 260);
+    // 内壁 + 地板都用像素砖
+    storyTileFill(ctx, 'tileRust', 0, b - 236, 900, 190, 20, 0.5);
+    ctx.fillStyle = 'rgba(6,8,12,0.5)'; ctx.fillRect(0, b - 236, 900, 190);
+    storyTileFill(ctx, 'tilePale', 0, b - 46, 900, 46, 20, 0.85);
+    ctx.fillStyle = 'rgba(8,6,4,0.28)'; ctx.fillRect(0, b - 46, 900, 46);
+    // 顶沿与地板压边
+    ctx.fillStyle = '#241a12'; ctx.fillRect(0, b - 240, 900, 10);
+    ctx.fillStyle = '#2a1f14'; ctx.fillRect(0, b - 50, 900, 8);
+    // 车窗：外面透进来的冷光
+    for (var i = 0; i < 5; i++) {
+      var wx = 96 + i * 148;
+      ctx.fillStyle = 'rgba(168,205,232,0.26)'; ctx.fillRect(wx, b - 214, 84, 64);
+      ctx.strokeStyle = 'rgba(230,240,255,0.22)'; ctx.lineWidth = 4; ctx.strokeRect(wx, b - 214, 84, 64);
+      ctx.fillStyle = 'rgba(230,240,255,0.16)'; ctx.fillRect(wx + 38, b - 214, 8, 64);
     }
-    ctx.fillStyle = '#241a12'; ctx.fillRect(40, b - 104, 760, 16);
-    ctx.fillStyle = '#2c2016'; ctx.fillRect(70, b - 88, 40, 40);
-    txt(ctx, '车厢壁上刻着十一道竖线', 420, b - 272, ts(14), 'rgba(255,255,255,0.55)', { align: 'center', shadow: false, weight: 'normal' });
+    // 靠背长椅（木箱叠出来）+ 座位上的旧报纸
+    for (var si = 0; si < 5; si++) storyDraw(ctx, 'crate', 96 + si * 148, b - 8, 44);
+    storyDraw(ctx, 'crate', 132, b - 52, 36);
+    // 车厢壁上刻的竖线（原提示）
+    txt(ctx, '车厢壁上刻着十一道竖线', 420, b - 268, ts(14), 'rgba(255,255,255,0.5)', { align: 'center', shadow: false });
   }
 
   // 新 kind 的绘制（返回 true 表示这个互动物已由故事层画完）
@@ -6281,8 +6302,13 @@
     crate: 'sprites/story/crate.png', coin: 'sprites/story/coin.png', sign: 'sprites/story/sign.png',
     tileStone: 'sprites/story/tile_stone.png', tileRust: 'sprites/story/tile_rust.png',
     tilePale: 'sprites/story/tile_pale.png', rubble: 'sprites/story/rubble.png',
-    grassA: 'sprites/story/grass_a.png', grassB: 'sprites/story/grass_b.png', grassFlower: 'sprites/story/grass_flower.png'
+    grassA: 'sprites/story/grass_a.png', grassB: 'sprites/story/grass_b.png', grassFlower: 'sprites/story/grass_flower.png',
+    npcCenbo: 'sprites/story/npc_cenbo.png', npcAman: 'sprites/story/npc_aman.png',
+    npcXiaotu: 'sprites/story/npc_xiaotu.png', npcAtie: 'sprites/story/npc_atie.png',
+    npcShadow: 'sprites/story/npc_shadow.png',
+    barrel: 'sprites/story/barrel.png', barrelRust: 'sprites/story/barrel_rust.png'
   };
+  var STORY_NPC_ART = { npc_cenbo: 'npcCenbo', npc_aman: 'npcAman', npc_xiaotu: 'npcXiaotu', npc_atie: 'npcAtie', npc_zero: 'npcShadow', npc_shadow: 'npcShadow' };
   function storyArt(key) { var im = IMG[STORY_ART[key] || key]; return (im && im.width) ? im : null; }
   // 以底边中点对齐画像素素材；返回是否画成功（素材缺失时调用方回退到程序化画法）
   function storyDraw(ctx, key, cx, byY, size, opt) {
@@ -6295,6 +6321,15 @@
     if (o.rot) { ctx.translate(cx, byY); ctx.rotate(o.rot); ctx.drawImage(im, -w / 2, -h, w, h); }
     else if (o.flip) { ctx.translate(cx, byY); ctx.scale(-1, 1); ctx.drawImage(im, -w / 2, -h, w, h); }
     else ctx.drawImage(im, cx - w / 2, byY - h, w, h);
+    ctx.restore();
+    return true;
+  }
+  // 用素材平铺一块矩形区域（地面 / 墙面通用）
+  function storyTileFill(ctx, key, x0, y0, w, h, cell, alpha) {
+    var im = storyArt(key); if (!im) return false;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    if (alpha != null) ctx.globalAlpha = alpha;
+    for (var y = y0; y < y0 + h; y += cell) for (var x = x0; x < x0 + w; x += cell) ctx.drawImage(im, x, y, cell, cell);
     ctx.restore();
     return true;
   }
@@ -6482,10 +6517,20 @@
       return true;
     }
     if (it.kind === 'npc') {
-      var C = STORY_NPC_COL[it.sid] || { robe: '#445', trim: '#ccd', skin: '#dcbf9f', hair: '#222' };
       var bob = Math.sin(G.tGlobal * 1.8 + x) * 1.5;
-      // 影子
       shadow(ctx, x, 46, 0.34, b);
+      var artK = STORY_NPC_ART[it.sid];
+      if (artK && storyDraw(ctx, artK, x, b + bob, 94)) {
+        // 脚下暖光圈，避免人物糊在背景里
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = 0.16 + 0.05 * Math.sin(G.tGlobal * 2.4 + x);
+        ctx.fillStyle = '#ffd6a0';
+        ctx.beginPath(); ctx.ellipse(x, b - 2, 30, 11, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        txt(ctx, it.name || '', x, b - 112, ts(14), '#f2e6cf', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+        return true;
+      }
+      var C = STORY_NPC_COL[it.sid] || { robe: '#445', trim: '#ccd', skin: '#dcbf9f', hair: '#222' };
       // 长袍
       ctx.fillStyle = C.robe; ctx.beginPath();
       ctx.moveTo(x - 20, b); ctx.lineTo(x - 13, b - 62 + bob); ctx.lineTo(x + 13, b - 62 + bob); ctx.lineTo(x + 20, b); ctx.closePath(); ctx.fill();
@@ -6534,6 +6579,71 @@
   }
 
   // —— HUD / 对话 / 面板 ——
+  // 底部左下：技能 / 大招 / 翻滚冷却 + 能量（故事模式原来没有，补回来）
+  function storySkillBar(ctx) {
+    var p = G.player; if (!p) return;
+    var h = p.def, y = 566, size = 46, gap = 12, x0 = 22;
+    var items = [
+      { k: 'J', name: '普攻', cd: 0, max: 1, col: 'rgba(255,255,255,0.6)' },
+      { k: 'K', name: h.skillName || '技能', cd: p.skillCd, max: Math.max(0.1, h.skillCd || 1), col: h.color },
+      { k: 'L', name: h.ultName || '大招', cd: 0, max: 1, col: '#ffd166' },
+      { k: 'S', name: '翻滚', cd: p.rollCd, max: Math.max(0.1, ROLL_CD || 1), col: '#9fe8ff' }
+    ];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i], x = x0 + i * (size + gap);
+      var ready = it.cd <= 0;
+      roundRect(ctx, x, y, size, size, 10);
+      ctx.fillStyle = 'rgba(8,10,18,0.86)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = ready ? it.col : 'rgba(255,255,255,0.28)'; ctx.stroke();
+      if (!ready) {
+        // 冷却遮罩（从下往上退）
+        var k = clamp(1 - it.cd / it.max, 0, 1);
+        ctx.save(); roundRect(ctx, x, y, size, size, 10); ctx.clip();
+        ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(x, y, size, size * (1 - k));
+        ctx.restore();
+        txt(ctx, it.cd.toFixed(1), x + size / 2, y + size / 2 + 6, ts(17), '#fff', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 3 });
+      } else {
+        txt(ctx, it.k, x + size / 2, y + size / 2 + 7, ts(19), '#fff', { align: 'center' });
+      }
+      txt(ctx, it.name, x + size / 2, y + size + 15, ts(11), ready ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.4)', { align: 'center', shadow: false });
+    }
+    // 大招能量
+    var gx = x0 + 4 * (size + gap) + 4, gw = 108;
+    txt(ctx, '能量', gx, y + 12, ts(12), 'rgba(255,255,255,0.72)', { shadow: false });
+    roundRect(ctx, gx, y + 20, gw, 9, 4); ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fill();
+    roundRect(ctx, gx + 1, y + 21, (gw - 2) * clamp(p.gauge / 100, 0, 1), 7, 3);
+    ctx.fillStyle = p.gauge >= 100 ? '#ffd166' : h.color; ctx.fill();
+    txt(ctx, p.gauge >= 100 ? '满' : Math.round(p.gauge) + '%', gx + gw + 8, y + 28, ts(12), p.gauge >= 100 ? '#ffd166' : 'rgba(255,255,255,0.85)', { shadow: false });
+  }
+  // 顶部中间：塔主血条（故事模式原来没有，补回来）
+  function storyBossBar(ctx) {
+    var b = G.boss; if (!b || !b.awake || b.dead) return;
+    var bw = 600, bx = (W - bw) / 2, by = 30;
+    txt(ctx, b.def.name, bx, by, ts(20), b.def.color, { stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+    txt(ctx, Math.ceil(b.hp) + ' / ' + b.maxHp, bx + bw, by, ts(13), 'rgba(255,255,255,0.92)', { align: 'right', weight: 'normal', stroke: 'rgba(0,0,0,0.85)', strokeW: 3 });
+    roundRect(ctx, bx, by + 8, bw, 16, 8); ctx.fillStyle = 'rgba(0,0,0,0.66)'; ctx.fill();
+    var k = clamp(b.hp / b.maxHp, 0, 1), segs = 4, sgap = 3;
+    var innerW = bw - 4, segW = (innerW - sgap * (segs - 1)) / segs;
+    var grad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    grad.addColorStop(0, b.enraged ? '#ff5a3a' : b.def.color); grad.addColorStop(1, '#ffd166');
+    ctx.save(); roundRect(ctx, bx + 2, by + 10, innerW, 12, 6); ctx.clip();
+    for (var si = 0; si < segs; si++) {
+      var sx0 = bx + 2 + si * (segW + sgap), sk = clamp(k * segs - si, 0, 1);
+      if (sk > 0) { ctx.fillStyle = grad; ctx.fillRect(sx0, by + 10, segW * sk, 12); }
+      if (si > 0) { ctx.fillStyle = 'rgba(0,0,0,0.92)'; ctx.fillRect(sx0 - sgap, by + 10, sgap, 12); }
+    }
+    ctx.restore();
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,0.3)'; roundRect(ctx, bx, by + 8, bw, 16, 8); ctx.stroke();
+    // 狂暴刻度（40%）
+    ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(bx + 2 + innerW * 0.4 - 1, by + 6, 2, 20);
+    var mv = (typeof BOSS_SKILLS === 'object' && BOSS_SKILLS) ? BOSS_SKILLS[b.action] : null;
+    var st = '', stc = '#ffb3a8';
+    if (b.stunT > 0) { st = '被控制 ' + b.stunT.toFixed(1) + 's'; stc = '#9fd8ff'; }
+    else if (b.state === 'recover') { st = '反击窗口 ' + b.recoverT.toFixed(1) + 's'; stc = '#ffe066'; }
+    else if (mv && (b.state === 'windup' || b.state === 'cast')) { st = (mv.name || '').replace('!', '') + (b.state === 'windup' ? ' · 即将出手' : ' · 出招中'); stc = b.state === 'windup' ? '#ffe095' : '#ffc5ba'; }
+    else if (b.enraged) { st = '狂暴 · 当心地面裂隙'; stc = '#ff9a7a'; }
+    if (st) txt(ctx, st, W / 2, by + 46, ts(15), stc, { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 });
+  }
   function drawStoryHUD(ctx) {
     var p = G.player; if (!p) return;
     // 顶部压暗：让心/灯油/余烬币在明亮背景上也看得清
@@ -6587,6 +6697,8 @@
       hotspot('s_pause', 1204, 100, 48, 48);
       return;
     }
+    storySkillBar(ctx);
+    storyBossBar(ctx);
     var gBot = ctx.createLinearGradient(0, 676, 0, 720);
     gBot.addColorStop(0, 'rgba(6,8,12,0)');
     gBot.addColorStop(1, 'rgba(6,8,12,0.62)');
