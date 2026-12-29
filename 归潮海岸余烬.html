@@ -1550,7 +1550,7 @@ window.__STORY__ = {
     var b = G.boss, i;
     for (i = 0; i < G.mobs.length; i++) {
       var m = G.mobs[i]; if (m.dead || p.rollHits.indexOf(m) >= 0) continue;
-      var mcy = m.fly ? GY - m.def.cy : GY - m.def.hh;
+      var mcy = m.fly ? mobGroundY(m) - m.def.cy : mobGroundY(m) - m.def.hh;
       if (Math.abs(m.x - p.x) < m.def.hw + 34 && Math.abs(mcy - (p.y - 26)) < m.def.hh + 46) {
         p.rollHits.push(m); damageMob(m, 14, p.face);
         addFx('impact_burst', m.x, mcy, { w: 96, h: 96, dur: 0.22, add: true, alpha: 0.8 });
@@ -1830,7 +1830,7 @@ window.__STORY__ = {
     // 砍小怪（第三段带小浮空）
     for (i = 0; i < G.mobs.length; i++) {
       var m = G.mobs[i]; if (m.dead) continue;
-      var mcy = (m.fly ? GY - m.def.cy : GY - m.def.hh) - (m.flung > 0 ? Math.sin((1 - m.flung / 0.4) * Math.PI) * 46 : 0);
+      var mcy = (m.fly ? mobGroundY(m) - m.def.cy : mobGroundY(m) - m.def.hh) - (m.flung > 0 ? Math.sin((1 - m.flung / 0.4) * Math.PI) * 46 : 0);
       if (m.x + m.def.hw > x0 && m.x - m.def.hw < x1 && mcy + m.def.hh > y0 && mcy - m.def.hh < y1) {
         damageMob(m, dmg, p.face, { launch: spec.launch, kb: spec.kb }); hitAny = true;
       }
@@ -2039,6 +2039,11 @@ window.__STORY__ = {
   }
 
   // ==================== 小怪 ====================
+  // 小怪统一地形基准：移动、击退后实时刷新；旧冒险版仍使用原平地。
+  function mobGroundY(m) {
+    m.gy = STORY_MODE ? groundYAt(m.x) : GY;
+    return m.gy;
+  }
   function spawnMob(kind, x) {
     var D = MOB_DEFS[kind];
     var hx = clamp(x, 80, P_MAX_X - 40);
@@ -2048,7 +2053,7 @@ window.__STORY__ = {
       affix: null, shieldCharge: 0, spdMul: 1, guardCd: rand(2.5, 4.0), flung: 0, boomT: 0, patrolDir: pick([-1, 1]), retreatDir: 0, stunT: 0
     };
     G.mobs.push(m);
-    addFx('dust', m.x, GY + 2, { w: 130, h: 70, dur: 0.35, ground: true, add: false, alpha: 0.75 });
+    addFx('dust', m.x, mobGroundY(m) + 2, { w: 130, h: 70, dur: 0.35, ground: true, add: false, alpha: 0.75 });
     return m;
   }
   // B6 精英怪词缀：每局给 1~2 只小怪随机加「护盾 / 迅捷 / 自爆」（跳过最前面两只，开局教学段不受影响）
@@ -2067,9 +2072,9 @@ window.__STORY__ = {
   }
   function grantKill(m, silent) {
     G.score += 30; G.kills++; G.coinCount++;
-    if (m.affix) { G.coinCount++; addText(m.x, GY - 170, '精英击破 金币 +2', AFFIX_DEFS[m.affix].color, 18); }
+    if (m.affix) { G.coinCount++; addText(m.x, mobGroundY(m) - 170, '精英击破 金币 +2', AFFIX_DEFS[m.affix].color, 18); }
     if (G.player) G.player.gauge = Math.min(100, G.player.gauge + 8);
-    if (!silent) { addText(m.x, GY - 140, '击破!', '#ffd166', 24); sfx('break'); }
+    if (!silent) { addText(m.x, mobGroundY(m) - 140, '击破!', '#ffd166', 24); sfx('break'); }
     onKillCheck();
   }
   function damageMob(m, d, dir, opt) {
@@ -2079,34 +2084,34 @@ window.__STORY__ = {
     // 精英词缀「护盾」：挡下一次伤害（反击破盾）
     if (m.shieldCharge > 0) {
       m.shieldCharge = 0; m.hitFlash = 0.12;
-      addFx('ring_white', m.x, m.fly ? GY - m.def.cy : GY - m.def.hh, { w: 130, h: 130, dur: 0.26, add: true, alpha: 0.8 });
-      addText(m.x, m.fly ? GY - m.def.cy - 44 : GY - 110, '护盾破碎!', '#9fd8ff', 22);
+      addFx('ring_white', m.x, m.fly ? mobGroundY(m) - m.def.cy : mobGroundY(m) - m.def.hh, { w: 130, h: 130, dur: 0.26, add: true, alpha: 0.8 });
+      addText(m.x, m.fly ? mobGroundY(m) - m.def.cy - 44 : mobGroundY(m) - 110, '护盾破碎!', '#9fd8ff', 22);
       sfx('block'); return;
     }
     // 状态「格挡」：正面来的伤害减免 70%（保底 2 点）
     if (m.state === 'guard' && dir && dir === -m.face) {
       d = Math.max(2, Math.round(d * 0.3));
-      addText(m.x, m.fly ? GY - m.def.cy - 44 : GY - 110, '格挡 -' + d, '#cfd8e6', 20);
-      addFx('shield_blue', m.x, m.fly ? GY - m.def.cy : GY - 46, { w: 96, h: 96, dur: 0.2, add: true, alpha: 0.6 });
+      addText(m.x, m.fly ? mobGroundY(m) - m.def.cy - 44 : mobGroundY(m) - 110, '格挡 -' + d, '#cfd8e6', 20);
+      addFx('shield_blue', m.x, m.fly ? mobGroundY(m) - m.def.cy : mobGroundY(m) - 46, { w: 96, h: 96, dur: 0.2, add: true, alpha: 0.6 });
     }
     m.hp -= d; m.hitFlash = 0.12; m.x = clamp(m.x + (dir || 1) * kb, 60, P_MAX_X);
     if (opt.launch) { m.flung = 0.4; if (m.state === 'windup' || m.state === 'guard') { m.state = 'idle'; m.stateT = 0; } }
-    addText(m.x, m.fly ? GY - m.def.cy - 44 : GY - 110, '-' + d, '#ffe066', 24);
-    addFx('impact_burst', m.x, m.fly ? GY - m.def.cy : GY - 40, { w: 100, h: 100, dur: 0.24, add: true, alpha: 0.8 });
+    addText(m.x, m.fly ? mobGroundY(m) - m.def.cy - 44 : mobGroundY(m) - 110, '-' + d, '#ffe066', 24);
+    addFx('impact_burst', m.x, m.fly ? mobGroundY(m) - m.def.cy : mobGroundY(m) - 40, { w: 100, h: 100, dur: 0.24, add: true, alpha: 0.8 });
     if (m.hp <= 0) {
       // 精英词缀「自爆」：倒下后原地读条 0.65s（红圈预警），超时爆炸；读条期间不会再次结算伤害
       if (m.affix === 'volatile') {
         m.state = 'boom'; m.boomT = 0.65; m.hp = 0;
-        G.warnRings.push({ x: m.x, t: 0.65, tMax: 0.65, r: 92, kind: 'blast', dropped: true });
-        addText(m.x, GY - 140, '自爆倒计时!', '#ff6b5a', 24);
+        G.warnRings.push({ x: m.x, t: 0.65, tMax: 0.65, r: 92, kind: 'blast', gy: mobGroundY(m), dropped: true });
+        addText(m.x, mobGroundY(m) - 140, '自爆倒计时!', '#ff6b5a', 24);
         sfx('elite');
         sfx('boom_tick');
         return;
       }
       m.dead = true; m.deadT = 0;
-      addFx('impact_burst', m.x, m.fly ? GY - m.def.cy : GY - 40, { w: 150, h: 150, dur: 0.34, add: true });
-      addFx('coin_heap', m.x, GY - 24, { w: 90, h: 90, dur: 0.5, add: true, alpha: 0.9 });
-      addParts(m.x, m.fly ? GY - m.def.cy : GY - 46, 14, '#ffd166', { spd1: 300 });
+      addFx('impact_burst', m.x, m.fly ? mobGroundY(m) - m.def.cy : mobGroundY(m) - 40, { w: 150, h: 150, dur: 0.34, add: true });
+      addFx('coin_heap', m.x, mobGroundY(m) - 24, { w: 90, h: 90, dur: 0.5, add: true, alpha: 0.9 });
+      addParts(m.x, m.fly ? mobGroundY(m) - m.def.cy : mobGroundY(m) - 46, 14, '#ffd166', { spd1: 300 });
       hitStop(0.05);
       grantKill(m, false);
     } else sfx('bosshit');
@@ -2115,12 +2120,12 @@ window.__STORY__ = {
   function explodeMob(m) {
     m.dead = true; m.deadT = 0;
     var x = m.x;
-    addFx('lava_explosion', x, GY - 40, { w: 260, h: 260, dur: 0.5, add: true, s0: 0.6, s1: 1.15 });
-    addFx('hit_red', x, GY - 46, { w: 220, h: 220, dur: 0.36, add: true, alpha: 0.85 });
-    addParts(x, GY - 30, 18, '#ff8a3d', { spd1: 380, up: 220 });
+    addFx('lava_explosion', x, mobGroundY(m) - 40, { w: 260, h: 260, dur: 0.5, add: true, s0: 0.6, s1: 1.15 });
+    addFx('hit_red', x, mobGroundY(m) - 46, { w: 220, h: 220, dur: 0.36, add: true, alpha: 0.85 });
+    addParts(x, mobGroundY(m) - 30, 18, '#ff8a3d', { spd1: 380, up: 220 });
     shakeTier('mid'); sfx('explode');
     var p = G.player;
-    if (p && !p.dead && Math.abs(p.x - x) < 110 && (GY - p.y) < 120) hitPlayer(1, x, 'v');
+    if (p && !p.dead && Math.abs(p.x - x) < 110 && (mobGroundY(m) - p.y) < 120) hitPlayer(1, x, 'v');
     for (var i = 0; i < G.mobs.length; i++) { var o = G.mobs[i]; if (o !== m && !o.dead && o.state !== 'boom' && Math.abs(o.x - x) < 110) damageMob(o, 14, sgn(o.x - x)); }
     grantKill(m, true);
   }
@@ -2128,6 +2133,7 @@ window.__STORY__ = {
     var p = G.player, i;
     for (i = G.mobs.length - 1; i >= 0; i--) {
       var m = G.mobs[i];
+      mobGroundY(m);
       if (m.dead) { m.deadT += dt; if (m.deadT > 0.5) G.mobs.splice(i, 1); continue; }
       var D = m.def;
       m.t += dt; m.hitFlash = Math.max(0, m.hitFlash - dt); m.stateT = Math.max(0, m.stateT - dt);
@@ -2148,6 +2154,7 @@ window.__STORY__ = {
       }
       if (m.state === 'retreat') {
         m.x = clamp(m.x + (m.retreatDir || -m.face) * D.spd * 1.4 * m.spdMul * dt, 80, P_MAX_X);
+        mobGroundY(m);
         if (m.stateT <= 0) m.state = 'idle';
         continue;
       }
@@ -2163,7 +2170,7 @@ window.__STORY__ = {
         if (adx < 520) { m.state = 'idle'; m.fireT = Math.max(m.fireT, 0.8); }
         // 接触伤害仍然生效
         if (!p.dead) {
-          var mcyP = D.fly ? GY - D.cy : GY - D.hh;
+          var mcyP = D.fly ? mobGroundY(m) - D.cy : mobGroundY(m) - D.hh;
           if (Math.abs(m.x - p.x) < D.hw + 20 && Math.abs(mcyP - (p.y - 40)) < D.hh + 46) { if (!inRollDodge(p) && p.invuln <= 0) hitPlayer(1, m.x, 'h'); }
         }
         continue;
@@ -2173,7 +2180,7 @@ window.__STORY__ = {
       // 护盾精英：玩家靠近时周期进入格挡姿态
       if (m.affix === 'shield' && m.shieldCharge > 0 && adx < 220) {
         m.guardCd -= dt;
-        if (m.guardCd <= 0) { m.state = 'guard'; m.stateT = 0.8; m.guardCd = rand(3.0, 4.2); addText(m.x, GY - 132, '格挡姿态', '#9fd8ff', 18); continue; }
+        if (m.guardCd <= 0) { m.state = 'guard'; m.stateT = 0.8; m.guardCd = rand(3.0, 4.2); addText(m.x, mobGroundY(m) - 132, '格挡姿态', '#9fd8ff', 18); continue; }
       }
       if (D.fly) {
         // 飞行怪：保持 240~320 距离，朝玩家水平移动
@@ -2191,14 +2198,14 @@ window.__STORY__ = {
       } else if (D.ai === 'charge') {
         var spd = adx < 420 ? D.spd * 1.7 * m.spdMul : D.spd * m.spdMul;
         if (adx > 74) m.x = clamp(m.x + m.face * spd * dt, 80, P_MAX_X);
-        if (adx < 110 && Math.abs(GY - p.y) < 90) { m.state = 'windup'; m.stateT = 0.3 / m.spdMul; sfx('mob_warn'); }
+        if (adx < 110 && Math.abs(mobGroundY(m) - p.y) < 90) { m.state = 'windup'; m.stateT = 0.3 / m.spdMul; sfx('mob_warn'); }
       } else {
         if (adx > 80) m.x = clamp(m.x + m.face * D.spd * m.spdMul * dt, 80, P_MAX_X);
-        if (adx < 120 && Math.abs(GY - p.y) < 90) { m.state = 'windup'; m.stateT = 0.32 / m.spdMul; sfx('mob_warn'); }
+        if (adx < 120 && Math.abs(mobGroundY(m) - p.y) < 90) { m.state = 'windup'; m.stateT = 0.32 / m.spdMul; sfx('mob_warn'); }
       }
       // 接触伤害（翻滚可穿过）
       if (!p.dead) {
-        var mcy = D.fly ? GY - D.cy : GY - D.hh;
+        var mcy = D.fly ? mobGroundY(m) - D.cy : mobGroundY(m) - D.hh;
         if (Math.abs(m.x - p.x) < D.hw + 20 && Math.abs(mcy - (p.y - 40)) < D.hh + 46) {
           if (inRollDodge(p)) { /* 翻滚穿过 */ }
           else if (p.invuln <= 0) hitPlayer(1, m.x, 'h');
@@ -2211,24 +2218,25 @@ window.__STORY__ = {
     var D = m.def, p = G.player;
     if (D.fly) {
       // 水平弹：roll 可躲，跳跃可过（弹种按小怪 orbKind 上色：机械蜂火弹 / 咒符浮士虚空弹）
-      spawnOrb(m.x + m.face * 26, GY - D.cy - 4, m.face * 340, D.orbKind || 'void', D.projCol);
+      spawnOrb(m.x + m.face * 26, mobGroundY(m) - D.cy - 4, m.face * 340, D.orbKind || 'void', D.projCol);
       return;
     }
     if (m.kind === 'golem') {
       var target = clamp(p.x, arenaLeft(), P_MAX_X);
-      var flight = .8, y0 = GY - 80;
-      G.warnRings.push({kind:'rock', x:target, r:62, t:flight, tMax:flight});
-      G.rocks.push({x:m.x, y:y0, vx:(target-m.x)/flight, vy:(GY-24-y0)/flight-750*flight, t:0, target:target});
+      var flight = .8, y0 = mobGroundY(m) - 80;
+      var targetGY = STORY_MODE ? groundYAt(target) : GY;
+      G.warnRings.push({kind:'rock', x:target, gy:targetGY, r:62, t:flight, tMax:flight});
+      G.rocks.push({x:m.x, y:y0, vx:(target-m.x)/flight, vy:(targetGY-24-y0)/flight-750*flight, t:0, target:target, gy:targetGY});
       sfx('meteor_warn'); return;
     }
     if (D.ai === 'ranged') {
       // 地面远程吐弹（毒囊蛙毒液弹）
-      spawnOrb(m.x + m.face * 26, GY - D.hh - 30, m.face * 340, D.orbKind || 'void', D.projCol || 'rgba(255,170,90,');
+      spawnOrb(m.x + m.face * 26, mobGroundY(m) - D.hh - 30, m.face * 340, D.orbKind || 'void', D.projCol || 'rgba(255,170,90,');
       return;
     }
     // 近战爪击 / 冲锋撞击
-    addFx('hit_red', m.x + m.face * 40, GY - 46, { w: 110, h: 110, dur: 0.22, add: true, alpha: 0.8 });
-    if (Math.abs(p.x - (m.x + m.face * 46)) < 62 && Math.abs(GY - p.y) < 80) hitPlayer(1, m.x, 'h');
+    addFx('hit_red', m.x + m.face * 40, mobGroundY(m) - 46, { w: 110, h: 110, dur: 0.22, add: true, alpha: 0.8 });
+    if (Math.abs(p.x - (m.x + m.face * 46)) < 62 && Math.abs(mobGroundY(m) - p.y) < 80) hitPlayer(1, m.x, 'h');
   }
 
   // ==================== Boss ====================
@@ -2666,14 +2674,15 @@ window.__STORY__ = {
     // 抛石（岩甲兵）
     for (i = G.rocks.length - 1; i >= 0; i--) {
       var rk = G.rocks[i]; rk.t += dt; rk.x += rk.vx * dt; rk.y += (rk.vy + 750*dt) * dt; rk.vy += 1500 * dt;
-      if (rk.y >= GY - 24 || rk.t > 3) {
+      var rockGY = rk.gy == null ? GY : rk.gy;
+      if (rk.y >= rockGY - 24 || rk.t > 3) {
         if (rk.target != null) rk.x = rk.target;
         G.rocks.splice(i, 1);
-        addFx('impact_burst', rk.x, GY - 20, { w: 150, h: 150, dur: 0.3, add: true });
-        addFx('dust', rk.x, GY + 2, { w: 150, h: 84, dur: 0.35, ground: true, add: false });
-        addParts(rk.x, GY - 20, 10, '#b8b2a6', { spd1: 280 });
+        addFx('impact_burst', rk.x, rockGY - 20, { w: 150, h: 150, dur: 0.3, add: true });
+        addFx('dust', rk.x, rockGY + 2, { w: 150, h: 84, dur: 0.35, ground: true, add: false });
+        addParts(rk.x, rockGY - 20, 10, '#b8b2a6', { spd1: 280 });
         shake(0.16, 6); sfx('break');
-        if (!p.dead && Math.abs(p.x - rk.x) < 62 && (GY - p.y) < 70) hitPlayer(1, rk.x, 'v');
+        if (!p.dead && Math.abs(p.x - rk.x) < 62 && (rockGY - p.y) < 70) hitPlayer(1, rk.x, 'v');
       }
     }
   }
@@ -2767,7 +2776,7 @@ window.__STORY__ = {
       }
       for (j = 0; j < G.mobs.length; j++) {
         var m = G.mobs[j]; if (m.dead || m.state === 'boom' || a.hit.indexOf(m) >= 0) continue;
-        var mcy = m.fly ? GY - m.def.cy : GY - m.def.hh;
+        var mcy = m.fly ? mobGroundY(m) - m.def.cy : mobGroundY(m) - m.def.hh;
         if (Math.abs(m.x - a.x) < m.def.hw + 30 && Math.abs(mcy - a.y) < m.def.hh + 46) {
           a.hit.push(m); damageMob(m, dmgM + 8, a.dir, { kb: 24, launch: -180 }); hitAny = true;
         }
@@ -2816,7 +2825,7 @@ window.__STORY__ = {
     }
     for (i = 0; i < G.mobs.length; i++) {
       var m = G.mobs[i]; if (m.dead) continue;
-      var mcy = m.fly ? GY - m.def.cy : GY - m.def.hh;
+      var mcy = m.fly ? mobGroundY(m) - m.def.cy : mobGroundY(m) - m.def.hh;
       if (m.x + m.def.hw > x0 && m.x - m.def.hw < x1 && mcy + m.def.hh > y0 && mcy - m.def.hh < y1) {
         damageMob(m, dmg + 4, p.face, { kb: 14 }); hitAny = true;
       }
@@ -2916,7 +2925,7 @@ window.__STORY__ = {
     // 范围内小怪 26 伤害 + 击飞；Boss 14 伤害；玩家 1 伤（'v' 垂直伤害，翻滚无效）
     for (i = 0; i < G.mobs.length; i++) {
       var m = G.mobs[i]; if (m.dead || m.state === 'boom') continue;
-      if (Math.abs(m.x - x) < 150 && Math.abs((m.fly ? GY - m.def.cy : GY - m.def.hh) - (y - 30)) < 150) damageMob(m, 26, dir || sgn(m.x - x), { kb: 30, launch: -260 });
+      if (Math.abs(m.x - x) < 150 && Math.abs((m.fly ? mobGroundY(m) - m.def.cy : mobGroundY(m) - m.def.hh) - (y - 30)) < 150) damageMob(m, 26, dir || sgn(m.x - x), { kb: 30, launch: -260 });
     }
     var b = G.boss;
     if (b && b.awake && !b.dead && Math.abs((b.x - 86) - x) < 180) damageBoss(14, false);
@@ -4312,7 +4321,7 @@ window.__STORY__ = {
     for (i = 0; i < G.meteors.length; i++) { var me = G.meteors[i]; glow(me.x, me.y, 110, '255,150,70', 0.42); }
     for (i = 0; i < G.waves.length; i++) { var wv = G.waves[i]; glow(wv.x, GY - 30, 130, wv.kind === 'lava' ? '255,130,60' : '176,124,255', 0.34); }
     // 预警圈：越接近落地越亮
-    for (i = 0; i < G.warnRings.length; i++) { var r = G.warnRings[i]; var kk = 1 - clamp(r.t / (r.tMax || 0.95), 0, 1); glow(r.x, GY, 70 + r.r * 0.6, '255,110,70', 0.10 + 0.20 * kk); }
+    for (i = 0; i < G.warnRings.length; i++) { var r = G.warnRings[i]; var kk = 1 - clamp(r.t / (r.tMax || 0.95), 0, 1); glow(r.x, r.gy == null ? GY : r.gy, 70 + r.r * 0.6, '255,110,70', 0.10 + 0.20 * kk); }
     // 场景互动物：宝箱 / 金币 / 能量球
     for (i = 0; i < G.interactables.length; i++) {
       var it = G.interactables[i];
@@ -4673,7 +4682,7 @@ window.__STORY__ = {
     var h6m = heroById('leige'), L6stun = (h6m && h6m.fx) ? h6m.fx.stun : null;
     for (var i = 0; i < G.mobs.length; i++) {
       var m = G.mobs[i]; if (m.dead) continue;
-      var D = m.def, F = D.frames;
+      var D = m.def, F = D.frames, gy = mobGroundY(m);
       var bob = 0, key;
       // 朝向：默认素材原生朝左；artRight=true 的素材原生朝右；atkArtRight 表示攻击帧与待机帧方向相反
       var isWindup = m.state === 'windup';
@@ -4684,31 +4693,31 @@ window.__STORY__ = {
       // 自爆词缀读条：闪红 + 倒计时
       if (m.state === 'boom') {
         var bk = Math.max(0, m.boomT / 0.65);
-        shadow(ctx, m.x, 48, 0.3);
+        shadow(ctx, m.x, 48, 0.3, gy);
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.35 * Math.sin(G.tGlobal * 30);
         ctx.fillStyle = '#ff6b5a';
-        ctx.beginPath(); ctx.ellipse(m.x, (m.fly ? GY - D.cy : GY - D.hh), 30 + (1 - bk) * 26, 30 + (1 - bk) * 26, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(m.x, (m.fly ? gy - D.cy : gy - D.hh), 30 + (1 - bk) * 26, 30 + (1 - bk) * 26, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
-        txt(ctx, m.boomT.toFixed(1), m.x + (Math.random() - 0.5) * 5 * (1 - bk), (m.fly ? GY - D.cy : GY - 110), 26, '#ff6b5a', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
+        txt(ctx, m.boomT.toFixed(1), m.x + (Math.random() - 0.5) * 5 * (1 - bk), (m.fly ? gy - D.cy : gy - 110), 26, '#ff6b5a', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
         continue;
       }
       var guardOn = m.state === 'guard';
       if (D.fly) {
         bob = Math.sin(m.t * 7 + m.bob) * 5;
         key = isWindup ? F.attack[m.stateT > .18 ? 0 : F.attack.length - 1] : F.idle[Math.floor(m.t * 4) % F.idle.length];
-        shadow(ctx, m.x, 44, 0.2);
-        drawSpriteC(ctx, key, m.x, GY - D.cy + bob + fy, D.k, flip);   // 飞行怪也按 m.face 翻转（原来写死 false，永远朝一个方向）
+        shadow(ctx, m.x, 44, 0.2, gy);
+        drawSpriteC(ctx, key, m.x, gy - D.cy + bob + fy, D.k, flip);   // 飞行怪也按 m.face 翻转（原来写死 false，永远朝一个方向）
       } else {
         key = m.state === 'windup' ? F.attack[m.stateT > .16 ? 0 : F.attack.length - 1] : F.idle[Math.floor(m.t * 6) % F.idle.length];
-        shadow(ctx, m.x, 66, 0.36);
-        drawSprite(ctx, key, m.x, GY + fy, D.k, flip);
+        shadow(ctx, m.x, 66, 0.36, gy);
+        drawSprite(ctx, key, m.x, gy + fy, D.k, flip);
         if (m.state === 'windup') {
           ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55;
           ctx.fillStyle = (D.ai === 'ranged') ? '#9fe04a' : '#ffcf8a';
-          ctx.beginPath(); ctx.arc(m.x + m.face * 18, GY - 92 + fy, 12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+          ctx.beginPath(); ctx.arc(m.x + m.face * 18, gy - 92 + fy, 12, 0, Math.PI * 2); ctx.fill(); ctx.restore();
         }
       }
-      var cx = m.x, cy = (D.fly ? GY - D.cy + bob : GY - D.hh) + fy;
+      var cx = m.x, cy = (D.fly ? gy - D.cy + bob : gy - D.hh) + fy;
       // B6 状态提示：格挡气泡 / 巡逻 / 后撤
       if (guardOn) {
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 + 0.2 * Math.sin(G.tGlobal * 14);
@@ -4717,7 +4726,7 @@ window.__STORY__ = {
       var tag = guardOn ? '格挡' : (m.state === 'patrol' ? '巡逻' : (m.state === 'retreat' ? '后撤' : ''));
       // 标签避开高清帧头顶和飞行怪的旋翼。
       var spriteHeight = IMG[key] ? IMG[key].height * D.k : D.hh * 2;
-      var tagY = (D.fly ? cy - spriteHeight / 2 : GY + fy - spriteHeight) - 10;
+      var tagY = (D.fly ? cy - spriteHeight / 2 : gy + fy - spriteHeight) - 10;
       // B5（B-3）：敌人状态标签 / 精英名 14→19（触屏放大），行距同步 18→21 防叠字
       if (tag) { txt(ctx, tag, cx, tagY, ts(14), guardOn ? '#9fd8ff' : 'rgba(255,255,255,0.68)', { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 3 }); tagY -= (G.touch ? 21 : 18); }
       // B6 精英词缀：光环 + 词缀名 + 护盾泡
@@ -4725,7 +4734,7 @@ window.__STORY__ = {
         var AD = AFFIX_DEFS[m.affix];
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 + 0.2 * Math.sin(G.tGlobal * 5 + m.bob);
         ctx.strokeStyle = AD.color; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.ellipse(cx, GY + 4, D.hw + 18, 10, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.ellipse(cx, gy + 4, D.hw + 18, 10, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
         txt(ctx, '精英·' + AD.name, cx, tagY, ts(14), AD.color, { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 3 });
         tagY -= (G.touch ? 21 : 18);
         if (m.affix === 'shield' && m.shieldCharge > 0) {
@@ -4834,7 +4843,8 @@ window.__STORY__ = {
       else if (r.dropped) { fillC = (spal ? spal.b : 'rgba(255,150,60,') + '0.40)'; ringC = spal ? '#ffffff' : 'rgba(255,235,130,1)'; innerC = spal ? spal.a + '1)' : 'rgba(255,255,200,1)'; mark = spal ? (r === nearR ? '跳' : '') : (r.hinted ? '跳！' : ''); markSize = spal ? 26 : 42; markC = spal ? spal.a + '1)' : '#ffe066'; }
       else if (spal) { fillC = spal.b + '0.18)'; ringC = spal.b + '0.95)'; innerC = spal.a + '0.95)'; mark = ''; markSize = 26; markC = spal.a + (0.7 + 0.3 * pulse) + ')'; }
       else { fillC = 'rgba(255,70,50,0.16)'; ringC = 'rgba(255,90,70,0.95)'; innerC = 'rgba(255,220,120,0.95)'; mark = '!'; markSize = 40; markC = 'rgba(255,90,70,' + (0.7 + 0.3 * pulse) + ')'; }
-      var ry = GY + 4;
+      var warningGY = r.gy == null ? GY : r.gy;
+      var ry = warningGY + 4;
       ctx.save();
       ctx.globalAlpha = 0.55 + 0.35 * pulse;
       ctx.fillStyle = fillC;
@@ -4852,7 +4862,7 @@ window.__STORY__ = {
         ctx.beginPath(); ctx.ellipse(r.x, ry, r.r * (1 + (1 - pk) * 0.7), r.r * 0.34 * (1 + (1 - pk) * 0.7), 0, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
-      if (mark) txt(ctx, mark, r.x, GY - (kind === 'meteor' ? (r.dropped ? 84 : 34) : 54), markSize, markC, { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
+      if (mark) txt(ctx, mark, r.x, warningGY - (kind === 'meteor' ? (r.dropped ? 84 : 34) : 54), markSize, markC, { align: 'center', stroke: 'rgba(0,0,0,0.8)', strokeW: 4 });
       ctx.restore();
     }
   }
@@ -6327,6 +6337,7 @@ window.__STORY__ = {
       var d = list[i];
       var m = spawnMob(d.kind, d.x);
       if (!m) continue;
+      m.gy = groundYAt(m.x);
       if (d.elite) {
         // 站内精英：现有小怪放大 1.6 倍 + 已有词缀 + 头顶名字
         var base = m.def, clone = {};
@@ -7025,7 +7036,7 @@ window.__STORY__ = {
     for (var i = 0; i < G.mobs.length; i++) {
       var m = G.mobs[i];
       if (!m.eliteName || m.dead) continue;
-      var ty = m.fly ? GY - m.def.cy - 78 : GY - 150;
+      var ty = m.fly ? mobGroundY(m) - m.def.cy - 78 : mobGroundY(m) - 150;
       txt(ctx, '◆ ' + m.eliteName, m.x, ty, ts(15), '#ffd166', { align: 'center', stroke: 'rgba(0,0,0,0.85)', strokeW: 4 });
     }
   }
