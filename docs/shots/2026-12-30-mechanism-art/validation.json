@@ -1,0 +1,34 @@
+{
+  "date": "2026-12-30",
+  "baselineCommit": "3c701d2fba40b26e6030402dfff8618b59cd757f",
+  "artifact": "归潮海岸余烬.html",
+  "bytes": 9674564,
+  "baselineBytes": 9668607,
+  "increaseBytes": 5957,
+  "sha256": "3c4956385f72c6880de4db64e02a567fd59b5f04c36b3a5b1791eb10b80ace6e",
+  "commands": [
+    "node --check src/adventure.js",
+    "node tools/smoke_story.js",
+    "node tools/test_story_terrain.js",
+    "node tools/test_story_progression.js",
+    "python build_adventure.py story"
+  ],
+  "browser": {
+    "developmentChecks": 28,
+    "offlineChecks": 28,
+    "mechanisms": 13,
+    "states": 2,
+    "offline": true,
+    "touchViewport": [
+      844,
+      390
+    ],
+    "desktopViewport": [
+      1280,
+      720
+    ],
+    "saveRestore": true,
+    "legacyMenu": true,
+    "errors": []
+  }
+}

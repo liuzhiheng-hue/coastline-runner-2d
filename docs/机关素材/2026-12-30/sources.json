@@ -1,0 +1,83 @@
+{
+  "library": "Pixel Search / Angais/pixel-art-atlas-1.4m",
+  "license": "CC0 1.0",
+  "retrieved": "2026-12-30",
+  "note": "Selected from the locally installed atlas. State variants share one canvas and alpha footprint; original 16x16 source PNGs retained here.",
+  "entries": [
+    {
+      "kind": "furnace",
+      "source": "furnace-1135115.png",
+      "crop": [
+        1,
+        0,
+        15,
+        16
+      ],
+      "width": 14,
+      "height": 16,
+      "id": 1135115,
+      "subject": "smelting furnace",
+      "caption": "smelting furnace"
+    },
+    {
+      "kind": "gauge",
+      "source": "gauge-962760.png",
+      "crop": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "width": 16,
+      "height": 16,
+      "id": 962760,
+      "subject": "pressure gauge",
+      "caption": "pressure gauge"
+    },
+    {
+      "kind": "fungus",
+      "source": "fungus-533420.png",
+      "crop": [
+        0,
+        0,
+        16,
+        16
+      ],
+      "width": 16,
+      "height": 16,
+      "id": 533420,
+      "subject": "glowcap mushroom",
+      "caption": "glowing glowcap mushroom with a dewdrop"
+    },
+    {
+      "kind": "stela",
+      "source": "stela-836023.png",
+      "crop": [
+        1,
+        0,
+        15,
+        16
+      ],
+      "width": 14,
+      "height": 16,
+      "id": 836023,
+      "subject": "obelisk",
+      "caption": "shiny stone obelisk with a carved emblem"
+    },
+    {
+      "kind": "breaker",
+      "source": "breaker-499203.png",
+      "crop": [
+        1,
+        0,
+        15,
+        16
+      ],
+      "width": 14,
+      "height": 16,
+      "id": 499203,
+      "subject": "fuse box",
+      "caption": "open gray fuse box with a hinged door"
+    }
+  ]
+}

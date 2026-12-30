@@ -5510,25 +5510,44 @@
   txt(ctx,def.pocket.name,620,112,ts(20),col,{align:'center',shadow:false});
   txt(ctx,'遗物留在这里，门外的路仍通向海。',620,294,ts(14),'#aab8c8',{align:'center',shadow:false});
 }
+  // Pixel Search CC0 sprites share one bottom-center anchor in both states.
+  var STORY_MECH_VISUALS = {
+    gauge: { key: 'gauge', size: 80, stem: 24, color: '#8cdbc7', off: '待开闸', on: '已开闸' },
+    vent: { key: 'fungus', size: 80, stem: 0, color: '#a9d97b', off: '待封闭', on: '已封闭' },
+    furnace: { key: 'furnace', size: 112, stem: 0, color: '#ffb35e', off: '待点燃', on: '已点燃' },
+    stela: { key: 'stela', size: 112, stem: 0, color: '#a4e0d1', off: '待唤醒', on: '已唤醒' },
+    breaker: { key: 'breaker', size: 96, stem: 0, color: '#8cdbc7', off: '待通电', on: '已通电' }
+  };
   function drawStoryMechanism(ctx,it,x,b) {
-  var mc=it.lit?'#ffd166':(G.map.accent||'#9fe8ff');
-  ctx.fillStyle='#24303a';ctx.fillRect(x-22,b-8,44,8);ctx.strokeStyle=mc;ctx.lineWidth=3;
-  if(it.kind==='gauge'){
-    ctx.strokeRect(x-18,b-68,36,60);ctx.beginPath();ctx.arc(x,b-46,12,0,Math.PI*2);ctx.stroke();
-    ctx.beginPath();ctx.moveTo(x,b-46);ctx.lineTo(x+(it.lit?9:-9),b-54);ctx.stroke();
-  }else if(it.kind==='vent'){
-    ctx.fillStyle=mc;ctx.beginPath();ctx.ellipse(x,b-28,25,it.lit?8:23,0,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#12281a';ctx.beginPath();ctx.arc(x,b-28,7,0,Math.PI*2);ctx.fill();
-  }else if(it.kind==='furnace'){
-    ctx.fillStyle='#34404a';ctx.fillRect(x-20,b-60,40,52);ctx.fillStyle=it.lit?'#ffb347':'#13202c';ctx.fillRect(x-12,b-44,24,28);
-  }else if(it.kind==='stela'){
-    ctx.fillStyle='#54524c';ctx.fillRect(x-17,b-76,34,68);ctx.strokeRect(x-8,b-60,16,34);
-  }else{
-    ctx.strokeRect(x-22,b-66,44,58);ctx.fillStyle=mc;ctx.fillRect(x-12,b-52,8,8);
-    ctx.beginPath();ctx.moveTo(x+10,b-50);ctx.lineTo(x-2,b-34);ctx.lineTo(x+10,b-34);ctx.lineTo(x,b-18);ctx.stroke();
+    var v = STORY_MECH_VISUALS[it.kind]; if (!v) return;
+    var lit = !!it.lit, height = v.size + v.stem, top = b - height;
+    var key = v.key + (lit ? 'On' : ''), mc = lit ? v.color : '#ded8c8';
+    ctx.save();
+    ctx.fillStyle = 'rgba(5,10,16,0.38)';
+    ctx.beginPath(); ctx.ellipse(x,b-1,v.size*0.30,5,0,0,Math.PI*2); ctx.fill();
+    if (it.kind === 'gauge') {
+      // A narrow pipe carries the pressure dial; the sprite remains the focal point.
+      ctx.fillStyle = '#242d38'; ctx.fillRect(x-7,b-32,14,30);
+      ctx.fillStyle = '#74818b'; ctx.fillRect(x-5,b-32,4,27);
+      ctx.fillStyle = '#424c58'; ctx.fillRect(x-13,b-6,26,6);
+    }
+    var glow = (it.kind === 'vent') ? !lit : lit;
+    if (glow) {
+      var gy = it.kind === 'furnace' ? b-43 : top+v.size*0.5;
+      var radius = it.kind === 'furnace' ? 62 : 42;
+      var halo = ctx.createRadialGradient(x,gy,3,x,gy,radius);
+      halo.addColorStop(0,v.color); halo.addColorStop(1,'rgba(0,0,0,0)');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.12 + 0.025*Math.sin(G.tGlobal*3.6+it.x);
+      ctx.fillStyle = halo; ctx.fillRect(x-radius,gy-radius,radius*2,radius*2); ctx.restore();
+    }
+    if (!storyDraw(ctx,key,x,b-v.stem,v.size)) {
+      // A missing download stays identifiable without another block-shaped placeholder.
+      storyDraw(ctx,it.kind === 'furnace' ? 'campfire' : 'lever',x,b,64);
+    }
+    txt(ctx,(it.name||'机关')+' · '+(lit?v.on:v.off),x,top-17,ts(13),mc,{align:'center',stroke:'#080c12',strokeW:3});
+    ctx.restore();
   }
-  txt(ctx,(it.name||'机关')+(it.lit?'（已调整）':''),x,b-92,ts(13),mc,{align:'center',stroke:'#080c12',strokeW:3});
-}
 
   function storyInstallEnemies(){
   if(!STORY_MODE||!SD.enemyPack)return;
@@ -6776,6 +6795,11 @@
     barrel: 'sprites/story/barrel.png', barrelRust: 'sprites/story/barrel_rust.png',
     valve: 'sprites/story/valve.png', valveOn: 'sprites/story/valve_on.png',
     anchor: 'sprites/story/anchor.png', anchorOn: 'sprites/story/anchor_on.png',
+    gauge: 'sprites/story/gauge.png', gaugeOn: 'sprites/story/gauge_on.png',
+    fungus: 'sprites/story/fungus.png', fungusOn: 'sprites/story/fungus_on.png',
+    furnace: 'sprites/story/furnace.png', furnaceOn: 'sprites/story/furnace_on.png',
+    stela: 'sprites/story/stela.png', stelaOn: 'sprites/story/stela_on.png',
+    breaker: 'sprites/story/breaker.png', breakerOn: 'sprites/story/breaker_on.png',
     gasCanopy: 'sprites/story/gas_canopy.png', lighthouse: 'sprites/story/lighthouse.png',
     lampsBoard: 'sprites/story/lamps_board.png', busShelter: 'sprites/story/bus_shelter.png',
     billboard: 'sprites/story/billboard.png', supplyShed: 'sprites/story/supply_shed.png',

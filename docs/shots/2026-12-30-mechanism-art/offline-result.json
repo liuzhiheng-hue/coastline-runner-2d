@@ -1,0 +1,1271 @@
+{
+  "date": "2026-12-30T12:04:23.263Z",
+  "mode": "offline",
+  "checks": [
+    {
+      "scene": "w2",
+      "sid": "w2_gauge1",
+      "kind": "gauge",
+      "lit": false,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3800
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/gauge.png",
+          "args": [
+            650,
+            403,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w2",
+      "sid": "w2_gauge1",
+      "kind": "gauge",
+      "lit": true,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3800
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/gauge_on.png",
+          "args": [
+            650,
+            403,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w2",
+      "sid": "w2_gauge2",
+      "kind": "gauge",
+      "lit": false,
+      "x": 2240,
+      "y": 505,
+      "player": {
+        "x": 2095,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3800
+      },
+      "cam": 1579.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/gauge.png",
+          "args": [
+            2200,
+            403,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w2",
+      "sid": "w2_gauge2",
+      "kind": "gauge",
+      "lit": true,
+      "x": 2240,
+      "y": 505,
+      "player": {
+        "x": 2095,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3800
+      },
+      "cam": 1579.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/gauge_on.png",
+          "args": [
+            2200,
+            403,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w3",
+      "sid": "w3_vent1",
+      "kind": "vent",
+      "lit": false,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3800
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/fungus.png",
+          "args": [
+            650,
+            427,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w3",
+      "sid": "w3_vent1",
+      "kind": "vent",
+      "lit": true,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3800
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/fungus_on.png",
+          "args": [
+            650,
+            427,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w3",
+      "sid": "w3_vent2",
+      "kind": "vent",
+      "lit": false,
+      "x": 1740,
+      "y": 505,
+      "player": {
+        "x": 1595,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3800
+      },
+      "cam": 1079.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/fungus.png",
+          "args": [
+            1700,
+            427,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/fungus.png",
+          "args": [
+            2200,
+            427,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w3",
+      "sid": "w3_vent2",
+      "kind": "vent",
+      "lit": true,
+      "x": 1740,
+      "y": 505,
+      "player": {
+        "x": 1595,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3800
+      },
+      "cam": 1079.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/fungus_on.png",
+          "args": [
+            1700,
+            427,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/fungus.png",
+          "args": [
+            2200,
+            427,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w3",
+      "sid": "w3_vent3",
+      "kind": "vent",
+      "lit": false,
+      "x": 2240,
+      "y": 505,
+      "player": {
+        "x": 2095,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3800
+      },
+      "cam": 1579.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/fungus_on.png",
+          "args": [
+            1700,
+            427,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/fungus.png",
+          "args": [
+            2200,
+            427,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w3",
+      "sid": "w3_vent3",
+      "kind": "vent",
+      "lit": true,
+      "x": 2240,
+      "y": 505,
+      "player": {
+        "x": 2095,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3800
+      },
+      "cam": 1579.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/fungus_on.png",
+          "args": [
+            1700,
+            427,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/fungus_on.png",
+          "args": [
+            2200,
+            427,
+            80,
+            80
+          ],
+          "width": 16,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w4",
+      "sid": "w4_furnace1",
+      "kind": "furnace",
+      "lit": false,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3800
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/furnace.png",
+          "args": [
+            641,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w4",
+      "sid": "w4_furnace1",
+      "kind": "furnace",
+      "lit": true,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3800
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/furnace_on.png",
+          "args": [
+            641,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w4",
+      "sid": "w4_furnace2",
+      "kind": "furnace",
+      "lit": false,
+      "x": 2240,
+      "y": 505,
+      "player": {
+        "x": 2095,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3800
+      },
+      "cam": 1579.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/furnace.png",
+          "args": [
+            2191,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w4",
+      "sid": "w4_furnace2",
+      "kind": "furnace",
+      "lit": true,
+      "x": 2240,
+      "y": 505,
+      "player": {
+        "x": 2095,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3800
+      },
+      "cam": 1579.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/furnace_on.png",
+          "args": [
+            2191,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w5",
+      "sid": "w5_stela1",
+      "kind": "stela",
+      "lit": false,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3900
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/stela.png",
+          "args": [
+            641,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w5",
+      "sid": "w5_stela1",
+      "kind": "stela",
+      "lit": true,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3900
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/stela_on.png",
+          "args": [
+            641,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w5",
+      "sid": "w5_stela2",
+      "kind": "stela",
+      "lit": false,
+      "x": 1740,
+      "y": 505,
+      "player": {
+        "x": 1595,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3900
+      },
+      "cam": 1079.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/stela.png",
+          "args": [
+            1691,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/stela.png",
+          "args": [
+            2191,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w5",
+      "sid": "w5_stela2",
+      "kind": "stela",
+      "lit": true,
+      "x": 1740,
+      "y": 505,
+      "player": {
+        "x": 1595,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3900
+      },
+      "cam": 1079.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/stela_on.png",
+          "args": [
+            1691,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/stela.png",
+          "args": [
+            2191,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w5",
+      "sid": "w5_stela3",
+      "kind": "stela",
+      "lit": false,
+      "x": 2240,
+      "y": 505,
+      "player": {
+        "x": 2095,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3900
+      },
+      "cam": 1579.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/stela_on.png",
+          "args": [
+            1691,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/stela.png",
+          "args": [
+            2191,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w5",
+      "sid": "w5_stela3",
+      "kind": "stela",
+      "lit": true,
+      "x": 2240,
+      "y": 505,
+      "player": {
+        "x": 2095,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3900
+      },
+      "cam": 1579.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/stela_on.png",
+          "args": [
+            1691,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/stela_on.png",
+          "args": [
+            2191,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w6",
+      "sid": "w6_breaker1",
+      "kind": "breaker",
+      "lit": false,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3900
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/breaker.png",
+          "args": [
+            648,
+            411,
+            84,
+            96
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w6",
+      "sid": "w6_breaker1",
+      "kind": "breaker",
+      "lit": true,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3900
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/breaker_on.png",
+          "args": [
+            648,
+            411,
+            84,
+            96
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w6",
+      "sid": "w6_breaker2",
+      "kind": "breaker",
+      "lit": false,
+      "x": 1740,
+      "y": 505,
+      "player": {
+        "x": 1595,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3900
+      },
+      "cam": 1079.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/breaker.png",
+          "args": [
+            1698,
+            411,
+            84,
+            96
+          ],
+          "width": 14,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/breaker.png",
+          "args": [
+            2198,
+            411,
+            84,
+            96
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w6",
+      "sid": "w6_breaker2",
+      "kind": "breaker",
+      "lit": true,
+      "x": 1740,
+      "y": 505,
+      "player": {
+        "x": 1595,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3900
+      },
+      "cam": 1079.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/breaker_on.png",
+          "args": [
+            1698,
+            411,
+            84,
+            96
+          ],
+          "width": 14,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/breaker.png",
+          "args": [
+            2198,
+            411,
+            84,
+            96
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w6",
+      "sid": "w6_breaker3",
+      "kind": "breaker",
+      "lit": false,
+      "x": 2240,
+      "y": 505,
+      "player": {
+        "x": 2095,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3900
+      },
+      "cam": 1579.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/breaker_on.png",
+          "args": [
+            1698,
+            411,
+            84,
+            96
+          ],
+          "width": 14,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/breaker.png",
+          "args": [
+            2198,
+            411,
+            84,
+            96
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w6",
+      "sid": "w6_breaker3",
+      "kind": "breaker",
+      "lit": true,
+      "x": 2240,
+      "y": 505,
+      "player": {
+        "x": 2095,
+        "y": 505,
+        "gy": 505,
+        "zone": 4,
+        "worldW": 3900
+      },
+      "cam": 1579.6192,
+      "drawn": [
+        {
+          "key": "sprites/story/breaker_on.png",
+          "args": [
+            1698,
+            411,
+            84,
+            96
+          ],
+          "width": 14,
+          "height": 16
+        },
+        {
+          "key": "sprites/story/breaker_on.png",
+          "args": [
+            2198,
+            411,
+            84,
+            96
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 720,
+        "top": 0,
+        "right": 1280,
+        "bottom": 720,
+        "left": 0
+      }
+    },
+    {
+      "scene": "w4",
+      "sid": "w4_furnace1",
+      "kind": "furnace",
+      "lit": false,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3800
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/furnace.png",
+          "args": [
+            641,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 75.328125,
+        "y": 0,
+        "width": 693.328125,
+        "height": 389.984375,
+        "top": 0,
+        "right": 768.65625,
+        "bottom": 389.984375,
+        "left": 75.328125
+      },
+      "touch": true
+    },
+    {
+      "scene": "w4",
+      "sid": "w4_furnace1",
+      "kind": "furnace",
+      "lit": true,
+      "x": 690,
+      "y": 505,
+      "player": {
+        "x": 545,
+        "y": 505,
+        "gy": 505,
+        "zone": 1,
+        "worldW": 3800
+      },
+      "cam": 29.619200000000003,
+      "drawn": [
+        {
+          "key": "sprites/story/furnace_on.png",
+          "args": [
+            641,
+            395,
+            98,
+            112
+          ],
+          "width": 14,
+          "height": 16
+        }
+      ],
+      "loadFails": [],
+      "canvas": {
+        "x": 75.328125,
+        "y": 0,
+        "width": 693.328125,
+        "height": 389.984375,
+        "top": 0,
+        "right": 768.65625,
+        "bottom": 389.984375,
+        "left": 75.328125
+      },
+      "touch": true
+    }
+  ],
+  "file": "D:/战斗/归潮海岸余烬.html",
+  "assetKeys": 399,
+  "restore": {
+    "scene": "w6",
+    "lit": true
+  },
+  "legacy": {
+    "state": "menu",
+    "loadFails": []
+  },
+  "errors": []
+}
