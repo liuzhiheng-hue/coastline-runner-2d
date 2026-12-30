@@ -1,0 +1,1405 @@
+{
+  "pack": "归潮海岸余烬 · 新小怪与新 Boss 素材包",
+  "version": "1.0",
+  "date": "2026-12-30",
+  "note": "16 只新小怪（每站 2 只）+ 8 只第二 Boss（每站 1 只），全部为 AI 生成立绘 + 程序切帧/动画 + 程序合成音效 + 粒子规格。",
+  "style": {
+    "mob_canvas": [
+      128,
+      128
+    ],
+    "boss_canvas": [
+      256,
+      256
+    ],
+    "mob_frames": 8,
+    "boss_poses": 6,
+    "pixel_style": "高清手绘像素风，深色硬描边，左上方受光，朝右，透明底"
+  },
+  "vfx_spec": {
+    "three_layers": [
+      "关键帧 pose 序列（见各 Boss frames.json 的 anim）",
+      "程序粒子（见 skills[].particles）",
+      "WebAudio/内嵌 WAV 音效（见 skills[].sfx）"
+    ],
+    "timeline": {
+      "windup": "0.5~0.7s",
+      "hit": "0.2~0.3s",
+      "recover": "0.4~0.8s"
+    },
+    "impact": {
+      "hitstop_ms": [
+        60,
+        90
+      ],
+      "shake": "轻震 0.15~0.25s",
+      "flash": "命中一帧白闪"
+    },
+    "particle_budget": {
+      "normal": [
+        60,
+        100
+      ],
+      "heavy": [
+        150,
+        200
+      ],
+      "cap": 200,
+      "low_quality_scale": 0.5
+    },
+    "sound": {
+      "format": "22050Hz mono 16-bit WAV",
+      "unlock_on_first_click": true,
+      "mute_switch": true
+    }
+  },
+  "mobs": [
+    {
+      "id": "mob_01_shazhongmaishao",
+      "name": "沙下埋哨",
+      "station": "w1 风蚀站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_01_shazhongmaishao/mob_01_shazhongmaishao_sheet.png",
+      "base": "sprites/mobs/mob_01_shazhongmaishao/mob_01_shazhongmaishao_base.png",
+      "preview": "sprites/mobs/mob_01_shazhongmaishao/mob_01_shazhongmaishao_preview.gif",
+      "frames": "sprites/mobs/mob_01_shazhongmaishao/mob_01_shazhongmaishao_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "sand_burst",
+        "count": 24,
+        "color": "#d8b070",
+        "note": "弹出时扬沙"
+      }
+    },
+    {
+      "id": "mob_02_yuyaguanchong",
+      "name": "余压管虫",
+      "station": "map1 沸潮站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_02_yuyaguanchong/mob_02_yuyaguanchong_sheet.png",
+      "base": "sprites/mobs/mob_02_yuyaguanchong/mob_02_yuyaguanchong_base.png",
+      "preview": "sprites/mobs/mob_02_yuyaguanchong/mob_02_yuyaguanchong_preview.gif",
+      "frames": "sprites/mobs/mob_02_yuyaguanchong/mob_02_yuyaguanchong_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "steam_puff",
+        "count": 26,
+        "color": "#eef2f3",
+        "note": "喷汽弹时白汽"
+      }
+    },
+    {
+      "id": "mob_03_qingzhuifuti",
+      "name": "轻坠浮体",
+      "station": "map2 悬潮站",
+      "style": "fly",
+      "sheet": "sprites/mobs/mob_03_qingzhuifuti/mob_03_qingzhuifuti_sheet.png",
+      "base": "sprites/mobs/mob_03_qingzhuifuti/mob_03_qingzhuifuti_base.png",
+      "preview": "sprites/mobs/mob_03_qingzhuifuti/mob_03_qingzhuifuti_preview.gif",
+      "frames": "sprites/mobs/mob_03_qingzhuifuti/mob_03_qingzhuifuti_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "blue_spark",
+        "count": 18,
+        "color": "#8fd0ff",
+        "note": "坠地时蓝色光屑"
+      }
+    },
+    {
+      "id": "mob_04_baoziyunmu",
+      "name": "孢子云母",
+      "station": "w3 育潮站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_04_baoziyunmu/mob_04_baoziyunmu_sheet.png",
+      "base": "sprites/mobs/mob_04_baoziyunmu/mob_04_baoziyunmu_base.png",
+      "preview": "sprites/mobs/mob_04_baoziyunmu/mob_04_baoziyunmu_preview.gif",
+      "frames": "sprites/mobs/mob_04_baoziyunmu/mob_04_baoziyunmu_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "spore_fog",
+        "count": 30,
+        "color": "#9dff5c",
+        "note": "受伤释放减速孢子云"
+      }
+    },
+    {
+      "id": "mob_05_bingke",
+      "name": "冰壳游走者",
+      "station": "w4 凝潮站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_05_bingke/mob_05_bingke_sheet.png",
+      "base": "sprites/mobs/mob_05_bingke/mob_05_bingke_base.png",
+      "preview": "sprites/mobs/mob_05_bingke/mob_05_bingke_preview.gif",
+      "frames": "sprites/mobs/mob_05_bingke/mob_05_bingke_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "ice_shard",
+        "count": 20,
+        "color": "#bfe8ff",
+        "note": "破壳时冰屑"
+      }
+    },
+    {
+      "id": "mob_06_guixing",
+      "name": "轨行甲虫",
+      "station": "w6 暗潮站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_06_guixing/mob_06_guixing_sheet.png",
+      "base": "sprites/mobs/mob_06_guixing/mob_06_guixing_base.png",
+      "preview": "sprites/mobs/mob_06_guixing/mob_06_guixing_preview.gif",
+      "frames": "sprites/mobs/mob_06_guixing/mob_06_guixing_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "rail_spark",
+        "count": 22,
+        "color": "#ffb04a",
+        "note": "冲撞拖火星"
+      }
+    },
+    {
+      "id": "mob_07_diaogou",
+      "name": "吊钩铁手",
+      "station": "w2 炉心站",
+      "style": "hang",
+      "sheet": "sprites/mobs/mob_07_diaogou/mob_07_diaogou_sheet.png",
+      "base": "sprites/mobs/mob_07_diaogou/mob_07_diaogou_base.png",
+      "preview": "sprites/mobs/mob_07_diaogou/mob_07_diaogou_preview.gif",
+      "frames": "sprites/mobs/mob_07_diaogou/mob_07_diaogou_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "metal_spark",
+        "count": 18,
+        "color": "#ffb04a",
+        "note": "砸地火花"
+      }
+    },
+    {
+      "id": "mob_08_chuxu",
+      "name": "沙中触须",
+      "station": "w5 沉城站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_08_chuxu/mob_08_chuxu_sheet.png",
+      "base": "sprites/mobs/mob_08_chuxu/mob_08_chuxu_base.png",
+      "preview": "sprites/mobs/mob_08_chuxu/mob_08_chuxu_preview.gif",
+      "frames": "sprites/mobs/mob_08_chuxu/mob_08_chuxu_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "sand_burst",
+        "count": 28,
+        "color": "#d8b070",
+        "note": "钻出扬沙"
+      }
+    },
+    {
+      "id": "mob_09_gunxiuqiu",
+      "name": "滚锈球",
+      "station": "w1 风蚀站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_09_gunxiuqiu/mob_09_gunxiuqiu_sheet.png",
+      "base": "sprites/mobs/mob_09_gunxiuqiu/mob_09_gunxiuqiu_base.png",
+      "preview": "sprites/mobs/mob_09_gunxiuqiu/mob_09_gunxiuqiu_preview.gif",
+      "frames": "sprites/mobs/mob_09_gunxiuqiu/mob_09_gunxiuqiu_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "dust_trail",
+        "count": 20,
+        "color": "#c9a46b",
+        "note": "滚动沙尘"
+      }
+    },
+    {
+      "id": "mob_10_rongzha",
+      "name": "熔渣蛞蝓",
+      "station": "map1 沸潮站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_10_rongzha/mob_10_rongzha_sheet.png",
+      "base": "sprites/mobs/mob_10_rongzha/mob_10_rongzha_base.png",
+      "preview": "sprites/mobs/mob_10_rongzha/mob_10_rongzha_preview.gif",
+      "frames": "sprites/mobs/mob_10_rongzha/mob_10_rongzha_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "ember_drip",
+        "count": 16,
+        "color": "#ff7a2c",
+        "note": "移动滴落余烬"
+      }
+    },
+    {
+      "id": "mob_11_lansuo",
+      "name": "缆索工蛛",
+      "station": "map2 悬潮站",
+      "style": "hang",
+      "sheet": "sprites/mobs/mob_11_lansuo/mob_11_lansuo_sheet.png",
+      "base": "sprites/mobs/mob_11_lansuo/mob_11_lansuo_base.png",
+      "preview": "sprites/mobs/mob_11_lansuo/mob_11_lansuo_preview.gif",
+      "frames": "sprites/mobs/mob_11_lansuo/mob_11_lansuo_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "dust_burst",
+        "count": 12,
+        "color": "#c9a46b",
+        "note": "扑空落地扬尘"
+      }
+    },
+    {
+      "id": "mob_12_chuihui",
+      "name": "吹灰鼹鼠",
+      "station": "w2 炉心站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_12_chuihui/mob_12_chuihui_sheet.png",
+      "base": "sprites/mobs/mob_12_chuihui/mob_12_chuihui_base.png",
+      "preview": "sprites/mobs/mob_12_chuihui/mob_12_chuihui_preview.gif",
+      "frames": "sprites/mobs/mob_12_chuihui/mob_12_chuihui_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "ash_puff",
+        "count": 26,
+        "color": "#b0b0b0",
+        "note": "吹灰弹灰雾"
+      }
+    },
+    {
+      "id": "mob_13_duwu",
+      "name": "毒雾蜻蜓",
+      "station": "w3 育潮站",
+      "style": "fly",
+      "sheet": "sprites/mobs/mob_13_duwu/mob_13_duwu_sheet.png",
+      "base": "sprites/mobs/mob_13_duwu/mob_13_duwu_base.png",
+      "preview": "sprites/mobs/mob_13_duwu/mob_13_duwu_preview.gif",
+      "frames": "sprites/mobs/mob_13_duwu/mob_13_duwu_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "spore_bolt",
+        "count": 14,
+        "color": "#9dff5c",
+        "note": "孢子弹拖尾"
+      }
+    },
+    {
+      "id": "mob_14_shuangling",
+      "name": "霜铃蛾",
+      "station": "w4 凝潮站",
+      "style": "fly",
+      "sheet": "sprites/mobs/mob_14_shuangling/mob_14_shuangling_sheet.png",
+      "base": "sprites/mobs/mob_14_shuangling/mob_14_shuangling_base.png",
+      "preview": "sprites/mobs/mob_14_shuangling/mob_14_shuangling_preview.gif",
+      "frames": "sprites/mobs/mob_14_shuangling/mob_14_shuangling_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "ice_bell",
+        "count": 14,
+        "color": "#cfeaff",
+        "note": "冰铃弹碎屑"
+      }
+    },
+    {
+      "id": "mob_15_shalou",
+      "name": "沙漏钟螺",
+      "station": "w5 沉城站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_15_shalou/mob_15_shalou_sheet.png",
+      "base": "sprites/mobs/mob_15_shalou/mob_15_shalou_base.png",
+      "preview": "sprites/mobs/mob_15_shalou/mob_15_shalou_preview.gif",
+      "frames": "sprites/mobs/mob_15_shalou/mob_15_shalou_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "sand_jet",
+        "count": 26,
+        "color": "#d8b070",
+        "note": "沙柱飞散"
+      }
+    },
+    {
+      "id": "mob_16_dianlan",
+      "name": "电缆鳝",
+      "station": "w6 暗潮站",
+      "style": "ground",
+      "sheet": "sprites/mobs/mob_16_dianlan/mob_16_dianlan_sheet.png",
+      "base": "sprites/mobs/mob_16_dianlan/mob_16_dianlan_base.png",
+      "preview": "sprites/mobs/mob_16_dianlan/mob_16_dianlan_preview.gif",
+      "frames": "sprites/mobs/mob_16_dianlan/mob_16_dianlan_frames.json",
+      "canvas": [
+        128,
+        128
+      ],
+      "frame_count": 8,
+      "anims": {
+        "idle": [
+          0,
+          1,
+          6,
+          7
+        ],
+        "attack": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      "attack_particles": {
+        "type": "arc_spark",
+        "count": 18,
+        "color": "#7fe0ff",
+        "note": "短电弧火花"
+      }
+    }
+  ],
+  "bosses": [
+    {
+      "id": "boss_01_fengyuan",
+      "name": "断桥风鸢·断线",
+      "station": "w1 风蚀站",
+      "move": "空中巡航（椭圆航线盘旋，俯冲后弧线拉升）",
+      "poses": [
+        "平展滑翔",
+        "振翅上扬",
+        "振翅下压",
+        "扇出风刃",
+        "收翅俯冲",
+        "卡桥挣扎"
+      ],
+      "sheet": "sprites/bosses/boss_01_fengyuan/boss_01_fengyuan_sheet.png",
+      "preview": "sprites/bosses/boss_01_fengyuan/boss_01_fengyuan_preview.gif",
+      "frames": "sprites/bosses/boss_01_fengyuan/boss_01_fengyuan_frames.json",
+      "weakness": "俯冲落空卡桥 1.5s",
+      "skills": [
+        {
+          "name": "俯冲抓取",
+          "poses": [
+            1,
+            4,
+            4,
+            5
+          ],
+          "particles": [
+            {
+              "layer": "trail",
+              "type": "sand",
+              "count": 50,
+              "color": "#c9a46b",
+              "life": 0.6
+            },
+            {
+              "layer": "burst",
+              "type": "spark",
+              "count": 80,
+              "color": "#e0b36a",
+              "life": 0.8
+            },
+            {
+              "layer": "wave",
+              "type": "ring",
+              "count": 1,
+              "color": "#f3d9a4",
+              "life": 0.5
+            }
+          ],
+          "sfx": "sfx/boss_01_dive.wav",
+          "note": ""
+        },
+        {
+          "name": "振翅风刃",
+          "poses": [
+            2,
+            3,
+            3
+          ],
+          "particles": [
+            {
+              "layer": "trail",
+              "type": "arc",
+              "count": 30,
+              "repeat": 2,
+              "color": "#dcd5c4",
+              "life": 0.45
+            }
+          ],
+          "sfx": "sfx/boss_01_windblade.wav",
+          "note": ""
+        },
+        {
+          "name": "沙暴龙卷",
+          "poses": [
+            1,
+            1,
+            0
+          ],
+          "particles": [
+            {
+              "layer": "ambient",
+              "type": "orbit",
+              "count": 40,
+              "color": "#d2ab72",
+              "life": 1.6,
+              "radius": 46
+            }
+          ],
+          "sfx": "sfx/boss_01_tornado.wav",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "boss_02_qibao",
+      "name": "汽爆兽·闷罐",
+      "station": "map1 沸潮站",
+      "move": "蒸汽滑行 + 三阀间喷汽弹跳换位",
+      "poses": [
+        "滑行",
+        "蓄压",
+        "过载发红",
+        "喷蒸汽",
+        "泄压冲撞",
+        "撞墙瘫倒"
+      ],
+      "sheet": "sprites/bosses/boss_02_qibao/boss_02_qibao_sheet.png",
+      "preview": "sprites/bosses/boss_02_qibao/boss_02_qibao_preview.gif",
+      "frames": "sprites/bosses/boss_02_qibao/boss_02_qibao_frames.json",
+      "weakness": "撞墙泄气瘫倒 2s",
+      "skills": [
+        {
+          "name": "蒸汽喷柱",
+          "poses": [
+            1,
+            3,
+            3
+          ],
+          "particles": [
+            {
+              "layer": "burst",
+              "type": "steam",
+              "count": 70,
+              "color": "#eef2f3",
+              "life": 0.7
+            },
+            {
+              "layer": "wave",
+              "type": "ring",
+              "count": 1,
+              "color": "#ffffff",
+              "life": 0.4
+            }
+          ],
+          "sfx": "sfx/boss_02_steam.wav",
+          "note": ""
+        },
+        {
+          "name": "压力过载",
+          "poses": [
+            1,
+            2,
+            2,
+            0
+          ],
+          "particles": [
+            {
+              "layer": "charge",
+              "type": "ember",
+              "count": 40,
+              "color": "#ff8a3c",
+              "life": 0.5
+            },
+            {
+              "layer": "burst",
+              "type": "ember",
+              "count": 120,
+              "color": "#ffb04a",
+              "life": 0.7
+            }
+          ],
+          "sfx": "sfx/boss_02_overload.wav",
+          "note": ""
+        },
+        {
+          "name": "泄压冲撞",
+          "poses": [
+            0,
+            4,
+            5,
+            5
+          ],
+          "particles": [
+            {
+              "layer": "trail",
+              "type": "steam",
+              "count": 50,
+              "color": "#eef2f3",
+              "life": 0.5
+            },
+            {
+              "layer": "burst",
+              "type": "spark",
+              "count": 30,
+              "color": "#ffb04a",
+              "life": 0.4
+            }
+          ],
+          "sfx": "sfx/boss_02_ram.wav",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "boss_03_juyu",
+      "name": "浮空巨鳐·沉锚",
+      "station": "map2 悬潮站",
+      "move": "空中滑翔（可悬停、转向、滑升滑降）",
+      "poses": [
+        "平展滑翔",
+        "振翅上扬",
+        "振翅下压",
+        "翻腹沉锚",
+        "贴地掠飞",
+        "收翼俯冲"
+      ],
+      "sheet": "sprites/bosses/boss_03_juyu/boss_03_juyu_sheet.png",
+      "preview": "sprites/bosses/boss_03_juyu/boss_03_juyu_preview.gif",
+      "frames": "sprites/bosses/boss_03_juyu/boss_03_juyu_frames.json",
+      "weakness": "沉锚后悬停喘 1.5s",
+      "skills": [
+        {
+          "name": "沉锚",
+          "poses": [
+            3,
+            3,
+            0
+          ],
+          "particles": [
+            {
+              "layer": "charge",
+              "type": "converge",
+              "count": 60,
+              "color": "#8fd0ff",
+              "life": 0.5
+            },
+            {
+              "layer": "burst",
+              "type": "debris_up",
+              "count": 50,
+              "color": "#bfe4ff",
+              "life": 0.9
+            },
+            {
+              "layer": "wave",
+              "type": "ring",
+              "count": 1,
+              "color": "#8fd0ff",
+              "life": 0.5
+            }
+          ],
+          "sfx": "sfx/boss_03_anchors.wav",
+          "note": ""
+        },
+        {
+          "name": "贴地掠飞",
+          "poses": [
+            2,
+            4,
+            4,
+            0
+          ],
+          "particles": [
+            {
+              "layer": "trail",
+              "type": "dust",
+              "count": 60,
+              "color": "#c9b28a",
+              "life": 0.6
+            }
+          ],
+          "sfx": "sfx/boss_03_skim.wav",
+          "note": ""
+        },
+        {
+          "name": "上升气流",
+          "poses": [
+            1,
+            1,
+            0
+          ],
+          "particles": [
+            {
+              "layer": "ambient",
+              "type": "rise",
+              "count": 40,
+              "color": "#cfe9ff",
+              "life": 0.9
+            }
+          ],
+          "sfx": "sfx/boss_03_updraft.wav",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "boss_04_lutang",
+      "name": "炉膛巨口·焖炉",
+      "station": "w2 炉心站",
+      "move": "贴地拱行 + 钻地通道换位",
+      "poses": [
+        "贴地拱行",
+        "钻地",
+        "张嘴吸气",
+        "仰头蓄火",
+        "扇形喷吐",
+        "低头喘气"
+      ],
+      "sheet": "sprites/bosses/boss_04_lutang/boss_04_lutang_sheet.png",
+      "preview": "sprites/bosses/boss_04_lutang/boss_04_lutang_preview.gif",
+      "frames": "sprites/bosses/boss_04_lutang/boss_04_lutang_frames.json",
+      "weakness": "冒头呆 1s / 吐息后低头 1s",
+      "skills": [
+        {
+          "name": "钻地换位",
+          "poses": [
+            1,
+            1,
+            0
+          ],
+          "particles": [
+            {
+              "layer": "burst",
+              "type": "fire_vent",
+              "count": 30,
+              "color": "#ff8a3c",
+              "life": 0.5
+            }
+          ],
+          "sfx": "sfx/boss_04_drill.wav",
+          "note": ""
+        },
+        {
+          "name": "吸气",
+          "poses": [
+            0,
+            2,
+            2
+          ],
+          "particles": [
+            {
+              "layer": "ambient",
+              "type": "suck_in",
+              "count": 80,
+              "color": "#b8a48c",
+              "life": 0.7
+            }
+          ],
+          "sfx": "sfx/boss_04_inhale.wav",
+          "note": ""
+        },
+        {
+          "name": "烈焰吐息",
+          "poses": [
+            3,
+            4,
+            4,
+            5
+          ],
+          "particles": [
+            {
+              "layer": "burst",
+              "type": "fire",
+              "count": 100,
+              "color": "#ff9a3c",
+              "life": 0.8
+            },
+            {
+              "layer": "wave",
+              "type": "heat",
+              "count": 1,
+              "color": "#ffcc80",
+              "life": 0.5
+            }
+          ],
+          "sfx": "sfx/boss_04_firebreath.wav",
+          "note": ""
+        },
+        {
+          "name": "炉渣抛射",
+          "poses": [
+            0,
+            4,
+            5
+          ],
+          "particles": [
+            {
+              "layer": "burst",
+              "type": "ember",
+              "count": 40,
+              "color": "#ffb04a",
+              "life": 0.6
+            }
+          ],
+          "sfx": "sfx/boss_04_pant.wav",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "boss_05_junwang",
+      "name": "雾伞菌王·伞盖",
+      "station": "w3 育潮站",
+      "move": "菌丝慢走 + 遁地冒头换位",
+      "poses": [
+        "慢走",
+        "缩盖入土",
+        "冒头",
+        "抛孢子",
+        "菌丝伸地",
+        "撑伞放雾"
+      ],
+      "sheet": "sprites/bosses/boss_05_junwang/boss_05_junwang_sheet.png",
+      "preview": "sprites/bosses/boss_05_junwang/boss_05_junwang_preview.gif",
+      "frames": "sprites/bosses/boss_05_junwang/boss_05_junwang_frames.json",
+      "weakness": "冒头 2s / 雾幕炸后伞盖耷拉 2s",
+      "skills": [
+        {
+          "name": "遁地冒头",
+          "poses": [
+            1,
+            1,
+            2
+          ],
+          "particles": [
+            {
+              "layer": "burst",
+              "type": "mud",
+              "count": 30,
+              "color": "#7a5230",
+              "life": 0.5
+            },
+            {
+              "layer": "burst",
+              "type": "spore",
+              "count": 20,
+              "color": "#9dff5c",
+              "life": 0.8
+            }
+          ],
+          "sfx": "sfx/boss_05_emerge.wav",
+          "note": ""
+        },
+        {
+          "name": "孢子抛射",
+          "poses": [
+            0,
+            3,
+            3
+          ],
+          "particles": [
+            {
+              "layer": "trail",
+              "type": "spore",
+              "count": 15,
+              "repeat": 3,
+              "color": "#9dff5c",
+              "life": 0.7
+            },
+            {
+              "layer": "burst",
+              "type": "fog",
+              "count": 60,
+              "color": "#7fd94a",
+              "life": 1.2
+            }
+          ],
+          "sfx": "sfx/boss_05_spores.wav",
+          "note": ""
+        },
+        {
+          "name": "菌丝地刺",
+          "poses": [
+            4,
+            4,
+            0
+          ],
+          "particles": [
+            {
+              "layer": "burst",
+              "type": "dirt",
+              "count": 30,
+              "color": "#8a6a4a",
+              "life": 0.4
+            },
+            {
+              "layer": "ambient",
+              "type": "spore",
+              "count": 20,
+              "color": "#9dff5c",
+              "life": 0.6
+            }
+          ],
+          "sfx": "sfx/boss_05_emerge.wav",
+          "note": ""
+        },
+        {
+          "name": "雾幕收缩",
+          "poses": [
+            5,
+            5
+          ],
+          "particles": [
+            {
+              "layer": "ambient",
+              "type": "fog_ring",
+              "count": 90,
+              "color": "#a78bfa",
+              "life": 1.5
+            }
+          ],
+          "sfx": "sfx/boss_05_fog.wav",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "boss_06_xiaowang",
+      "name": "冰羽枭王·雪盲",
+      "station": "w4 凝潮站",
+      "move": "空中滑翔（带惯性，偶有悬停）",
+      "poses": [
+        "平展滑翔",
+        "扇出冰羽",
+        "盘旋收翅",
+        "俯冲伸爪",
+        "落地理羽",
+        "拔高长啸"
+      ],
+      "sheet": "sprites/bosses/boss_06_xiaowang/boss_06_xiaowang_sheet.png",
+      "preview": "sprites/bosses/boss_06_xiaowang/boss_06_xiaowang_preview.gif",
+      "frames": "sprites/bosses/boss_06_xiaowang/boss_06_xiaowang_frames.json",
+      "weakness": "落地停 1.5s 理羽",
+      "skills": [
+        {
+          "name": "俯冲啄击",
+          "poses": [
+            2,
+            3,
+            4
+          ],
+          "particles": [
+            {
+              "layer": "trail",
+              "type": "ice",
+              "count": 50,
+              "color": "#bfe8ff",
+              "life": 0.5
+            },
+            {
+              "layer": "burst",
+              "type": "ice_shard",
+              "count": 40,
+              "color": "#dff4ff",
+              "life": 0.6
+            }
+          ],
+          "sfx": "sfx/boss_06_screech.wav",
+          "note": ""
+        },
+        {
+          "name": "霜羽散射",
+          "poses": [
+            0,
+            1,
+            1
+          ],
+          "particles": [
+            {
+              "layer": "trail",
+              "type": "ice_crystal",
+              "count": 8,
+              "repeat": 5,
+              "color": "#cfeaff",
+              "life": 0.7
+            }
+          ],
+          "sfx": "sfx/boss_06_feathers.wav",
+          "note": ""
+        },
+        {
+          "name": "雪盲",
+          "poses": [
+            5,
+            5,
+            0
+          ],
+          "particles": [
+            {
+              "layer": "ambient",
+              "type": "snow",
+              "count": 100,
+              "color": "#ffffff",
+              "life": 3.0
+            },
+            {
+              "layer": "burst",
+              "type": "ice_shard",
+              "count": 40,
+              "color": "#dff4ff",
+              "life": 0.6
+            }
+          ],
+          "sfx": "sfx/boss_06_snowblind.wav",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "boss_07_chenzhong",
+      "name": "沉钟巨像·余鸣",
+      "station": "w5 沉城站",
+      "move": "重步逼近 + 半身沉沙换位",
+      "poses": [
+        "迈步",
+        "沉沙",
+        "抬臂蓄力",
+        "敲钟声波",
+        "踩地漩涡",
+        "露核心"
+      ],
+      "sheet": "sprites/bosses/boss_07_chenzhong/boss_07_chenzhong_sheet.png",
+      "preview": "sprites/bosses/boss_07_chenzhong/boss_07_chenzhong_preview.gif",
+      "frames": "sprites/bosses/boss_07_chenzhong/boss_07_chenzhong_frames.json",
+      "weakness": "敲钟后露核心 2s",
+      "skills": [
+        {
+          "name": "重步换位",
+          "poses": [
+            0,
+            1,
+            0
+          ],
+          "particles": [
+            {
+              "layer": "burst",
+              "type": "sand",
+              "count": 20,
+              "color": "#d2ab72",
+              "life": 0.5
+            }
+          ],
+          "sfx": "sfx/boss_07_step.wav",
+          "note": ""
+        },
+        {
+          "name": "沉钟鸣响",
+          "poses": [
+            2,
+            3,
+            3
+          ],
+          "particles": [
+            {
+              "layer": "wave",
+              "type": "ring",
+              "count": 1,
+              "color": "#ffd77a",
+              "life": 0.6
+            },
+            {
+              "layer": "ambient",
+              "type": "ring_particles",
+              "count": 70,
+              "color": "#ffd77a",
+              "life": 0.9
+            }
+          ],
+          "sfx": "sfx/boss_07_bell.wav",
+          "note": ""
+        },
+        {
+          "name": "流沙漩涡",
+          "poses": [
+            4,
+            4
+          ],
+          "particles": [
+            {
+              "layer": "ambient",
+              "type": "swirl",
+              "count": 80,
+              "color": "#d2ab72",
+              "life": 1.4
+            }
+          ],
+          "sfx": "sfx/boss_07_vortex.wav",
+          "note": ""
+        },
+        {
+          "name": "落砖",
+          "poses": [
+            0,
+            4,
+            5
+          ],
+          "particles": [
+            {
+              "layer": "burst",
+              "type": "debris",
+              "count": 40,
+              "color": "#a48b6a",
+              "life": 0.5
+            }
+          ],
+          "sfx": "sfx/boss_07_step.wav",
+          "note": ""
+        }
+      ]
+    },
+    {
+      "id": "boss_08_lieche",
+      "name": "末班列车·无归",
+      "station": "w6 暗潮站",
+      "move": "沿轨来回（进站减速、出站加速、换轨预警）",
+      "poses": [
+        "停站开门",
+        "车灯亮起",
+        "高速冲出",
+        "刹车倾斜",
+        "底盘喷汽",
+        "信号灯红"
+      ],
+      "sheet": "sprites/bosses/boss_08_lieche/boss_08_lieche_sheet.png",
+      "preview": "sprites/bosses/boss_08_lieche/boss_08_lieche_preview.gif",
+      "frames": "sprites/bosses/boss_08_lieche/boss_08_lieche_frames.json",
+      "weakness": "停靠开门泄压 2s",
+      "skills": [
+        {
+          "name": "进站冲撞",
+          "poses": [
+            1,
+            2,
+            2,
+            3
+          ],
+          "particles": [
+            {
+              "layer": "trail",
+              "type": "wind",
+              "count": 80,
+              "color": "#cfd8dc",
+              "life": 0.5
+            },
+            {
+              "layer": "burst",
+              "type": "spark",
+              "count": 30,
+              "color": "#ffb04a",
+              "life": 0.4
+            }
+          ],
+          "sfx": "sfx/boss_08_rush.wav",
+          "note": ""
+        },
+        {
+          "name": "站台喷气",
+          "poses": [
+            0,
+            4,
+            4
+          ],
+          "particles": [
+            {
+              "layer": "burst",
+              "type": "steam",
+              "count": 70,
+              "color": "#eef2f3",
+              "life": 0.7
+            }
+          ],
+          "sfx": "sfx/boss_08_steam.wav",
+          "note": ""
+        },
+        {
+          "name": "信号灯警报",
+          "poses": [
+            5,
+            5
+          ],
+          "particles": [
+            {
+              "layer": "burst",
+              "type": "electric",
+              "count": 40,
+              "color": "#8fe8ff",
+              "life": 0.4
+            }
+          ],
+          "sfx": "sfx/boss_08_signal.wav",
+          "note": ""
+        }
+      ]
+    }
+  ]
+}

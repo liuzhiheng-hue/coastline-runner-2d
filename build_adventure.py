@@ -24,7 +24,7 @@ import sys
 ROOT = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(ROOT, "assets")
 SRC = os.path.join(ROOT, "src")
-MIME = {".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+MIME = {".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".wav": "audio/wav"}
 
 # 在 node 的 vm 沙箱里依次加载脚本（不启动 boot），拿到 collectKeys() 的素材白名单
 NODE_SNIPPET = r"""
@@ -45,7 +45,7 @@ try {
 
 def collect_assets():
     data = {}
-    for sd in ["sprites", "fx", "maps"]:
+    for sd in ["sprites", "fx", "maps", "sfx"]:
         base = os.path.join(ASSETS, sd)
         for dp, _, files in os.walk(base):
             for fn in sorted(files):

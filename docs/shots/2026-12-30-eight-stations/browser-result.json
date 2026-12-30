@@ -1,0 +1,152 @@
+{
+  "checks": [
+    {
+      "file": "story.html",
+      "boot": {
+        "ui": "title",
+        "fails": [],
+        "assets": 389
+      }
+    },
+    {
+      "keyboardJump": true
+    },
+    {
+      "guardian": "w1",
+      "done": true
+    },
+    {
+      "guardian": "map1",
+      "done": true
+    },
+    {
+      "guardian": "map2",
+      "done": true
+    },
+    {
+      "audio": [
+        {
+          "key": "sfx/boss_01_dive.wav",
+          "duration": 0.92
+        },
+        {
+          "key": "sfx/boss_01_windblade.wav",
+          "duration": 0.340045
+        },
+        {
+          "key": "sfx/boss_01_tornado.wav",
+          "duration": 1.6
+        },
+        {
+          "key": "sfx/boss_02_steam.wav",
+          "duration": 0.699955
+        },
+        {
+          "key": "sfx/boss_02_overload.wav",
+          "duration": 1.150023
+        },
+        {
+          "key": "sfx/boss_02_ram.wav",
+          "duration": 0.830023
+        },
+        {
+          "key": "sfx/boss_03_anchors.wav",
+          "duration": 1.4
+        },
+        {
+          "key": "sfx/boss_03_skim.wav",
+          "duration": 0.900045
+        },
+        {
+          "key": "sfx/boss_03_updraft.wav",
+          "duration": 1
+        }
+      ]
+    },
+    {
+      "finale": true
+    },
+    {
+      "file": "归潮海岸余烬.html",
+      "boot": {
+        "ui": "title",
+        "fails": [],
+        "assets": 389
+      }
+    },
+    {
+      "offline": {
+        "protocol": "file:",
+        "assets": 389,
+        "images": 0,
+        "keys": 389,
+        "legacy": "browser-sentinel"
+      }
+    },
+    {
+      "offlineAudio": [
+        {
+          "key": "sfx/boss_01_dive.wav",
+          "dataUri": true,
+          "played": true,
+          "duration": 0.92
+        },
+        {
+          "key": "sfx/boss_01_windblade.wav",
+          "dataUri": true,
+          "played": true,
+          "duration": 0.340045
+        },
+        {
+          "key": "sfx/boss_01_tornado.wav",
+          "dataUri": true,
+          "played": true,
+          "duration": 1.6
+        },
+        {
+          "key": "sfx/boss_02_steam.wav",
+          "dataUri": true,
+          "played": true,
+          "duration": 0.699955
+        },
+        {
+          "key": "sfx/boss_02_overload.wav",
+          "dataUri": true,
+          "played": true,
+          "duration": 1.150023
+        },
+        {
+          "key": "sfx/boss_02_ram.wav",
+          "dataUri": true,
+          "played": true,
+          "duration": 0.830023
+        },
+        {
+          "key": "sfx/boss_03_anchors.wav",
+          "dataUri": true,
+          "played": true,
+          "duration": 1.4
+        },
+        {
+          "key": "sfx/boss_03_skim.wav",
+          "dataUri": true,
+          "played": true,
+          "duration": 0.900045
+        },
+        {
+          "key": "sfx/boss_03_updraft.wav",
+          "dataUri": true,
+          "played": true,
+          "duration": 1
+        }
+      ]
+    },
+    {
+      "legacySavePreserved": true
+    },
+    {
+      "legacyMenu": "menu"
+    }
+  ],
+  "runtimeErrors": []
+}

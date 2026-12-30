@@ -12,7 +12,7 @@ async function testTerrain() {
   api().enter('w1');
   const g = a.G;
   const original = JSON.stringify(windowObj.__STORY__.w1.mobs);
-  assert.strictEqual(g.mobs.length, 11);
+  assert.strictEqual(g.mobs.length, 13);
   const rows = [];
   function spawn(kind, x) {
     g.mobs = []; g.fx = []; g.parts = []; g.texts = []; g.orbs = []; g.rocks = []; g.warnRings = [];
